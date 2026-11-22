@@ -8,7 +8,7 @@
 # (up, up-api, up-local, up-all) pass it to pacod-api/Makefile as AP_EXTRA_FILES, with GW_DIR
 # (absolute) in the environment, whenever GW_DIR holds the fragment.
 
-# Every service rotates its container log the same way (pacod-demo/docs/LOGGING.md, section 2).
+# Every service rotates its container log the same way (pacod-stack/docs/LOGGING.md, section 2).
 # YAML anchors do not cross files, so each compose file declares its own copy.
 x-logging: &logging
   driver: json-file

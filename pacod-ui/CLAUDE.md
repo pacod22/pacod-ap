@@ -670,7 +670,7 @@ install). Committed deliberately. Social scrapers reject SVG, hence raster; `og:
 ## Logging
 
 All server-side logging goes through `lib/server/logger.ts`, in the pacod logging convention shared
-by every pacod repo (`../../pacod-demo/docs/LOGGING.md`). One event per line on **stdout**.
+by every pacod repo (`../../pacod-stack/docs/LOGGING.md`). One event per line on **stdout**.
 
 - **Schema:** `timestamp` (RFC 3339 UTC, milliseconds, `Z`), `level` (`debug|info|warn|error`),
   `service` (`SERVICE_NAME`, compose sets `ap-frontend`; that is also the default), `logger` (the
@@ -689,7 +689,7 @@ by every pacod repo (`../../pacod-demo/docs/LOGGING.md`). One event per line on 
   `docker logs`). Compose passes `LOG_FORMAT: ${FRONTEND_LOG_FORMAT:-json}`.
 - **Level:** `LOG_LEVEL` = `debug|info|warn|error` (any case; `warning` = warn; unknown = info;
   unset = `debug` in dev / `info` in prod). Compose passes `LOG_LEVEL: ${FRONTEND_LOG_LEVEL:-info}`;
-  the full stack (pacod-demo) sets both interpolation names.
+  the full stack (pacod-stack) sets both interpolation names.
 - **One request line per request** (`handleRequestLogger`, after `resolve()`): message
   `<METHOD> <path> <status>`, fields `request_id`, `method`, `path` (**never the query string** —
   `requestLine()` / `stripQuery()`), `status`, `duration_ms`, `client_ip` (from

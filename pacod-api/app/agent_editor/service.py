@@ -763,7 +763,7 @@ async def set_broker_offer(
     publish from the editor keeps it. An agent the editor does not manage yet is adopted first
     (behaviour-neutral). Nothing is written when the published version already says so.
 
-    For scripts (pacod-demo's bootstrap: ``python -m scripts.agent_editor offer``); in the
+    For scripts (pacod-stack's bootstrap: ``python -m scripts.agent_editor offer``); in the
     console it is the agent editor's Agent tab, which publishes the draft."""
     if offer not in (None, "platform", "public"):
         raise AgentEditorError("invalid_offer", f"Unknown offer {offer!r}", 422)

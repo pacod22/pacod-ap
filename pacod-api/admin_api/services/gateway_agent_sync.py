@@ -18,7 +18,7 @@ Only ap-admin-api runs it: it is the one service holding ``GATEWAY_ADMIN_TOKEN``
    ``labels`` and stop.
 2. No fallback agent: the bootstrap has not run yet. Publish ``labels``.
 3. pacod-ap's keys are those whose ``agents`` hold the fallback. No key name is written here,
-   so another product's keys in the same workspace (pacod-demo's) are never touched. None:
+   so another product's keys in the same workspace (pacod-stack's) are never touched. None:
    publish ``labels`` (an unbound key may not name a registered agent).
 4. The wanted agents: every profile id that fits the gateway's rule for names and is not
    reserved (``gateway_agents.profile_agent_fits``).
@@ -41,7 +41,7 @@ is bound again by the next round.
 
 **When.** At admin-api's start, every ``GATEWAY_AGENT_SYNC_SECONDS`` (0: never), and at once
 (``kick``) after a profile is created or deleted and after the agent editor creates, imports
-or adopts agents. Writes made elsewhere (seeds, pacod-demo's bootstrap) run it by hand::
+or adopts agents. Writes made elsewhere (seeds, pacod-stack's bootstrap) run it by hand::
 
     python -m admin_api.services.gateway_agent_sync once      (in ap-admin-api)
 

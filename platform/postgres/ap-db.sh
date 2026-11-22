@@ -11,7 +11,7 @@
 # superuser since the beginning, which is left as it is. Elsewhere (the full stack) the role is
 # made LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE. The password is read with psql's \getenv, so
 # it is on no command line, and nothing secret is printed. The same file serves pacod-ap's own
-# stack (pacod-api/docker-compose.standalone.yml) and the full stack (pacod-demo).
+# stack (pacod-api/docker-compose.standalone.yml) and the full stack (pacod-stack).
 
 set -eu
 

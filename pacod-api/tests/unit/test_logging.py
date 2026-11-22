@@ -1,4 +1,4 @@
-"""The pacod logging convention (pacod-demo/docs/LOGGING.md): app/core/log_schema.py and
+"""The pacod logging convention (pacod-stack/docs/LOGGING.md): app/core/log_schema.py and
 app/core/logging.py — the event, the format and level switches, uvicorn's access lines, the
 admin request line and the rotating log file (on a fake clock, never a sleep)."""
 

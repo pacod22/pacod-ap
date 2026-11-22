@@ -26,7 +26,7 @@
 # reproduced below, for every affected service rather than just those two.
 # ---------------------------------------------------------------------------
 
-# Every service rotates its container log the same way (pacod-demo/docs/LOGGING.md, section 2).
+# Every service rotates its container log the same way (pacod-stack/docs/LOGGING.md, section 2).
 # YAML anchors do not cross files, so each compose file declares its own copy.
 x-logging: &logging
   driver: json-file

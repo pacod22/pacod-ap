@@ -11,7 +11,7 @@ import {
 	type LogConfig
 } from './logger';
 
-// The pacod logging convention (pacod-demo/docs/LOGGING.md).
+// The pacod logging convention (pacod-stack/docs/LOGGING.md).
 
 function capture(overrides: Partial<LogConfig> = {}) {
 	const lines: string[] = [];

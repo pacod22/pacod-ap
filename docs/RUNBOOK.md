@@ -14,7 +14,7 @@ root unless it says otherwise.
 
 One external network joins them: **`pacod-net`**, which every container joins under its one name
 (service key = container name = DNS name; shared components `pacod-*`, pacod-ap's own `ap-*`, the
-gateway's `gw-*` — [pacod-demo/docs/NETWORK.md](../../pacod-demo/docs/NETWORK.md)). Every `make up*`
+gateway's `gw-*` — [pacod-stack/docs/NETWORK.md](../../pacod-stack/docs/NETWORK.md)). Every `make up*`
 target creates it (`make ensure-pacod-net`). The gateway runs from pacod-gw's app file only: the
 shared components it uses are the platform's — `pacod-postgres` (its database `pacod_gw`, made by
 the platform's `pacod-db-init` from pacod-gw's `platform/postgres/gw-db.sh`, password
@@ -60,7 +60,7 @@ internal listener are never routed.
 
 ## Logs
 
-Every pacod repo logs the same way: [pacod-demo/docs/LOGGING.md](../../pacod-demo/docs/LOGGING.md).
+Every pacod repo logs the same way: [pacod-stack/docs/LOGGING.md](../../pacod-stack/docs/LOGGING.md).
 
 - **stdout, one event per line**, read with `docker logs <container>` / `make logs`. Every compose
   service (third-party ones included) rotates its container log: `json-file`, 10 MB × 5
@@ -174,7 +174,7 @@ From the repo root or in `pacod-api/` (where the server variants live):
   recreates the services that read them.
 
 **The model cache.** The models live in the external Docker volume **`pacod-hf-cache`**, shared
-by every pacod stack on the host (pacod-demo's too) and owned by none of their compose projects.
+by every pacod stack on the host (pacod-stack's too) and owned by none of their compose projects.
 `make ensure-pacod-net` — run by every `up*` / `start*` target — creates it; `down -v`,
 `make clean` and `make clean-local` leave it alone, so a teardown never costs the download again.
 `make clean MODELS=1` / `make clean-local MODELS=1` (or `make -C pacod-api clean-models`) delete it,
@@ -351,7 +351,7 @@ pacod-gw's tooling, not here.
 | Every start of `pacod-embeddings` downloads the models again | Its volume is not the shared `pacod-hf-cache` (an old override file, a hand-run compose without the Makefile). `docker volume inspect pacod-hf-cache`, then `make ensure-pacod-net`. |
 | `external volume "pacod-hf-cache" not found` | Compose was run without the Makefile, which creates it: `make -C pacod-api ensure-hf-cache` (or `docker volume create pacod-hf-cache`). |
 | `pacod` containers collide with another checkout | The original pacod uses the same compose project name and container names: do not run both on one Docker host. |
-| "container name `/pacod-postgres` is already in use" | Another pacod stack (pacod-id, pacod-gw, pacod-cms, pacod-kb standalone, or pacod-demo) runs its own copy of a shared component: only one of each `pacod-*` may run on a host. Stop the other stack. |
+| "container name `/pacod-postgres` is already in use" | Another pacod stack (pacod-id, pacod-gw, pacod-cms, pacod-kb standalone, or pacod-stack) runs its own copy of a shared component: only one of each `pacod-*` may run on a host. Stop the other stack. |
 
 ## Upgrading to the pacod-net names
 

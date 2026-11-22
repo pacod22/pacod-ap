@@ -1,6 +1,6 @@
 # pacod-ap's site behind the shared edge (pacod-caddy): the main shell. A site block only:
 # imported by a Caddyfile that holds the global options — pacod-ap's own
-# (pacod-api/docker/caddy/Caddyfile, Caddyfile.local) or the full stack's (pacod-demo).
+# (pacod-api/docker/caddy/Caddyfile, Caddyfile.local) or the full stack's (pacod-stack).
 #
 #   AP_SITE          the main shell's address, e.g. http://app.localhost:8800
 #   AP_SITE_OPTIONS  directives the site adds, e.g. "import <snippet>" for certificates and a
@@ -8,8 +8,8 @@
 #
 # The site's access log comes from AP_SITE_OPTIONS: this fragment has no `log` directive of its
 # own. pacod-ap's server stack imports `ap_tls_pacod_io` (pacod-api/docker/caddy/Caddyfile:
-# certificates and the redacted JSON file /var/log/caddy.log); the full stack (pacod-demo) passes
-# its redacted stdout log there. Whatever supplies it redacts what pacod-demo/docs/LOGGING.md
+# certificates and the redacted JSON file /var/log/caddy.log); the full stack (pacod-stack) passes
+# its redacted stdout log there. Whatever supplies it redacts what pacod-stack/docs/LOGGING.md
 # (section 6) lists: the query parameters token, code, state, next, flow, id_token_hint,
 # login_hint and key, the request headers Referer, X-Api-Key and X-Goog-Api-Key, the response
 # header Location.

@@ -45,7 +45,7 @@
 import /etc/caddy/sites/*.caddy
 
 # The logs of the two sites below keep out what a request may carry that must never be logged
-# (pacod-demo/docs/LOGGING.md, section 6): sign-in codes and their state, the hints at sign-out,
+# (pacod-stack/docs/LOGGING.md, section 6): sign-in codes and their state, the hints at sign-out,
 # the tokens of account-email links, API keys in a query or a header, the Referer that can repeat
 # any of them, and the Location of a redirect that hands one on. pacod-ap's own site (:8080) logs
 # nothing here (AP_SITE_OPTIONS is blank in docker-compose.standalone.local.yml).

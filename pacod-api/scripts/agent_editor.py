@@ -12,7 +12,7 @@ the version owns — edit those in the agent editor.
 
 Offering publishes a release that is the published version with only its pacod-broker offer
 changed (the draft gets the same change), adopting the agent first if the editor does not manage
-it yet; it writes nothing when the published version already says so. pacod-demo's bootstrap
+it yet; it writes nothing when the published version already says so. pacod-stack's bootstrap
 offers the starter agent this way.
 """
 

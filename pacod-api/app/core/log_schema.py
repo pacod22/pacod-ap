@@ -1,4 +1,4 @@
-"""The pacod logging convention (pacod-demo/docs/LOGGING.md) on the standard library alone.
+"""The pacod logging convention (pacod-stack/docs/LOGGING.md) on the standard library alone.
 
 This module imports nothing outside the standard library, so a service that does not carry
 the rest of ``app`` can still log the same way: pacod-embeddings copies just this file into

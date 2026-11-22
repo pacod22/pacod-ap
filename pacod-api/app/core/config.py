@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     # request goes through SvelteKit, which 401s a bearer-only caller. Any edge
     # route that reaches the api directly removes that shield, so both must say yes.
     auth_allow_dev_tokens: bool = False
-    # The pacod logging convention (pacod-demo/docs/LOGGING.md; app/core/logging.py). Plain
+    # The pacod logging convention (pacod-stack/docs/LOGGING.md; app/core/logging.py). Plain
     # strings on purpose: an unknown value falls back (level → info, format → the default)
     # instead of stopping the service.
     app_log_level: str = "INFO"  # debug | info | warn (warning) | error

@@ -47,12 +47,12 @@ Every container joins one external Docker network, **`pacod-net`**, and has one 
 compose service key, the container name and the DNS name are the same. Shared components (used by
 more than one product) are named `pacod-*`, everything of pacod-ap's own `ap-*`; volumes follow the
 same rule. Each repository's compose is split in two — the app file (its own services) and the
-standalone file (its copies of the shared components) — so the full stack in **pacod-demo** can
+standalone file (its copies of the shared components) — so the full stack in **pacod-stack** can
 load the app file and run every shared component once. pacod-ap's shares of the shared
 configuration are under `platform/`: the Caddy sites (`platform/caddy/ap.caddy`), the database
 role and databases (`platform/postgres/ap-db.sh`) and the scrape jobs
 (`platform/prometheus/ap.yml`). The convention is
-[pacod-demo/docs/NETWORK.md](../pacod-demo/docs/NETWORK.md). Every `make up*` target creates the
+[pacod-stack/docs/NETWORK.md](../pacod-stack/docs/NETWORK.md). Every `make up*` target creates the
 network when it is missing (`make ensure-pacod-net`).
 
 The listeners that only servers reach are on a second external network, **`pacod-admin-net`**, which

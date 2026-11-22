@@ -3,7 +3,7 @@
 # pacod-ap's own stack runs (pacod-api/docker-compose.standalone.yml): a role "pacod_id" that is
 # not a superuser and owns the database "pacod_id". pacod-id creates its tables there
 # (migrations run at start). The same as pacod-id's own platform/postgres/id-db.sh; the full
-# stack (pacod-demo) runs that one instead.
+# stack (pacod-stack) runs that one instead.
 #
 # pacod-db-init runs this at every start, before pacod-id, as a superuser through libpq's PG*
 # variables (PGHOST, PGUSER, PGPASSWORD). Safe to run again: it creates what is missing and sets

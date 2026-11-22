@@ -399,13 +399,13 @@ sibling checkout, `GW_DIR=../pacod-gw` from the repo root.
 
 ## Docker services
 
-Compose project **`pacod`**, split as every pacod repository is (`../../pacod-demo/docs/NETWORK.md`):
+Compose project **`pacod`**, split as every pacod repository is (`../../pacod-stack/docs/NETWORK.md`):
 `docker-compose.yml` is the **app file** — pacod-ap's own services plus the shared `pacod-embeddings`;
 `docker-compose.standalone.yml` holds pacod-ap's copies of the **shared components** (`pacod-caddy`,
 `pacod-postgres`, `pacod-db-init`, `pacod-qdrant`, `pacod-id`); the laptop overlays are
 `docker-compose.local.yml` (app file) and `docker-compose.standalone.local.yml` (shared components,
 plus `pacod-mailpit`). Every Makefile target loads app + standalone (+ the local pair), and a server's
-`docker-compose.override.yml` when present. The full stack (pacod-demo) loads only the app file and
+`docker-compose.override.yml` when present. The full stack (pacod-stack) loads only the app file and
 runs each shared component once; that is why every `depends_on` on a shared component carries
 `required: false` (compose still needs the service *defined* somewhere in the project).
 
@@ -428,7 +428,7 @@ below; the local overlays' are in **Running the stack locally**.
 | `ap-ingestion` *(gpu profile)* | app | docker/ingestion.Dockerfile | — | Ingestion service (embeddings over HTTP) |
 | `ap-ingestion-cpu` *(cpu profile)* | app | docker/ingestion_cpu.Dockerfile | — | Ingestion service (`EMBEDDINGS_BACKEND=inline_cpu`), network alias `ap-ingestion`, `mem_limit 7g` |
 | `ap-mcp` | app | docker/mcp.Dockerfile | — | `get_fact` / `list_facts` over `reference_facts` (`MCP_POSTGRES_DSN` via `ap-pgbouncer`) |
-| `pacod-embeddings` | app | docker/embeddings.Dockerfile | — | bge-m3 embedding/rerank server, shared (other products embed with it in the full stack); `docker-compose.gpu.yml` adds the AMD GPU devices. Models in the **external** volume `pacod-hf-cache` (made by `ensure-pacod-net`, shared with pacod-demo, kept by every `clean` unless `MODELS=1`); `EMBEDDINGS_HF_OFFLINE=1` → `HF_HUB_OFFLINE` once it is filled. Its image copies `app/core/metrics.py` + `log_schema.py`, so the `rebuild-*` targets pass `--no-deps` to keep it from being rebuilt and reloaded |
+| `pacod-embeddings` | app | docker/embeddings.Dockerfile | — | bge-m3 embedding/rerank server, shared (other products embed with it in the full stack); `docker-compose.gpu.yml` adds the AMD GPU devices. Models in the **external** volume `pacod-hf-cache` (made by `ensure-pacod-net`, shared with pacod-stack, kept by every `clean` unless `MODELS=1`); `EMBEDDINGS_HF_OFFLINE=1` → `HF_HUB_OFFLINE` once it is filled. Its image copies `app/core/metrics.py` + `log_schema.py`, so the `rebuild-*` targets pass `--no-deps` to keep it from being rebuilt and reloaded |
 | `ap-pgbouncer` | app | docker/pgbouncer.Dockerfile | — | Connection pooler (session mode) for `pacod`, in front of `pacod-postgres` |
 | `ap-redis` | app | redis:7-alpine | — | Request quota + throttle, config/topic/directive/answer caches, the frontend's sessions |
 | `ap-improvement-loop-worker` | app | docker/improvement_loop.Dockerfile | — | Always-on: drains the run-request queue ("Run now") + fires the daily schedules (loop runs, meta-eval, fix verification, the evidence/crawler/analytics/activity prunes). Fix verification runs a **real agent turn in-process**, so the worker needs the MCP server (`MCP_SERVER_URL`, default `http://ap-mcp:8000`) and `MCP_SHARED_SECRET`; without them the re-check degrades to KB-only |
@@ -485,7 +485,7 @@ console, the redirects), and
 Every vhost here (www through `ap_tls_pacod_io`, id, console) logs through the `(redacted_logging)`
 snippet (JSON, `/var/log/caddy.log` = `/data/caddy/logs/caddy.log`), which deletes the query
 parameters `token, code, state, next, flow, id_token_hint, login_hint, key`, the request headers
-`Referer`, `X-Api-Key`, `X-Goog-Api-Key` and the response `Location` (pacod-demo/docs/LOGGING.md,
+`Referer`, `X-Api-Key`, `X-Goog-Api-Key` and the response `Location` (pacod-stack/docs/LOGGING.md,
 section 6); `Caddyfile.local`'s `(redacted_log)` is the same on stdout for `:8070`/`:13000`. The
 fragment `ap.caddy` has no `log` directive: its access log comes from `AP_SITE_OPTIONS`. Caddy routes `/api/*` to the SvelteKit `ap-frontend`, which (in `hooks.server.ts`)
 puts the pacod-id access token of the session in `Authorization` and proxies admin paths
@@ -669,7 +669,7 @@ Traps, in the order they bite:
 - **`pacod-net` is `external: true`**, so Compose will not create it — `make up-local` does
   (`ensure-pacod-net`), together with `ensure-secrets` (`deploy/secrets/*.env`) and `ensure-id-image`
   (the pacod-id image). Only one copy of each `pacod-*` component may run on a host: stop another pacod
-  stack (pacod-id, pacod-gw, pacod-cms, pacod-kb standalone, pacod-demo) first.
+  stack (pacod-id, pacod-gw, pacod-cms, pacod-kb standalone, pacod-stack) first.
 - **`--env-file` and `env_file:` are different channels.** `${LOCAL_*}` interpolation reads
   `--env-file`; the app's `Settings` reads the services' `env_file:`. `.env.local` is wired into both,
   and `--env-file` requires the file to exist — hence `ensure-env-local` seeds it.
@@ -677,7 +677,7 @@ Traps, in the order they bite:
   `environment:` block in production; handing it the backend `.env` would put the DB password and the
   provider-facing secrets into a public-facing Node process.
 - **First `up-local` downloads ~2 GB** (bge-m3, cached in the external volume `pacod-hf-cache`
-  afterwards — shared with pacod-demo, made by `ensure-pacod-net`, kept by `clean`/`clean-local`
+  afterwards — shared with pacod-stack, made by `ensure-pacod-net`, kept by `clean`/`clean-local`
   unless `MODELS=1`; `EMBEDDINGS_HF_OFFLINE=1` then skips the HuggingFace checks at boot).
   `LOCAL_EMBEDDINGS_BACKEND=hash` in `.env.local` boots in seconds instead — but hash embeddings are
   random projections, so KB retrieval returns nonsense. Use it only for paths that don't depend on
@@ -934,7 +934,7 @@ ids (see pacod-ui).
 
 ## Logging
 
-The pacod logging convention, shared by every pacod repo: **`../../pacod-demo/docs/LOGGING.md`**.
+The pacod logging convention, shared by every pacod repo: **`../../pacod-stack/docs/LOGGING.md`**.
 `app/core/logging.py` configures structlog on top of the stdlib (`configure_logging(<default
 service>)`, called by every entry point: ap-api, ap-admin-api, ap-ingestion, both loop services,
 ap-newsletter-worker, ap-mcp and the scripts); the format itself is `app/core/log_schema.py`
@@ -1217,7 +1217,7 @@ are refused (the console's kill switch).
   modelled on `BrokerAnnouncer`; one round at a time across processes, Redis lock `gw:agents:lock`):
   pages `…/agents` (404 → publish `labels`: an older gateway), no `pacod-ap` or no key bound to it →
   `labels`; pacod-ap's keys are **those whose `agents` hold the fallback** (no key names written, so
-  pacod-demo's product keys are never touched); creates each fitting profile's agent (description
+  pacod-stack's product keys are never touched); creates each fitting profile's agent (description
   ends `(managed by pacod-ap's admin-api)`; an existing one with that marker is adopted, any other is
   a `conflict` and that profile stays on the fallback); adds them to each key by GET + PUT at the read
   `version` (gw's items are flat; 409 → read again, 3 attempts); waits `DATA_PLANE_SECONDS` (2) after a
@@ -1321,7 +1321,7 @@ configured. ARCHITECTURE.md §9.1 has the design; the rules that bite:
   [--summary …]` (`service.set_broker_offer`) publishes a release that is the *published* version
   with only `meta.broker` changed (the draft gets the same change, so the next editor publish keeps
   it; unpublished draft work stays a draft), adopting an unmanaged agent first; idempotent.
-  pacod-demo's bootstrap offers the starter this way.
+  pacod-stack's bootstrap offers the starter this way.
 - **The catalogue** (`GET /api/v1/broker/catalogue`, `broker.list_models`, `catalogue_hit`): every
   `model` and `embedding` the broker lists, paged by its cursor (≤5 pages of 200), each classified
   by the gateway's list: `usable` (the gateway links it by `broker_resource_id`, or a gateway
