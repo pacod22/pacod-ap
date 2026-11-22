@@ -23,7 +23,7 @@ Every container here joins the one **external** Docker network of every pacod st
 (the app's services, Caddy, pacod-id and the gateway's `pacod-gw` are on it too), under its shared
 name: `pacod-prometheus`, `pacod-alertmanager`, `pacod-grafana` and the platform exporters
 `pacod-postgres-exporter`, `pacod-node-exporter`, `pacod-cadvisor` (one of each per host,
-[pacod-demo/docs/NETWORK.md](../../pacod-demo/docs/NETWORK.md)); pacod-ap's own
+[pacod-stack/docs/NETWORK.md](../../pacod-stack/docs/NETWORK.md)); pacod-ap's own
 `ap-pgbouncer-exporter` and `ap-redis-exporter`. Compose does not create external networks; `make
 up` creates it when missing. This module is the monitoring of pacod-ap's own stacks (`make up-all`
 too: the gateway console's Metrics page asks `pacod-prometheus`).
@@ -32,7 +32,7 @@ too: the gateway console's Metrics page asks `pacod-prometheus`).
 `caddy`, `qdrant`, `pacod-gw-core`, `pacod-id`, `postgres`, `node`, `cadvisor`); pacod-ap's own jobs
 (`api`, `admin-api`, `mcp-server`, `embeddings`, `ingestion`, `frontend`, `pgbouncer`, `redis`) are
 the fragment `../platform/prometheus/ap.yml`, mounted at `/etc/prometheus/scrape.d` and loaded
-through `scrape_config_files` — the same file the full stack (pacod-demo) loads into its shared
+through `scrape_config_files` — the same file the full stack (pacod-stack) loads into its shared
 Prometheus. The job names never change: dashboards, alerts and the gateway console select on them.
 
 Every scrape target is parameterised via `*_TARGET` env vars (defaults = Docker

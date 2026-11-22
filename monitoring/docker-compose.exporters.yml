@@ -4,7 +4,7 @@
 # monitoring server, rebind them to a reachable interface (see README).
 #
 # Platform exporters (pacod-postgres-exporter, pacod-node-exporter, pacod-cadvisor) carry
-# shared names: only one of each may run on a host (pacod-demo/docs/NETWORK.md).
+# shared names: only one of each may run on a host (pacod-stack/docs/NETWORK.md).
 # ap-pgbouncer-exporter and ap-redis-exporter watch pacod-ap's own stores.
 #
 # Usage (from monitoring/): see the Makefile / README — brought up together with
@@ -15,7 +15,7 @@ networks:
   pacod-net:
     external: true
 
-# Every service rotates its container log the same way (pacod-demo/docs/LOGGING.md, section 2).
+# Every service rotates its container log the same way (pacod-stack/docs/LOGGING.md, section 2).
 # YAML anchors do not cross files, so each compose file declares its own copy.
 x-logging: &logging
   driver: json-file

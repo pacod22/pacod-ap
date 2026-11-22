@@ -1,6 +1,6 @@
 # pacod-ap's agents as an API behind the shared edge: the OpenAI-compatible /v1 (an agent is a
 # model, its slug the model id) and the MCP endpoint /mcp, straight to ap-api. A site block only,
-# in a file of its own so that it exists only where a stack mounts it beside ap.caddy (pacod-demo
+# in a file of its own so that it exists only where a stack mounts it beside ap.caddy (pacod-stack
 # does, for pacod-broker's consumers): without it the edge routes no bearer-carrying request to
 # ap-api, as before.
 #

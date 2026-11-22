@@ -5,7 +5,7 @@
 # to the per-service Makefiles and drives the combined docker-compose stack
 # defined in pacod-api/docker-compose.yml (the app file: ap-api, ap-frontend, …) and
 # pacod-api/docker-compose.standalone.yml (its copies of the shared components). Every
-# stack joins the one external network pacod-net (pacod-demo/docs/NETWORK.md).
+# stack joins the one external network pacod-net (pacod-stack/docs/NETWORK.md).
 #
 #   pacod-api/Makefile   — backend tasks and the compose stack
 #   pacod-ui/Makefile    — frontend checks (unit tests, svelte-check, lint)
@@ -169,7 +169,7 @@ secrets-init:
 id-image:
 	$(MAKE) -C $(API_DIR) id-image $(if $(PACOD_ID_SRC),PACOD_ID_SRC=$(PACOD_ID_SRC))
 
-# The shared networks every pacod stack joins (pacod-demo/docs/NETWORK.md); idempotent.
+# The shared networks every pacod stack joins (pacod-stack/docs/NETWORK.md); idempotent.
 # pacod-admin-net carries the listeners only servers reach (the gateway's management API,
 # pacod-id's internal one) and must be internal; compose never checks that, so this does.
 ensure-pacod-net:

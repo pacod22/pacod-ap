@@ -4,7 +4,7 @@
 # Drives the combined docker-compose stack: this directory's docker-compose.yml (the app file,
 # pacod-ap's own services) with docker-compose.standalone.yml (its copies of the shared
 # components: pacod-caddy, pacod-postgres, pacod-db-init, pacod-qdrant, pacod-id), all on the
-# external network pacod-net (pacod-demo/docs/NETWORK.md).
+# external network pacod-net (pacod-stack/docs/NETWORK.md).
 # API / backend tasks only — frontend and full-stack orchestration live in the
 # repo-root Makefile.
 # ===========================================================================
@@ -353,7 +353,7 @@ ensure-env-local: ensure-env
 	}
 
 # pacod-net, the one network every pacod stack joins (the gateway's, the monitoring module,
-# the full stack: pacod-demo/docs/NETWORK.md), is declared `external: true`, so Compose will
+# the full stack: pacod-stack/docs/NETWORK.md), is declared `external: true`, so Compose will
 # not create it. On a fresh machine it does not exist. Created once, kept by "down". So is
 # pacod-admin-net, the internal network of the listeners only servers reach (the gateway's
 # management API, pacod-id's internal one); compose never checks that it is internal.
@@ -363,7 +363,7 @@ ensure-pacod-net: ensure-hf-cache
 	@test "$$(docker network inspect -f '{{.Internal}}' pacod-admin-net)" = true || \
 		{ echo "pacod-admin-net is not internal: remove it (docker network rm pacod-admin-net) and run make ensure-pacod-net" >&2; exit 1; }
 
-# The external volume pacod-hf-cache (pacod-embeddings' models, shared with pacod-demo): made
+# The external volume pacod-hf-cache (pacod-embeddings' models, shared with pacod-stack): made
 # here, never by compose, so no project's `down -v` deletes it. The first time, the models of
 # the project-owned volume it replaces (pacod_pacod-embeddings-hf-cache) are copied over.
 HF_CACHE := pacod-hf-cache

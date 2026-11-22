@@ -1,14 +1,14 @@
 # pacod-ap's stack, standalone: its own copies of the shared components pacod-ap needs, under
-# their shared names (pacod-demo/docs/NETWORK.md). Loaded together with docker-compose.yml by
+# their shared names (pacod-stack/docs/NETWORK.md). Loaded together with docker-compose.yml by
 # every Makefile target (and, on a laptop, with docker-compose.local.yml and
-# docker-compose.standalone.local.yml). The full stack (pacod-demo) does not load this file:
+# docker-compose.standalone.local.yml). The full stack (pacod-stack) does not load this file:
 # it runs one pacod-caddy, pacod-postgres, pacod-db-init, pacod-qdrant and pacod-id for every
 # product and reuses these definitions through "extends".
 #
 # The server values are here (TLS on the real hostnames, /data/** bind mounts); the laptop's
 # are in docker-compose.standalone.local.yml.
 
-# Every service rotates its container log the same way (pacod-demo/docs/LOGGING.md, section 2).
+# Every service rotates its container log the same way (pacod-stack/docs/LOGGING.md, section 2).
 # YAML anchors do not cross files, so each compose file declares its own copy.
 x-logging: &logging
   driver: json-file
@@ -40,7 +40,7 @@ services:
       - "443:443"
     volumes:
       - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      # ap.caddy alone: ap-agents.caddy is for stacks that set AP_AGENT_API_SITE (pacod-demo),
+      # ap.caddy alone: ap-agents.caddy is for stacks that set AP_AGENT_API_SITE (pacod-stack),
       # and an unset address there stops Caddy.
       - ../platform/caddy/ap.caddy:/etc/caddy/sites/ap.caddy:ro
       - /data/caddy/data:/data

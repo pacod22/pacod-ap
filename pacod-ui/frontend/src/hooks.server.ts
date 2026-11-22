@@ -86,7 +86,7 @@ const handleRequestLogger: Handle = async ({ event, resolve }) => {
 	// which is what that helper reads.
 	const { ip, userAgent } = clientContextFrom(event.request);
 
-	// One request line (pacod-demo/docs/LOGGING.md): `GET /chat 200`, the path without
+	// One request line (pacod-stack/docs/LOGGING.md): `GET /chat 200`, the path without
 	// its query string, health checks at debug.
 	const line = requestLine(method, path, status, { durationMs: ms, clientIp: ip });
 	logger[line.level](line.message, { request_id: rid, ...line.fields });

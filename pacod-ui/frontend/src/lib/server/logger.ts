@@ -1,5 +1,5 @@
 /**
- * Server-side logger in the pacod logging convention (pacod-demo/docs/LOGGING.md): one event
+ * Server-side logger in the pacod logging convention (pacod-stack/docs/LOGGING.md): one event
  * per line on stdout.
  *
  * JSON (LOG_FORMAT=json, the default under NODE_ENV=production):

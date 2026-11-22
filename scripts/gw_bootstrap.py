@@ -706,7 +706,7 @@ def export(api: Api, path: Path, keep_providers: set[str] | None = None) -> None
                 changed = True
     # The workers' spend caps name this installation's key ids, and the agents (the fallback,
     # admin-api's profile agents) and tool bundles are the installation's too: gw-bootstrap,
-    # admin-api and pacod-demo make them.
+    # admin-api and pacod-stack make them.
     out = [
         o
         for o in objs

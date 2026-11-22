@@ -35,7 +35,7 @@
 }
 
 # The access log of every site here, pacod-ap's own (www) included: one file, JSON, with what a
-# request may carry that must never be logged left out (pacod-demo/docs/LOGGING.md, section 6):
+# request may carry that must never be logged left out (pacod-stack/docs/LOGGING.md, section 6):
 # sign-in codes and their state, the hints at sign-out, the tokens of account-email links,
 # API keys in a query or a header, the Referer that can repeat any of them, and the Location of
 # a redirect that hands one on. Caddy itself already leaves out Cookie, Set-Cookie and

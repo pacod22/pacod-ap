@@ -3,7 +3,7 @@
 # Do not edit the rendered file — edit this template.
 #
 # This file holds the platform's jobs: pacod-ap's monitoring module is the shared monitoring
-# of pacod-ap's own stacks (pacod-demo/docs/NETWORK.md). pacod-ap's own jobs (api,
+# of pacod-ap's own stacks (pacod-stack/docs/NETWORK.md). pacod-ap's own jobs (api,
 # admin-api, mcp-server, embeddings, ingestion, frontend, pgbouncer, redis) are the fragment
 # platform/prometheus/ap.yml, which the full stack loads as well; entrypoint.sh copies it
 # under /tmp/scrape.d with the *_TARGET overrides applied.

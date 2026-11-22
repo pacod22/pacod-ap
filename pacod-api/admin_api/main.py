@@ -146,7 +146,7 @@ app.add_middleware(
 
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
-    """One request line per request (pacod-demo/docs/LOGGING.md): ``GET /api/v1/users 200`` with
+    """One request line per request (pacod-stack/docs/LOGGING.md): ``GET /api/v1/users 200`` with
     method, path (never the query string: it can carry tokens), status, duration_ms and the
     edge-reported client IP; /health at debug. uvicorn's own access log is off in this service
     (configure_logging(access_log=False)), so this is the only line."""

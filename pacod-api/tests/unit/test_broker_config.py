@@ -276,14 +276,14 @@ async def test_the_probe_says_whether_the_broker_takes_the_token(deployment, sto
         mock.get("/v1/reputation/me").mock(
             side_effect=[
                 httpx.Response(
-                    200, json={"client": "pacod-demo ap broker", "provider_id": "prv_1"}
+                    200, json={"client": "pacod-stack ap broker", "provider_id": "prv_1"}
                 ),
                 httpx.Response(401, json={"title": "unknown token"}),
             ]
         )
         ok = await broker.probe()
         refused = await broker.probe()
-    assert ok["reachable"] and ok["accepted"] and ok["client"] == "pacod-demo ap broker"
+    assert ok["reachable"] and ok["accepted"] and ok["client"] == "pacod-stack ap broker"
     assert ok["token"] == "deployment" and ok["provider_id"] == "prv_1"
     assert refused["reachable"] and refused["accepted"] is False and "401" in refused["error"]
     with respx.mock(base_url=DEPLOY) as mock:

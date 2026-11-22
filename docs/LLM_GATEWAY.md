@@ -92,7 +92,7 @@ kill switch): every new call of its keys for it is refused within a second.
   profile <slug> (managed by pacod-ap's admin-api)") and adds them to every key bound to `pacod-ap`,
   at start, every `GATEWAY_AGENT_SYNC_SECONDS` (60; 0 = off), after a profile is created or deleted
   and after the agent editor creates, imports or adopts agents. Writes made elsewhere (seeds,
-  pacod-demo's bootstrap) run `python -m admin_api.services.gateway_agent_sync once` in ap-admin-api
+  pacod-stack's bootstrap) run `python -m admin_api.services.gateway_agent_sync once` in ap-admin-api
   (`make -C pacod-api gw-agent-sync[-local]`; `make gw-bootstrap` and `seed-profile` do).
   - It only ever adds: it never changes an existing agent (status, allowed models, tool bundles) and
     never unbinds or deletes one. A deleted profile's agent stays (shown as orphaned).
@@ -118,13 +118,13 @@ kill switch): every new call of its keys for it is refused within a second.
 - **Rollout order: the app's services before the bootstrap.** An app older than this names its
   profile in the body (`gateway.agent_id`) with no header; once a key is bound to `[pacod-ap]` the
   gateway refuses that as a conflict (403) — every profile turn, the loop's and the newsletter's
-  included. Deploy the new ap images first, then run `make gw-bootstrap` (live, pacod-demo alike).
+  included. Deploy the new ap images first, then run `make gw-bootstrap` (live, pacod-stack alike).
 
 **Tools and A2A.** An agent whose editor graph has a `tool.mcp` node calls the gateway tools it
 binds through the gateway's `/mcp`, with the service's key and its own `x-gw-agent-id`
 (pacod-api/CLAUDE.md, "Gateway tools"): the gateway grants what the key's bundles allow, narrowed
 to the agent's `tool_bundles` (new agents start with the empty `ap-none`). No agent calls an A2A
-agent. ap-api's `POST /mcp` is real MCP and is registered as a gateway tool server in pacod-demo
+agent. ap-api's `POST /mcp` is real MCP and is registered as a gateway tool server in pacod-stack
 (its bootstrap), not in pacod-ap's own stack; ap-mcp (the internal REST facts server) is not MCP
 and is never registered. No family service is an A2A agent this round.
 

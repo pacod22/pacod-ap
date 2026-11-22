@@ -1,9 +1,9 @@
 # pacod-ap on the shared network pacod-net: the app file. It holds pacod-ap's own services;
 # the shared components they use (pacod-postgres, pacod-db-init, pacod-qdrant, pacod-id,
 # pacod-caddy) come from docker-compose.standalone.yml in pacod-ap's own stacks, or from the
-# full stack (pacod-demo), which loads this file and provides them once. pacod-embeddings is
+# full stack (pacod-stack), which loads this file and provides them once. pacod-embeddings is
 # defined here and shared: the full stack's other products use it too. The naming convention
-# is in pacod-demo/docs/NETWORK.md. The services that call the gateway's management API or
+# is in pacod-stack/docs/NETWORK.md. The services that call the gateway's management API or
 # pacod-id's internal listener also join pacod-admin-net, the only network those listen on.
 #
 # One replica per service. Stateful services use named volumes so data survives
@@ -15,7 +15,7 @@
 
 name: pacod
 
-# Every service rotates its container log the same way (pacod-demo/docs/LOGGING.md, section 2).
+# Every service rotates its container log the same way (pacod-stack/docs/LOGGING.md, section 2).
 # YAML anchors do not cross files, so each compose file declares its own copy.
 x-logging: &logging
   driver: json-file
@@ -42,7 +42,7 @@ services:
     restart: unless-stopped
     logging: *logging
     environment:
-      # The name in every log line (pacod-demo/docs/LOGGING.md) and of the log file.
+      # The name in every log line (pacod-stack/docs/LOGGING.md) and of the log file.
       SERVICE_NAME: ap-frontend
       # The log's level (debug | info | warn | error) and format (json | text); the full
       # stack sets them for every product. The environment is this list (no env_file).
@@ -156,7 +156,7 @@ services:
     logging: *logging
     env_file: .env
     environment:
-      # The name in every log line (pacod-demo/docs/LOGGING.md) and of the log file.
+      # The name in every log line (pacod-stack/docs/LOGGING.md) and of the log file.
       SERVICE_NAME: ap-api
       POSTGRES_HOST: ap-pgbouncer
       POSTGRES_PORT: "5432"
@@ -213,7 +213,7 @@ services:
     logging: *logging
     env_file: .env
     environment:
-      # The name in every log line (pacod-demo/docs/LOGGING.md) and of the log file.
+      # The name in every log line (pacod-stack/docs/LOGGING.md) and of the log file.
       SERVICE_NAME: ap-admin-api
       POSTGRES_HOST: ap-pgbouncer
       POSTGRES_PORT: "5432"
@@ -289,7 +289,7 @@ services:
     logging: *logging
     env_file: .env
     environment:
-      # The name in every log line (pacod-demo/docs/LOGGING.md) and of the log file.
+      # The name in every log line (pacod-stack/docs/LOGGING.md) and of the log file.
       SERVICE_NAME: ap-ingestion
       POSTGRES_HOST: ap-pgbouncer
       POSTGRES_PORT: "5432"
@@ -330,7 +330,7 @@ services:
     logging: *logging
     env_file: .env
     environment:
-      # The name in every log line (pacod-demo/docs/LOGGING.md) and of the log file.
+      # The name in every log line (pacod-stack/docs/LOGGING.md) and of the log file.
       SERVICE_NAME: ap-ingestion-cpu
       POSTGRES_HOST: ap-pgbouncer
       POSTGRES_PORT: "5432"
@@ -384,7 +384,7 @@ services:
     logging: *logging
     env_file: .env
     environment:
-      # The name in every log line (pacod-demo/docs/LOGGING.md) and of the log file.
+      # The name in every log line (pacod-stack/docs/LOGGING.md) and of the log file.
       SERVICE_NAME: ap-improvement-loop
       POSTGRES_HOST: ap-pgbouncer
       POSTGRES_PORT: "5432"
@@ -430,7 +430,7 @@ services:
     logging: *logging
     env_file: .env
     environment:
-      # The name in every log line (pacod-demo/docs/LOGGING.md) and of the log file.
+      # The name in every log line (pacod-stack/docs/LOGGING.md) and of the log file.
       SERVICE_NAME: ap-improvement-loop-worker
       POSTGRES_HOST: ap-pgbouncer
       POSTGRES_PORT: "5432"
@@ -484,7 +484,7 @@ services:
     logging: *logging
     env_file: .env
     environment:
-      # The name in every log line (pacod-demo/docs/LOGGING.md) and of the log file.
+      # The name in every log line (pacod-stack/docs/LOGGING.md) and of the log file.
       SERVICE_NAME: ap-newsletter-worker
       POSTGRES_HOST: ap-pgbouncer
       POSTGRES_PORT: "5432"
@@ -514,7 +514,7 @@ services:
     logging: *logging
     env_file: .env
     environment:
-      # The name in every log line (pacod-demo/docs/LOGGING.md) and of the log file.
+      # The name in every log line (pacod-stack/docs/LOGGING.md) and of the log file.
       SERVICE_NAME: ap-mcp
       # stdout only: no log volume is mounted here, so .env's APP_LOG_DIR would fill the
       # container's own filesystem (environment: wins over env_file:).
@@ -530,7 +530,7 @@ services:
         condition: service_started
 
   # The embeddings and reranking service (bge-m3), shared: in the full stack the other
-  # products embed with it too (pacod-demo/docs/NETWORK.md), hence its pacod- name.
+  # products embed with it too (pacod-stack/docs/NETWORK.md), hence its pacod- name.
   pacod-embeddings:
     build:
       context: .
@@ -539,7 +539,7 @@ services:
     restart: unless-stopped
     logging: *logging
     environment:
-      # The name in every log line (pacod-demo/docs/LOGGING.md) and of the log file.
+      # The name in every log line (pacod-stack/docs/LOGGING.md) and of the log file.
       SERVICE_NAME: pacod-embeddings
       # No env_file here: the level and format by interpolation (the full stack sets them).
       APP_LOG_LEVEL: ${APP_LOG_LEVEL:-info}
@@ -622,7 +622,7 @@ services:
       - tools
 
 networks:
-  # The networks of every pacod stack (pacod-demo/docs/NETWORK.md), made by
+  # The networks of every pacod stack (pacod-stack/docs/NETWORK.md), made by
   # `make ensure-pacod-net`.
   pacod-net:
     external: true

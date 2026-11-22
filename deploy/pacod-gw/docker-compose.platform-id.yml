@@ -4,7 +4,7 @@
 # Applied after pacod-gw's app file (deploy/docker-compose.yml, + its docker-compose.dev.yml in
 # dev) by the root Makefile (GW_COMPOSE, project pacod-ap-gw), never edited into them. Only
 # the app file is loaded: the shared components it uses are pacod-ap's, on pacod-net, under
-# the same names (pacod-demo/docs/NETWORK.md):
+# the same names (pacod-stack/docs/NETWORK.md):
 #
 #   pacod-postgres   pacod-ap's; the database pacod_gw and its role come from pacod-ap's
 #                    pacod-db-init, which runs pacod-gw's platform/postgres/gw-db.sh
@@ -26,7 +26,7 @@ x-identity: &identity
   PGW_ID_ISSUER: ${PACOD_ID_ISSUER:-https://id.pacod.io}
   PGW_ID_INTERNAL_URL: http://pacod-id-internal:8071
 
-# Every service rotates its container log the same way (pacod-demo/docs/LOGGING.md, section 2).
+# Every service rotates its container log the same way (pacod-stack/docs/LOGGING.md, section 2).
 # YAML anchors do not cross files, so each compose file declares its own copy.
 x-logging: &logging
   driver: json-file

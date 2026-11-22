@@ -256,7 +256,7 @@ def reset_cache() -> None:
 
 async def probe() -> dict:
     """Whether the broker in force answers (``/readyz``) and takes pacod-ap's token (``GET
-    /v1/reputation/me``, the check pacod-demo's bootstrap makes of a stored token)."""
+    /v1/reputation/me``, the check pacod-stack's bootstrap makes of a stored token)."""
     conn = await broker_config.get_connection()
     out: dict[str, Any] = {
         "configured": conn.configured,

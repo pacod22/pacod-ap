@@ -36,7 +36,7 @@ Every container joins the one external network `pacod-net` under a name unique a
 repositories (`pacod-*` for the shared components, `ap-*` for this platform's own):
 `docker-compose.yml` is the app file (the `ap-*` services and `pacod-embeddings`),
 `docker-compose.standalone.yml` this platform's copies of the shared components, which the full
-stack (pacod-demo) provides once instead. See `../pacod-demo/docs/NETWORK.md`.
+stack (pacod-stack) provides once instead. See `../pacod-stack/docs/NETWORK.md`.
 
 ## Multi-profile model
 

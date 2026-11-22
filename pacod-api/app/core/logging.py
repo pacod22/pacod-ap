@@ -1,5 +1,5 @@
 """Logging: structlog on top of the standard library, in the pacod logging convention
-(pacod-demo/docs/LOGGING.md).
+(pacod-stack/docs/LOGGING.md).
 
 Every event, structlog's and the libraries' (uvicorn, httpx, sqlalchemy, ...) alike, is one line:
 

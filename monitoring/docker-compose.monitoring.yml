@@ -5,7 +5,7 @@
 #   series) by Docker DNS. UIs bound to 127.0.0.1 (tunnel in, or rebind).
 #   These are the shared monitoring components (pacod-prometheus, pacod-alertmanager,
 #   pacod-grafana) of pacod-ap's own stacks, `make up-all` included: the gateway
-#   console's Metrics page asks this Prometheus. The full stack (pacod-demo) runs its
+#   console's Metrics page asks this Prometheus. The full stack (pacod-stack) runs its
 #   own and loads pacod-ap's scrape jobs from ../platform/prometheus/ap.yml.
 #   This is the platform's one alerting stack: the gateway's rules are evaluated here
 #   (prometheus/alerts/gw.rules.yml), its dashboards are in Grafana's "pacod-gw" folder.
@@ -23,7 +23,7 @@ volumes:
   pacod-prometheus-data:
   pacod-grafana-data:
 
-# Every service rotates its container log the same way (pacod-demo/docs/LOGGING.md, section 2).
+# Every service rotates its container log the same way (pacod-stack/docs/LOGGING.md, section 2).
 # YAML anchors do not cross files, so each compose file declares its own copy.
 x-logging: &logging
   driver: json-file

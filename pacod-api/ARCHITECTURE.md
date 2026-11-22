@@ -150,7 +150,7 @@ flowchart TB
 | `ap-redis` | Cache + rate limiting | Request quota + throttle, topic cache, per-profile config/response caches, the frontend's sessions. |
 | `pacod-qdrant` | Vector store | One base + `_parents` + curated collection **per profile**; 1024-dim bge-m3 dense, cosine. |
 
-Names follow the shared convention (pacod-demo/docs/NETWORK.md): `pacod-*` for the shared
+Names follow the shared convention (pacod-stack/docs/NETWORK.md): `pacod-*` for the shared
 components (`pacod-caddy`, `pacod-postgres`, `pacod-qdrant`, `pacod-embeddings`, `pacod-id`), `ap-*`
 for pacod-ap's own; service key = container name = DNS name on the one network `pacod-net`.
 `docker-compose.yml` (the app file) holds the `ap-*` services and `pacod-embeddings`;
@@ -521,7 +521,7 @@ enforce "numbers only from these tools."
 Despite its name, ap-mcp is plain REST that trusts the `profile_id` its caller sends, so it stays on
 the internal network and is never offered as an MCP server to anyone else. The MCP face of the facts
 is ap-api's `POST /mcp` (§9.1: JSON-RPC, offered agents only, the profile set by the server), which
-pacod-demo registers as a pacod-gw tool server; pacod-ap's own agents call their facts tools directly,
+pacod-stack registers as a pacod-gw tool server; pacod-ap's own agents call their facts tools directly,
 not through the gateway's `/mcp`. Other servers' tools, which the gateway grants an agent, are called
 through it (a `tool.mcp` node; CLAUDE.md, "Gateway tools").
 
@@ -610,7 +610,7 @@ old broker and announces at the new one); the search tool within the 30 s each p
 
 **The edge.** The agents' API and `/mcp` are reachable from outside only through the optional site
 `platform/caddy/ap-agents.caddy` (`AP_AGENT_API_SITE`), which a stack mounts only when it offers
-agents (pacod-demo does). That site is the one route that reaches ap-api with a caller's own bearer,
+agents (pacod-stack does). That site is the one route that reaches ap-api with a caller's own bearer,
 so a deployed `.env` must never enable dev tokens (§12).
 
 ## 10. The admin control plane
@@ -949,7 +949,7 @@ callers without an assignment.
   dashboard and per-turn breakdown read it through `admin_api/services/gateway_reports.py` and add the
   local web-search rows; every page links into the gateway console for more.
 - **structlog everywhere** — structured logs with context (incl. `profile_id`) as kwargs, written in
-  the pacod logging convention (pacod-demo/docs/LOGGING.md; `app/core/logging.py` +
+  the pacod logging convention (pacod-stack/docs/LOGGING.md; `app/core/logging.py` +
   `app/core/log_schema.py`): one event per line on stdout with `timestamp`, `level`, `service`
   (`SERVICE_NAME`), `logger`, `message` and the fields flat, JSON or text (`APP_LOG_FORMAT`;
   `APP_LOG_LEVEL`), uvicorn's access log turned into request lines without the query string (health
@@ -981,8 +981,8 @@ All write paths are fire-and-forget — they swallow exceptions so telemetry nev
   gateway (project `pacod-ap-gw`: pacod-gw's app file only, run from the gateway's checkout with the
   platform's overrides in `deploy/pacod-gw/`, which point it at the platform's pacod-id, PostgreSQL
   and Prometheus), and the monitoring stack. Every container joins one external network, `pacod-net`
-  (pacod-demo/docs/NETWORK.md), whose names are unique across the pacod repos, so the full stack
-  (pacod-demo) can load the app file next to the others'. The repo-root Makefile drives them: `make
+  (pacod-stack/docs/NETWORK.md), whose names are unique across the pacod repos, so the full stack
+  (pacod-stack) can load the app file next to the others'. The repo-root Makefile drives them: `make
   up-all` (local: app → gateway → gateway bootstrap → monitoring), `make gw-up`, `make gw-bootstrap`,
   `make smoke-all`.
 - **Caddy is the only public edge.** It terminates TLS (externally-provisioned certs, `auto_https
