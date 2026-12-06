@@ -24,10 +24,17 @@ WORKDIR /srv
 ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/rocm6.2
 RUN pip install torch --index-url ${TORCH_INDEX_URL}
 
+# Hold torch at the build just installed. Unpinned dependencies (accelerate, through peft
+# and FlagEmbedding) may require a newer torch than the ROCm index has (accelerate 1.16 needs
+# torch>=2.6; rocm6.2 stops at 2.5.1), and pip would then replace the ROCm build with a CUDA
+# one from PyPI, several GB of nvidia libraries. With the constraint pip picks versions that
+# fit the installed torch instead.
+RUN pip freeze | grep -i '^torch==' > /tmp/torch-constraint.txt
+
 # FastAPI runtime + FlagEmbedding (bge-m3 embedder + bge-reranker-v2-m3).
 # Models are downloaded from HuggingFace on first start (~2GB, then cached).
 # Set EMBEDDINGS_BACKEND=hash to skip model loading in CI / lightweight dev.
-RUN pip install \
+RUN pip install -c /tmp/torch-constraint.txt \
     fastapi==0.139.0 \
     uvicorn[standard]==0.32.0 \
     pydantic==2.13.4 \
@@ -39,7 +46,7 @@ RUN pip install \
 # Optional ONNX Runtime reranker (RERANKER_BACKEND=onnx_int8, CPU path only).
 # optimum exports/runs bge-reranker-v2-m3 as ONNX; onnxruntime is the CPU engine.
 # Harmless when unused — the default FlagReranker path does not import these.
-RUN pip install "optimum[onnxruntime]>=1.20.0,<2.0.0"
+RUN pip install -c /tmp/torch-constraint.txt "optimum[onnxruntime]>=1.20.0,<2.0.0"
 
 # The embeddings service is otherwise isolated from the `app` package; pull in
 # only the shared Prometheus metrics module and the standard-library logging
