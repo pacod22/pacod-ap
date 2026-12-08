@@ -6,7 +6,12 @@ profile never auto-appears on a deployment that did not ask for it:
     docker compose run --rm --no-deps api python -m scripts.seed_profile taxes
     make seed-profile PROFILE=taxes
 
-Specs live in ``scripts/profiles/<slug>.py`` (``SPEC``). A spec whose ``profile_id`` is not a
+Specs live in ``scripts/profiles/<slug>.py`` (``SPEC``), or in a deployment's file:
+
+    python -m scripts.seed_profile --spec /agents/condominium/profile.json
+
+a JSON object of the ``ProfileSpec`` fields with ``"format": "pacod-profile/1"``; its reference
+facts are the ``reference-facts-*.json`` beside it. A spec whose ``profile_id`` is not a
 gateway agent name (at most 63 lower-case letters, digits and hyphens; not ``pacod-ap`` nor
 ``pacod-…``) is refused. The steps, each safe to re-run:
   1. Upsert the ``profiles`` row (refreshes the canonical descriptive fields).
@@ -30,9 +35,12 @@ literals now carried by the spec.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import importlib
+import json
 import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -70,9 +78,33 @@ class ProfileSpec:
     assign_to_all_users: bool = False
 
 
+SPEC_FORMAT = "pacod-profile/1"
+
+
 def load_spec(slug: str) -> ProfileSpec:
     module = importlib.import_module(f"scripts.profiles.{slug}")
     return module.SPEC
+
+
+def spec_from_file(path: Path) -> ProfileSpec:
+    """A spec from a deployment's JSON file (SPEC_FORMAT): the ``ProfileSpec`` fields, no other."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.pop("format", None) != SPEC_FORMAT:
+        raise ValueError(f'{path}: not a profile spec ("format": "{SPEC_FORMAT}")')
+    fields = {f.name: f for f in dataclasses.fields(ProfileSpec)}
+    unknown = sorted(set(data) - set(fields))
+    if unknown:
+        raise ValueError(f"{path}: unknown field(s) {', '.join(unknown)}")
+    missing = sorted(
+        n
+        for n, f in fields.items()
+        if n not in data
+        and f.default is dataclasses.MISSING
+        and f.default_factory is dataclasses.MISSING
+    )
+    if missing:
+        raise ValueError(f"{path}: missing field(s) {', '.join(missing)}")
+    return ProfileSpec(**data)
 
 
 async def _upsert_profile(spec: ProfileSpec) -> None:
@@ -177,10 +209,10 @@ async def _set_settings(spec: ProfileSpec) -> int:
     return len(written)
 
 
-async def _seed_reference_data(spec: ProfileSpec) -> dict[str, int]:
+async def _seed_reference_data(spec: ProfileSpec, facts_dir: Path | None = None) -> dict[str, int]:
     from scripts.seed_reference_facts import seed as seed_facts
 
-    created, updated, _deleted = await seed_facts(spec.profile_id)
+    created, updated, _deleted = await seed_facts(spec.profile_id, directory=facts_dir)
     return {"facts_created": created, "facts_updated": updated}
 
 
@@ -215,7 +247,7 @@ def check_profile_id(profile_id: str) -> None:
         )
 
 
-async def seed(spec: ProfileSpec) -> dict:
+async def seed(spec: ProfileSpec, facts_dir: Path | None = None) -> dict:
     check_profile_id(spec.profile_id)
     await _upsert_profile(spec)
     stats: dict = {"profile_id": spec.profile_id}
@@ -226,7 +258,7 @@ async def seed(spec: ProfileSpec) -> dict:
     if spec.settings_overrides:
         stats["settings_set"] = await _set_settings(spec)
     if spec.seed_reference_data:
-        stats.update(await _seed_reference_data(spec))
+        stats.update(await _seed_reference_data(spec, facts_dir))
         stats["legal_year"] = spec.legal_year
     if spec.assign_to_all_users:
         stats["users_assigned"] = await _assign_to_all_users(spec)
@@ -235,10 +267,15 @@ async def seed(spec: ProfileSpec) -> dict:
 
 
 async def main(slug: str) -> None:
+    """``slug``: a spec module's name, or ``--spec <file>``'s path (main_args)."""
     configure_logging()
     get_settings()  # warm the singleton
     try:
-        await seed(load_spec(slug))
+        if slug.endswith(".json"):
+            path = Path(slug)
+            await seed(spec_from_file(path), facts_dir=path.parent)
+        else:
+            await seed(load_spec(slug))
     finally:
         # Close the shared Redis client inside the loop (otherwise its connection is
         # garbage-collected after asyncio.run and logs "Event loop is closed").
@@ -252,6 +289,13 @@ def run(slug: str) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("usage: python -m scripts.seed_profile <profile>   (e.g. taxes)")
-    run(sys.argv[1])
+    args = sys.argv[1:]
+    if len(args) == 2 and args[0] == "--spec" and args[1].endswith(".json"):
+        run(args[1])
+    elif len(args) == 1 and not args[0].startswith("-"):
+        run(args[0])
+    else:
+        sys.exit(
+            "usage: python -m scripts.seed_profile <profile>   (e.g. taxes)\n"
+            "       python -m scripts.seed_profile --spec <profile.json>"
+        )

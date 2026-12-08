@@ -698,6 +698,11 @@ class MyProfile(BaseModel):
     has_dev_deployment: bool = False
 
 
+# The front-ends this app has. A profile of another kind (one a data migration or another
+# installation brought) is not offered: chatting with it would run it as what it is not.
+SERVED_UI_KINDS = frozenset({"chat"})
+
+
 @router.get("/my-profiles", response_model=list[MyProfile])
 async def list_my_profiles(
     credentials: HTTPAuthorizationCredentials | None = Depends(_http_bearer),
@@ -705,7 +710,8 @@ async def list_my_profiles(
 ):
     """Profiles (agents) the caller may chat with. Admins see all active
     profiles (incl. unreleased agent-editor agents); regular users see only
-    released ones assigned to them. Backs the chat profile picker."""
+    released ones assigned to them. Backs the chat profile picker: only the
+    kinds this app has a front-end for (SERVED_UI_KINDS)."""
     authorization = f"Bearer {credentials.credentials}" if credentials else None
     try:
         user = await auth.authenticate(authorization)
@@ -735,6 +741,7 @@ async def list_my_profiles(
             has_dev_deployment=user.is_admin() and p.dev_version_id is not None,
         )
         for p in profiles
+        if p.ui_kind in SERVED_UI_KINDS
     ]
 
 

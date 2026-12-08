@@ -8,6 +8,8 @@ including refusals).
 
 from __future__ import annotations
 
+import os
+import re
 from datetime import UTC, date, datetime
 
 from sqlalchemy import (
@@ -34,13 +36,27 @@ def _utcnow() -> datetime:
 
 # Multi-profile platform constants. Every profile-scoped row carries a
 # ``profile_id``. ``DEFAULT_PROFILE_ID`` is the profile an admin resolves to when
-# no profile is named. Its id follows the same convention as every other agent:
-# id == slug == one lowercase word.
+# no profile is named, and the one ``seed_default_profile`` makes at boot when it is
+# missing. Its id follows the same convention as every other agent: id == slug ==
+# one lowercase word. A deployment whose main agent is another one names it in the
+# environment (DEFAULT_PROFILE_ID, read once here: every module imports the value).
 # ``GLOBAL_PROFILE_ID`` is the sentinel row-space in ``app_settings`` for
 # genuinely platform-wide settings (the debug-audit / turn-evidence / retrieval-trace
 # toggles, quota enforcement and settings, the editor assistant, the newsletter's public
 # profile, the workers' day guards) that are not per-profile.
-DEFAULT_PROFILE_ID = "starter"
+
+
+def _default_profile_id() -> str:
+    value = os.environ.get("DEFAULT_PROFILE_ID", "").strip() or "starter"
+    # A gateway agent's name (app/services/gateway_agents.py), as every profile id is.
+    if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", value):
+        raise ValueError(
+            f"DEFAULT_PROFILE_ID={value!r}: lower-case letters, digits and hyphens, at most 63"
+        )
+    return value
+
+
+DEFAULT_PROFILE_ID = _default_profile_id()
 GLOBAL_PROFILE_ID = "__global__"
 
 

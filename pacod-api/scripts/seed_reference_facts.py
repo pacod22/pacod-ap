@@ -24,15 +24,18 @@ from app.services.reference_facts import upsert_facts
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "profiles"
 
 
-def load_facts(profile_id: str) -> list[dict]:
+def load_facts(profile_id: str, directory: Path | None = None) -> list[dict]:
+    """``directory``: where the files are, a deployment's (default: the image's data/profiles/<id>)."""
     facts: list[dict] = []
-    for path in sorted((DATA_DIR / profile_id).glob("reference-facts-*.json")):
+    for path in sorted((directory or DATA_DIR / profile_id).glob("reference-facts-*.json")):
         facts.extend(json.loads(path.read_text(encoding="utf-8")))
     return facts
 
 
-async def seed(profile_id: str, *, replace: bool = False) -> tuple[int, int, int]:
-    facts = load_facts(profile_id)
+async def seed(
+    profile_id: str, *, replace: bool = False, directory: Path | None = None
+) -> tuple[int, int, int]:
+    facts = load_facts(profile_id, directory)
     async with session_scope() as session:
         return await upsert_facts(
             session, profile_id, facts, replace=replace, updated_by="seed_reference_facts"
