@@ -192,6 +192,9 @@ services:
       - ap-documents-data:/srv/documents
       # A reading agent's photos and spoken audio (READING_STORAGE_DIR).
       - ap-readings-data:/srv/readings
+      # The Android app's APKs (APP_RELEASE_STORAGE_DIR): served to signed-in users;
+      # admin-api writes them.
+      - ap-app-releases-data:/srv/app-releases:ro
       - /data/logs/api:/srv/logs
     networks:
       - pacod-net
@@ -261,6 +264,8 @@ services:
     volumes:
       # So that deleting a user or a reading also removes its photo and audio files.
       - ap-readings-data:/srv/readings
+      # Admin → App releases uploads the Android app's APKs here (chunked).
+      - ap-app-releases-data:/srv/app-releases
       - /data/logs/admin-api:/srv/logs
     networks:
       - pacod-net
@@ -655,3 +660,5 @@ volumes:
   ap-documents-data:
   # A reading agent's photos and spoken audio, /srv/readings/<profile>/<reading>/.
   ap-readings-data:
+  # The Android app's APKs, /srv/app-releases/releases/<versionCode>-<sha12>.apk.
+  ap-app-releases-data:

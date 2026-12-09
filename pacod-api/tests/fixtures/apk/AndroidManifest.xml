@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The source of AndroidManifest-example.bin (see build.sh). A neutral app: it
+     exists only so the APK manifest reader is tested against what aapt2 writes. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.example.app"
+    android:versionCode="1"
+    android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="36" />
+    <application android:label="Example" />
+</manifest>

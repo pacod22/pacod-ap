@@ -391,6 +391,29 @@ front end never shows one: `(app)/+layout.server.ts` filters `my-profiles` throu
 
 ---
 
+## The mobile app — `/app` and `(app)/app-releases`
+
+The platform's Android app (pacod-api `app/app_releases/`), one per installation.
+
+- **`(marketing)/app`** ("get the app", public): the current build (version, size, notes in the UI
+  language, checksum, install steps) with a download for signed-in users (`/api/v1/app-releases/{id}/apk`,
+  through the proxy with the session) or a sign-in link back to `/app`; store buttons once a link is
+  set; a QR code of the page (uqr, rendered server-side in the site's `theme` colours). `noindex`
+  until a store link exists, so it is in no built-in sitemap. Its own `cache-control: private,
+  no-cache`: the `(marketing)` layout leaves it out of the shared-cache header (`LIVE_ROUTES`),
+  because a stale page links a build that is no longer served. The heading block is neutral
+  Paraglide (`app_page_*`, the site name as a parameter); a site words it its own way through
+  site.json `texts` (`app.description`, `app.eyebrow`, `app.heading`, `app.lead`; `siteText()`).
+  On a reading site `/app` is one of its pages (`READING_SITE_PATHS`).
+- **`(app)/app-releases`** (admin): the builds, the chunked upload (`features/app-releases/queries.ts`
+  `uploadApk`: server-sized chunks with a raw `fetch` PUT, resume from the server's size on a 409 or
+  a retried failure, abort discards the partial), notes per UI language, publish/delete, and the
+  settings (store links, the APK switch, the download's file name with `{version}`).
+  `/api/v1/app-releases-admin` is the admin prefix (`admin-paths.ts`) — `/api/v1/app-releases/…` is
+  the user's download on ap-api; `/api/v1/public/app-releases` is in `PUBLIC_API_PREFIXES`.
+
+---
+
 ## Visual agent editor (superuser) — `(app)/agent-editor`
 
 Superuser-only (server load 403s anyone else; nav item `requires: 'superuser'`; the backend gates every
@@ -1117,3 +1140,7 @@ One image, one container per public site; see the README's "Sites" for the `site
   (`site-routes.test.ts` pins that).
 - The admin analytics/crawler site filters ask the API (`GET /api/v1/analytics/sites`) instead of
   hard-coding `pacod`.
+- **Site texts:** `texts{key{lang}}` in site.json, for the keys a page offers (`SITE_TEXT_KEYS`; a
+  typo stops the server). `siteText(key)` (site-config.ts) returns the site's wording in the
+  request's language, else the base one, else null — the page then shows its compiled, neutral
+  string. Plain text, rendered as text. Paraglide cannot be overridden at run time, hence this.

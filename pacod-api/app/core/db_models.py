@@ -1317,6 +1317,57 @@ class ReadingPhoto(Base):
     )
 
 
+class AppRelease(Base):
+    """One uploaded build of the platform's Android app (an APK).
+
+    Global, not profile-scoped: there is one app. The file lives on the
+    ``app_releases_data`` volume at ``file_path`` (relative to
+    ``app_release_storage_dir``) and is served only through an authenticating
+    route. ``package_name`` / ``version_*`` / ``min_sdk`` are read from the APK's
+    own manifest at upload, never typed by an admin.
+
+    At most one row is ``is_current`` (the build the "get the app" page offers),
+    enforced by a partial unique index, so publishing must clear the old row before
+    setting the new one (one ``SET is_current = (id = :id)`` can trip the index).
+    A deployment that ran app releases before carries this table over, and
+    create_all never alters a table: keep the shape and the index name.
+    """
+
+    __tablename__ = "app_releases"
+    __table_args__ = (
+        Index(
+            "uq_app_releases_current",
+            "is_current",
+            unique=True,
+            postgresql_where=text("is_current"),
+            sqlite_where=text("is_current"),  # unit tests run on SQLite
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
+    package_name: Mapped[str] = mapped_column(String(255))
+    version_name: Mapped[str] = mapped_column(String(64))
+    version_code: Mapped[int] = mapped_column(BigInteger, unique=True)
+    min_sdk: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    file_path: Mapped[str] = mapped_column(Text)
+    bytes: Mapped[int] = mapped_column(BigInteger, default=0)
+    sha256: Mapped[str] = mapped_column(String(64))
+    # {"en": "...", "bg": "...", ...} plain-text release notes, JSON-as-TEXT.
+    notes_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_current: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    download_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    uploaded_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, server_default=func.now(), onupdate=_utcnow
+    )
+
+
 class CrawlerVisit(Base):
     """One row per request from an identified web crawler.
 

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	// The reading app's footer: a centred line at the end of the page, on the
-	// reading app's own tokens. The site's legal pages, never the platform's agents.
+	// reading app's own tokens. The site's legal pages, never the platform's agents;
+	// "get the app" when there is an app to get (the layout's `appOffered`).
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { companyLine, operatorOf } from '$lib/legal/operator';
@@ -15,6 +16,7 @@
 
 <footer class="reading-footer">
 	<nav aria-label={m.landing_footer_col3()}>
+		{#if page.data.appOffered}<a href="/app">{m.reading_footer_app()}</a>{/if}
 		<a href="/privacy">{m.landing_footer_privacy()}</a>
 		<a href="/terms">{m.landing_footer_terms()}</a>
 		<a href="/cookies">{m.landing_footer_cookies()}</a>

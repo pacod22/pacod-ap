@@ -50,4 +50,11 @@ describe('isAdminApiPath — prefix traps', () => {
 		expect(isAdminApiPath('/api/v1/readings-admin/r1')).toBe(true);
 		expect(isAdminApiPath('/api/v1/reading-config/spec')).toBe(true);
 	});
+
+	it('keeps the app download on the chat api and its admin on admin-api', () => {
+		expect(isAdminApiPath('/api/v1/app-releases/3/apk')).toBe(false);
+		expect(isAdminApiPath('/api/v1/public/app-releases/current')).toBe(false);
+		expect(isAdminApiPath('/api/v1/app-releases-admin')).toBe(true);
+		expect(isAdminApiPath('/api/v1/app-releases-admin/uploads/abc?offset=0')).toBe(true);
+	});
 });

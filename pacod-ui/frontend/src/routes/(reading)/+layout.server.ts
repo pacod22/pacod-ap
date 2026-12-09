@@ -1,5 +1,6 @@
 import type { LayoutServerLoad } from './$types';
 import type { ReadingSpecInfo } from '$lib/features/readings';
+import { appOffered } from '$lib/server/app-offer';
 import { logger } from '$lib/server/logger';
 import { site } from '$lib/server/site';
 
@@ -29,12 +30,22 @@ export interface QuotaView {
  * being signed in and having a reading agent are two different facts.
  *
  * Everything here is best-effort: a failed read must not take a screen down,
- * and the API enforces the quota whatever is displayed.
+ * and the API enforces the quota whatever is displayed. `appOffered`: whether
+ * the footer links the "get the app" page (lib/server/app-offer.ts).
  */
 export const load: LayoutServerLoad = async ({ locals, url }) => {
 	const variant: 'prod' | 'dev' = url.searchParams.get('agent_variant') === 'dev' ? 'dev' : 'prod';
+	const offered = appOffered(locals.apiFetch);
 	if (!locals.user) {
-		return { signedIn: false, agents: [], agent: null, variant, info: null, quota: null };
+		return {
+			signedIn: false,
+			agents: [],
+			agent: null,
+			variant,
+			info: null,
+			quota: null,
+			appOffered: await offered
+		};
 	}
 	const rid = locals.rid;
 	const wanted = url.searchParams.get('agent');
@@ -76,5 +87,5 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			.catch(() => null)
 	]);
 
-	return { signedIn: true, agents, agent, variant, info, quota };
+	return { signedIn: true, agents, agent, variant, info, quota, appOffered: await offered };
 };

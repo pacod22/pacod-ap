@@ -88,6 +88,7 @@ describe('a reading site (the fixture)', () => {
 			'/readings/abc',
 			'/me',
 			'/r/xyz',
+			'/app',
 			'/terms',
 			'/about',
 			'/auth/callback',
@@ -111,15 +112,17 @@ describe('a reading site (the fixture)', () => {
 			'/r',
 			'/registered',
 			'/terms-and-more',
-			'/healthz'
+			'/healthz',
+			'/app-releases',
+			'/apps'
 		];
 		for (const path of served) expect(isAllowedPath(s, path), path).toBe(true);
 		for (const path of refused) expect(isAllowedPath(s, path), path).toBe(false);
 	});
 
 	it('adds paths.allowed to its own', () => {
-		const s = parse({ kind: 'reading', paths: { allowed: ['/app', '/promo/'] } });
-		expect(isAllowedPath(s, '/app')).toBe(true);
+		const s = parse({ kind: 'reading', paths: { allowed: ['/offer', '/promo/'] } });
+		expect(isAllowedPath(s, '/offer')).toBe(true);
 		expect(isAllowedPath(s, '/promo/x')).toBe(true);
 		expect(isAllowedPath(s, '/promo')).toBe(false);
 		expect(isAllowedPath(s, '/read')).toBe(true);
@@ -194,6 +197,17 @@ describe('site.json', () => {
 		);
 		expect(() => parse({ name: { en: 'Evil <b>' } })).toThrow(/name\.en/);
 		expect(() => parse({ icons: { favicon: 'javascript:x' } })).toThrow(/icons/);
+	});
+
+	it('takes texts for the keys a page offers, in plain text', () => {
+		expect(
+			parse({ texts: { 'app.heading': { en: 'Take us along', bg: 'Вземи ни' } } }).texts
+		).toEqual({ 'app.heading': { en: 'Take us along', bg: 'Вземи ни' } });
+		expect(parse({}).texts).toEqual({});
+		expect(() => parse({ texts: { 'app.title': { en: 'x' } } })).toThrow(/texts/);
+		expect(() => parse({ texts: { 'app.lead': {} } })).toThrow(/at least one language/);
+		expect(() => parse({ texts: { 'app.lead': { english: 'x' } } })).toThrow(/language code/);
+		expect(() => parse({ texts: { 'app.lead': { en: ' ' } } })).toThrow(/texts/);
 	});
 
 	it('takes legal.origin as an origin', () => {

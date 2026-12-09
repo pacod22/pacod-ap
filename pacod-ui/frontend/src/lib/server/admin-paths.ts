@@ -6,7 +6,8 @@
  * it sends every /api/* request to SvelteKit, which routes it to admin-api or
  * the chat api purely by this list — a prefix missing here means the request
  * hits the wrong container and 404s. Matching is a plain prefix test — mind the
- * traps noted inline (`/loop-runs` vs `/loop-run-requests`, `/readings-admin`).
+ * traps noted inline (`/loop-runs` vs `/loop-run-requests`, `/readings-admin`,
+ * `/app-releases-admin`).
  */
 export const ADMIN_PATH_PREFIXES: readonly string[] = [
 	'/api/v1/users',
@@ -59,7 +60,10 @@ export const ADMIN_PATH_PREFIXES: readonly string[] = [
 	// `/api/v1/readings` is the END-USER upload route on the chat api — a bare
 	// `readings` entry here would send every photo upload to the admin container.
 	'/api/v1/readings-admin',
-	'/api/v1/reading-config'
+	'/api/v1/reading-config',
+	// The Android app's releases. Same `-admin` trap: `/api/v1/app-releases/{id}/apk` is
+	// the END-USER download on the chat api, which a bare `app-releases` would capture.
+	'/api/v1/app-releases-admin'
 ];
 
 export function isAdminApiPath(path: string): boolean {
