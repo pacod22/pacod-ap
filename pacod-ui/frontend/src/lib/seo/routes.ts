@@ -36,16 +36,21 @@ const MAIN_ROUTES: SitemapEntry[] = [
 
 /**
  * `agentSlugs`: the released agents' marketing slugs (backend public list);
- * omitted → the built-in `AGENT_SLUGS` (backend unreachable).
+ * omitted → the built-in `AGENT_SLUGS` (backend unreachable). `skip`: paths
+ * this host only redirects (the legal pages sent to `LEGAL_PAGES_ORIGIN`) —
+ * a sitemap must not list a redirect.
  */
-export function sitemapRoutes(agentSlugs: readonly string[] = AGENT_SLUGS): SitemapEntry[] {
+export function sitemapRoutes(
+	agentSlugs: readonly string[] = AGENT_SLUGS,
+	skip: ReadonlySet<string> = new Set()
+): SitemapEntry[] {
 	const agents: SitemapEntry[] = agentSlugs.map((slug) => ({
 		path: `/agents/${slug}`,
 		changefreq: 'monthly',
 		priority: 0.9,
 		localized: true
 	}));
-	return [MAIN_ROUTES[0], ...agents, ...MAIN_ROUTES.slice(1)];
+	return [MAIN_ROUTES[0], ...agents, ...MAIN_ROUTES.slice(1)].filter((r) => !skip.has(r.path));
 }
 
 /**

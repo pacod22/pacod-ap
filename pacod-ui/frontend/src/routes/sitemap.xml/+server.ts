@@ -11,6 +11,7 @@
 import { indexingEnabled, siteUrl } from '$lib/server/site-config';
 import { sitemapRoutes } from '$lib/seo/routes';
 import { fetchPublicAgents } from '$lib/server/public-agents';
+import { redirectedLegalPaths } from '$lib/server/legal';
 import { defaultUrl, localizedUrl } from '$lib/seo/types';
 import { locales, type Locale } from '$lib/paraglide/runtime';
 import type { RequestHandler } from './$types';
@@ -30,7 +31,7 @@ export const GET: RequestHandler = async ({ url, setHeaders, fetch }) => {
 	// Released agents' pages (Agent editor); built-in slugs if the API is down.
 	const listed = indexingEnabled() ? await fetchPublicAgents(fetch) : null;
 	const routes = indexingEnabled()
-		? sitemapRoutes(listed ? listed.map((a) => a.slug) : undefined)
+		? sitemapRoutes(listed ? listed.map((a) => a.slug) : undefined, redirectedLegalPaths())
 		: [];
 
 	const entries = routes.map((route) => {

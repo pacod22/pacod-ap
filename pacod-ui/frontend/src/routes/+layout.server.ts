@@ -2,6 +2,7 @@ import { env } from '$env/dynamic/private';
 import { CONSENT_COOKIE, parseConsent } from '$lib/consent';
 import { parseEnabledLocales } from '$lib/i18n/enabled-locales';
 import { publicSiteConfig } from '$lib/server/site-config';
+import { operator } from '$lib/server/site-data';
 import type { LayoutServerLoad } from './$types';
 
 /**
@@ -18,6 +19,9 @@ import type { LayoutServerLoad } from './$types';
  * in it (pixel ids, verification tokens, profile URLs) is published in the page
  * source by design.
  *
+ * `operator` is the deployment's legal entity (`<SITES_DIR>/operator.json`, else
+ * the compiled placeholders) for the footers, the landing page and the JSON-LD.
+ *
  * `enabledLocales` is what the language switchers offer (`ENABLED_LOCALES`, CSV;
  * default all four). Every locale stays compiled in — see `$lib/i18n/enabled-locales`.
  */
@@ -26,6 +30,7 @@ export const load: LayoutServerLoad = async ({ locals, cookies, url }) => {
 		user: locals.user,
 		cookieConsent: parseConsent(cookies.get(CONSENT_COOKIE)),
 		site: publicSiteConfig(url),
+		operator: operator(),
 		enabledLocales: parseEnabledLocales(env.ENABLED_LOCALES)
 	};
 };

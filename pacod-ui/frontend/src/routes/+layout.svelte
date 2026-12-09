@@ -18,7 +18,7 @@
 	// belongs here is anything that must appear exactly once per document:
 	// ownership-verification tokens and the Organization/WebSite graph.
 	const site = $derived(data.site);
-	const graph = $derived(jsonLdScript(siteGraph(site, getLocale())));
+	const graph = $derived(jsonLdScript(siteGraph(site, getLocale(), data.operator)));
 </script>
 
 <svelte:head>

@@ -25,7 +25,8 @@ mail_locales = ["en", "bg"]
 self_signup = ${PACOD_ID_SELF_SIGNUP}
 terms_url = "${PACOD_PUBLIC_URL}/terms"
 # The version of the Terms a sign-up accepts (recorded with its consent); the same value
-# as TERMS_VERSION in pacod-ui/frontend/src/lib/legal/company.ts.
+# as TERMS_VERSION in pacod-ui/frontend/src/lib/legal/company.ts, or as the site's legal set's
+# terms_version when it has one (<SITES_DIR>/<site>/legal/*.json).
 terms_version = "2026-10-16"
 privacy_url = "${PACOD_PUBLIC_URL}/privacy"
 # Who creates, disables and resets accounts: the app's admins (its users pages, through

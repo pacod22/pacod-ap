@@ -1,16 +1,17 @@
-// Single source of truth for the legal-entity facts shown across the public
-// info & legal pages (/about, /contact, /privacy, /terms, /cookies).
+// The compiled defaults of the operator and of the legal documents shown on the
+// public info & legal pages (/about, /contact, /privacy, /terms, /cookies).
 //
-// The values below are PLACEHOLDERS. Whoever runs a deployment is its operator
-// (the data controller in the Privacy Policy, the contracting party in the
-// Terms) and must put their own legal entity here before going live. Only
-// controller / IP / liability / contact clauses reference the entity.
+// The entity values below are PLACEHOLDERS. Whoever runs a deployment is its
+// operator (the data controller in the Privacy Policy, the contracting party in
+// the Terms) and states it as data, not here: `<SITES_DIR>/operator.json`
+// (see `$lib/server/site-data.ts` and the README). These values show only where
+// a deployment has none — `./operator.ts`'s `PLACEHOLDER_OPERATOR`.
 //
-// The legal texts are written for an operator registered in Bulgaria (the
-// ЕИК, Sofia jurisdiction, Bulgarian and EU law); an operator elsewhere must
-// adapt the documents themselves, not only these values.
-//
-// Update these values here and every localized legal document picks them up.
+// A deployment can also bring its own legal documents (`<SITES_DIR>/<site>/legal/`)
+// or send the pages to its own website (`LEGAL_PAGES_ORIGIN`); otherwise the
+// compiled documents (routes/(marketing)/*/content.ts) are rendered with the
+// operator's facts. Those documents are written for an operator registered in
+// Bulgaria (the ЕИК, Bulgarian and EU law); an operator elsewhere brings its own.
 import type { Locale } from '$lib/paraglide/runtime';
 
 export const COMPANY = {
@@ -57,11 +58,12 @@ export const jurisdiction: Record<Locale, { city: string; country: string }> = {
 };
 
 /**
- * Canonical, locale-independent version id of the Terms & Conditions. pacod-id records it
- * with each sign-up's consent — the realm's `terms_version` in
+ * Canonical, locale-independent version id of the compiled Terms & Conditions. pacod-id
+ * records it with each sign-up's consent — the realm's `terms_version` in
  * pacod-api/docker/pacod-id/pacod-id*.toml must be the same value. Bump all three
  * **together with** `lastUpdated.terms` whenever the Terms change, so we can tell which
- * version a given user accepted. Keep it sortable (ISO date).
+ * version a given user accepted. Keep it sortable (ISO date). A site with its own legal
+ * set (`<SITES_DIR>/<site>/legal/`) carries its own `terms_version` instead.
  */
 export const TERMS_VERSION = '2026-10-16';
 
@@ -132,11 +134,3 @@ export const eikLabel: Record<Locale, string> = {
 	de: 'ЕИК (UIC)',
 	ru: 'ЕИК (UIC)'
 };
-
-/**
- * One-line company identification for site footers (imprint):
- * "Example Operator Ltd (Примерен Оператор ЕООД) · ЕИК 000000000 · Sofia, Bulgaria".
- */
-export function companyLine(locale: Locale): string {
-	return `${legalName[locale]} · ${eikLabel[locale]} ${COMPANY.eik} · ${address[locale]}`;
-}

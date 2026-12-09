@@ -8,6 +8,8 @@
  */
 import { error } from '@sveltejs/kit';
 import { indexingEnabled, publicSiteConfig } from '$lib/server/site-config';
+import { LEGAL_PATHS, legalContext, legalHref, type LegalPageName } from '$lib/server/legal';
+import { operator, siteLegalDoc } from '$lib/server/site-data';
 import { mainLlmsTxt } from '$lib/seo/llms';
 import { about } from '../(marketing)/about/content';
 import type { RequestHandler } from './$types';
@@ -16,10 +18,13 @@ export const GET: RequestHandler = ({ url, setHeaders }) => {
 	if (!indexingEnabled()) error(404, 'Not found');
 
 	const site = publicSiteConfig(url);
+	const pages = Object.keys(LEGAL_PATHS) as LegalPageName[];
 	const input = {
 		origin: site.siteUrl,
 		siteName: site.siteName,
-		summary: about.en.metaDescription
+		summary: (siteLegalDoc('about', 'en') ?? about(legalContext()).en).metaDescription,
+		operator: operator(),
+		legal: Object.fromEntries(pages.map((p) => [p, legalHref(site.siteUrl, p, 'en')]))
 	};
 	const body = mainLlmsTxt(input);
 

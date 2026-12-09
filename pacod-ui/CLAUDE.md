@@ -562,6 +562,34 @@ Paraglide JS 2.x, cookie-based (no URL locale prefixes), locales **en (base), bg
 
 ---
 
+## The operator and the legal pages (data, `SITES_DIR`)
+
+The operator (the legal entity) and a site's legal documents are deployment data — see the README's
+"The operator and the legal pages, as data" for the formats and tokens.
+
+- `lib/server/site-data.ts` reads `SITES_DIR` (`operator.json`, `<SITE_ID>/legal/<lang>.json`) with
+  zod, caches by mtime, fills tokens (raw in text, escaped in HTML fields) and runs
+  `checkSiteData()` at server start (hooks.server.ts): **fail closed** — with `SITES_DIR` set, a
+  missing mount or a bad file stops the server, so the placeholder operator never shows on a live
+  site. `SITE_ID` is read only to find the site's folder (the analytics `X-Pacod-Site` is still
+  `currentSite()`).
+- `lib/server/legal.ts` decides each of /about, /contact, /privacy, /terms, /cookies: the site's set
+  → 302 to `LEGAL_PAGES_ORIGIN` (path + query kept) → the compiled document. The pages get their
+  document from a `+page.server.ts` load (`legalPage`/`contactPage`), which reads `url.search` so a
+  `?lang=` change re-runs it. The sitemap skips redirected pages (`redirectedLegalPaths`); llms.txt
+  links them where they live (`legalHref`).
+- The compiled documents (`routes/(marketing)/<page>/content.ts`) are **functions of
+  `LegalContext`** (the operator in the shape of the old constants: `COMPANY`, `legalName`, …), so
+  their text is unchanged and shows the operator from `operator.json`. Server-only: the pages no
+  longer import them.
+- The operator reaches every page as `data.operator` (root `+layout.server.ts`); components use
+  `operatorOf(page.data)` and `companyLine(op, locale)` from `lib/legal/operator.ts` (footers,
+  landing, `(marketing)` layout); `jsonld.ts` and `llms.ts` take it as an argument.
+  `lib/legal/company.ts` keeps only the compiled defaults (placeholders, `TERMS_VERSION`, dates,
+  retention, the ЕИК label).
+
+---
+
 ## Cookie consent
 
 Site-wide, non-blocking banner + the mandatory gate for every tracking script.
@@ -631,7 +659,7 @@ icon links (not `app.html`), the manifest and the Organization `logo`.
   canonical, the `?lang=` hreflang set, full Open Graph, the X card, `fb:app_id`, robots. Defaults come
   from `data.site`; a page states only what is specific to it. Verification metas and the
   Organization/WebSite JSON-LD live once per document in the root `+layout.svelte`.
-- `src/lib/seo/jsonld.ts` — graph builders (`organization` pulls the entity from `$lib/legal/company.ts`
+- `src/lib/seo/jsonld.ts` — graph builders (`organization` takes the operator, `data.operator`
   and `sameAs` from the social env). Always serialize with `serializeJsonLd` — it escapes `<` so a
   `</script>` inside any string cannot break out of the tag.
 - `src/lib/seo/routes.ts` — **the list to extend when you add a public page**; it drives `sitemap.xml`

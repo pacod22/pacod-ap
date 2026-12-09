@@ -1,9 +1,6 @@
-import type { LocalizedDoc } from '$lib/legal/types';
-import { COMPANY, lastUpdated } from '$lib/legal/company';
+import type { LocalizedDoc, LegalContext } from '$lib/legal/types';
 
-const email = COMPANY.email;
-
-export const cookies: LocalizedDoc = {
+export const cookies = ({ COMPANY, lastUpdated, email }: LegalContext): LocalizedDoc => ({
 	en: {
 		eyebrow: 'Legal',
 		title: 'Cookie Policy',
@@ -847,4 +844,4 @@ export const cookies: LocalizedDoc = {
 			}
 		]
 	}
-};
+});
