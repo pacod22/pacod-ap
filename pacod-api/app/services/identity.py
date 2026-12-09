@@ -253,12 +253,18 @@ class Identity:
             self._tasks.append(asyncio.create_task(self._erase(event["sub"])))
 
     async def _erase(self, sub: str) -> None:
+        from app.readings import purge as reading_purge
+
         try:
             async with session_scope() as db:
+                # Readings (photos and questions) have no foreign key and are personal
+                # data, so they are deleted with the user row, their files after commit.
+                reading_keys = await reading_purge.delete_user_readings(db, sub)
                 # users cascades to everything with a foreign key on it (profile
                 # assignments, IPs, activity); the soft user_id columns are anonymised.
                 await _anonymise_soft_references(db, sub)
                 await db.execute(delete(User).where(User.id == sub))
+            reading_purge.delete_files(reading_keys)
             await self.client.deletion_done(sub)
             log.info("identity_user_erased", user_id=sub)
         except (ApiError, Exception) as e:

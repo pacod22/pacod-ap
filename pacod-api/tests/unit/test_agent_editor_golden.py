@@ -19,6 +19,8 @@ from app.agent_editor.effective import apply_overlay
 from app.agent_editor.graph import parse_graph
 from app.agent_editor.importer import build_graph_from_profile
 from app.agent_editor.validate import has_errors, validate_graph
+from app.readings import config as reading_config
+from app.readings import spec as reading_spec
 from app.services import agent_prompts, response_cache
 from app.services import agent_runtime_config as runtime_config
 from app.services.profiles import ProfileContext, collection_names_for_slug
@@ -66,8 +68,32 @@ def _taxes() -> tuple[ProfileContext, dict[str, str]]:
     )
 
 
+def _garden() -> tuple[ProfileContext, dict[str, str]]:
+    """A reading agent (ui_kind='reading')."""
+    base, _, curated = collection_names_for_slug("garden")
+    return (
+        ProfileContext(
+            id="garden",
+            slug="garden",
+            name="Garden reader",
+            topic_name="garden",
+            topic_description_bg="bg",
+            topic_description_en="en",
+            legal_year=2026,
+            languages=("en",),
+            base_collection=base,
+            curated_collection=curated,
+            ui_kind="reading",
+        ),
+        {},
+    )
+
+
+_LEAF_PROMPT = "Leaf. {language} {photo_plan} {question_block}"
+
+# case → (profile, runtime, respcache, reading overrides, per-kind reading prompts)
 CASES = {
-    "taxes-defaults": (_taxes, {}, {}),
+    "taxes-defaults": (_taxes, {}, {}, {}, {}),
     "taxes-overridden": (
         _taxes,
         {
@@ -82,18 +108,35 @@ CASES = {
             "suggestions_max_tokens": 222,
         },
         {"enabled": False, "similarity_threshold": 0.95},
+        {},
+        {},
     ),
     "taxes-example-spec": (
         lambda: _profile_from_spec("taxes"),
         {"web_search_enabled": True},
         {"enabled": True},
+        {},
+        {},
+    ),
+    "reading-agent": (
+        _garden,
+        {},
+        {},
+        {"vision_model": "anthropic/claude-opus-5-5", "tts_enabled": False, "max_photos": 3},
+        {"leaf": _LEAF_PROMPT},
     ),
 }
 
 
 @pytest.fixture
 def patch_overrides(monkeypatch):
-    def apply(runtime: dict, respcache: dict, prompts: dict) -> None:
+    def apply(
+        runtime: dict,
+        respcache: dict,
+        prompts: dict,
+        reading: dict | None = None,
+        kind_prompts: dict | None = None,
+    ) -> None:
         async def rt(_pid):
             return dict(runtime)
 
@@ -103,23 +146,36 @@ def patch_overrides(monkeypatch):
         async def pr(_pid):
             return dict(prompts)
 
+        async def rd(_pid):
+            return dict(reading or {})
+
+        async def spec_rows(_pid):
+            return None, dict(kind_prompts or {})
+
         monkeypatch.setattr(runtime_config, "_load_overrides", rt)
         monkeypatch.setattr(response_cache, "_load_overrides", rc)
         monkeypatch.setattr(agent_prompts, "_load_overrides", pr)
+        monkeypatch.setattr(reading_config, "_load_overrides", rd)
+        monkeypatch.setattr(reading_spec, "_load_rows", spec_rows)
 
     return apply
 
 
 @pytest.mark.parametrize("case", sorted(CASES))
 async def test_import_then_resolve_equals_legacy(case, patch_overrides):
-    make_profile, runtime_ov, respcache_ov = CASES[case]
+    make_profile, runtime_ov, respcache_ov, reading_ov, kind_prompts = CASES[case]
     profile, prompt_ov = make_profile()
-    patch_overrides(runtime_ov, respcache_ov, prompt_ov)
+    patch_overrides(runtime_ov, respcache_ov, prompt_ov, reading_ov, kind_prompts)
 
     # Legacy: exactly what a turn sees today.
     runtime = await runtime_config.get_agent_runtime_config(None, profile_id=profile.id)
     prompts = await agent_prompts.get_effective_prompts(None, profile_id=profile.id)
     respcache = await response_cache.get_response_cache_config(None, profile_id=profile.id)
+    reading = (
+        await reading_config.get_reading_config(None, profile_id=profile.id)
+        if profile.is_reading
+        else None
+    )
 
     graph = await build_graph_from_profile(profile)
     _, issues = validate_graph(graph)
@@ -132,6 +188,7 @@ async def test_import_then_resolve_equals_legacy(case, patch_overrides):
         runtime=runtime,
         prompts=prompts,
         respcache=respcache,
+        reading=reading,
     )
     legacy = apply_overlay(
         None,
@@ -139,6 +196,7 @@ async def test_import_then_resolve_equals_legacy(case, patch_overrides):
         runtime=runtime,
         prompts=prompts,
         respcache=respcache,
+        reading=reading,
     )
     got_profile, *got_rest = got
     legacy_profile, *legacy_rest = legacy
@@ -146,9 +204,14 @@ async def test_import_then_resolve_equals_legacy(case, patch_overrides):
     # The only profile difference an import introduces is the guard scope phrase
     # moving from the code table (_TOPIC_SCOPES) into config — same text.
     assert replace(got_profile, scope_phrase_bg="", scope_phrase_en="") == legacy_profile
-    assert set(overlay.allowed_tools) == ALL_TOOLS
-    p = overlay.pipeline
-    assert p.topic_guard and p.clarification and p.planner and p.suggestions
+    if profile.is_reading:
+        # The per-kind prompt rows move into the version (and win there, as before).
+        assert overlay.reading.get("prompts") == (kind_prompts or None)
+        assert got[-1].prompts == kind_prompts
+    else:
+        assert set(overlay.allowed_tools) == ALL_TOOLS
+        p = overlay.pipeline
+        assert p.topic_guard and p.clarification and p.planner and p.suggestions
 
 
 async def test_import_carries_overrides_as_explicit_values(patch_overrides):

@@ -60,6 +60,23 @@ async def test_former_migration_indexes_are_on_the_models(inspector_data):
         assert names <= inspector_data[table], (table, inspector_data[table])
 
 
+async def test_reading_tables_are_in_the_baseline(inspector_data):
+    # Reading agents (app/readings/). A deployment that ran them before carries these
+    # tables over, and create_all never alters an existing table, so the models keep
+    # the shape (and index names) those tables already have.
+    assert {
+        "ix_readings_profile_id",
+        "ix_readings_user_id",
+        "ix_readings_kind",
+        "ix_readings_status",
+        "ix_readings_share_slug",
+        "ix_readings_created_at",
+    } <= inspector_data["readings"]
+    assert {
+        "ix_reading_photos_reading_id",
+        "ix_reading_photos_profile_id",
+    } <= inspector_data["reading_photos"]
+
+
 async def test_no_removed_product_tables(inspector_data):
-    for table in ("readings", "reading_photos", "app_releases"):
-        assert table not in inspector_data
+    assert "app_releases" not in inspector_data

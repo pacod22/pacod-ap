@@ -29,9 +29,9 @@ log = get_logger(__name__)
 CACHE_KEY = "config:llm_templates"
 CACHE_TTL_SECONDS = 60
 
-# app_settings key → (group, role). Groups: "agent" / "loop" are per profile;
-# "assistant" lives under GLOBAL_PROFILE_ID. Mirrors the `*_template` entries
-# of the three config field tables (pinned by a unit test).
+# app_settings key → (group, role). Groups: "agent" / "loop" / "reading" are
+# per profile; "assistant" lives under GLOBAL_PROFILE_ID. Mirrors the `*_template`
+# entries of the four config field tables (pinned by a unit test).
 TEMPLATE_SETTING_KEYS: dict[str, tuple[str, str]] = {
     "agent.synthesizer_template": ("agent", "synthesizer"),
     "agent.verifier_template": ("agent", "verifier"),
@@ -45,6 +45,7 @@ TEMPLATE_SETTING_KEYS: dict[str, tuple[str, str]] = {
     "loop.analysis_b_template": ("loop", "analysis_b"),
     "loop.judge_template": ("loop", "judge"),
     "loop.remediation_template": ("loop", "remediation"),
+    "reading.vision_template": ("reading", "vision"),
     "editor_assistant.template": ("assistant", "assistant"),
 }
 

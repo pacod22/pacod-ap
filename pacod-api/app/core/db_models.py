@@ -99,9 +99,11 @@ class Profile(Base):
     # companion is derived as f"{base_collection}_parents".
     base_collection: Mapped[str] = mapped_column(String(128))
     curated_collection: Mapped[str] = mapped_column(String(128))
-    # Which front-end this agent is driven by. ``chat`` — the conversational RAG
-    # agent surfaced in the chat sidebar — is the only kind today; the column is
-    # the discriminator a future agent UI would add a value to.
+    # Which front-end this agent is driven by. ``chat`` (the default) is the
+    # conversational RAG agent surfaced in the chat sidebar. ``reading`` is a vision
+    # agent driven by the reading front end (photos in, a structured reading out): the
+    # chat sidebar and picker leave it out, and it is the only kind the reading routes
+    # accept.
     ui_kind: Mapped[str] = mapped_column(
         String(16), default="chat", server_default=text("'chat'"), index=True
     )
@@ -1230,6 +1232,91 @@ class NewsletterRunRequest(Base):
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+# --------------------------------------------------------------------------- #
+# Readings — profile-scoped, ``ui_kind='reading'`` agents (app/readings/)
+# --------------------------------------------------------------------------- #
+
+
+class Reading(Base):
+    """One reading: a set of photos plus the interpretation of them.
+
+    Lifecycle: ``draft`` (photos uploaded, not yet interpreted) → ``processing``
+    → ``ready`` | ``failed``. A draft that is never interpreted is reaped, so an
+    upload cannot grow the photo volume without bound.
+
+    ``kind`` is one of the agent's reading kinds (its reading spec, app/readings/spec.py).
+    ``result_json`` holds the whole structured reading (symbols with normalised
+    bounding boxes, theme meters, timeline); ``title`` and ``narrative`` are
+    denormalised out of it so list views and share cards need no JSON parse.
+    """
+
+    __tablename__ = "readings"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    profile_id: Mapped[str] = mapped_column(String(64), index=True)
+    user_id: Mapped[str] = mapped_column(String(64), index=True)
+    kind: Mapped[str] = mapped_column(String(16), index=True)
+    status: Mapped[str] = mapped_column(String(16), default="draft", index=True)
+    language: Mapped[str] = mapped_column(String(8), default="en")
+    # Optional free-text question the user puts to the reader.
+    question: Mapped[str | None] = mapped_column(Text, nullable=True)
+    model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    narrative: Mapped[str | None] = mapped_column(Text, nullable=True)
+    result_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON-as-TEXT
+    audio_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    audio_status: Mapped[str | None] = mapped_column(
+        String(16), nullable=True
+    )  # pending|ready|failed
+    # Unguessable secret (secrets.token_urlsafe), NOT a sequential id: anyone
+    # holding it can read this reading without authenticating.
+    share_slug: Mapped[str | None] = mapped_column(
+        String(64), unique=True, nullable=True, index=True
+    )
+    shared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    # Agent-editor variant + version the reading was uploaded under; interpret
+    # and TTS resolve THAT version's config (NULL version = legacy config).
+    agent_variant: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    agent_version_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, server_default=func.now(), index=True
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ReadingPhoto(Base):
+    """One normalised photo belonging to a reading.
+
+    Bytes live on the readings volume at ``path``; nothing is served from disk
+    except through an authorising route. ``label`` is the photo slot's label from
+    the agent's reading spec. ``quality_json`` carries the sharpness/exposure
+    metrics behind the "two are clear, one is not" retake screen.
+    """
+
+    __tablename__ = "reading_photos"
+    __table_args__ = (UniqueConstraint("reading_id", "slot", name="uq_reading_photo_slot"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    reading_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("readings.id", ondelete="CASCADE"), index=True
+    )
+    profile_id: Mapped[str] = mapped_column(String(64), index=True)
+    slot: Mapped[int] = mapped_column(Integer, default=0)
+    label: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    path: Mapped[str] = mapped_column(Text)
+    mime: Mapped[str] = mapped_column(String(32), default="image/jpeg")
+    bytes: Mapped[int] = mapped_column(Integer, default=0)
+    width: Mapped[int] = mapped_column(Integer, default=0)
+    height: Mapped[int] = mapped_column(Integer, default=0)
+    sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    quality_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON-as-TEXT
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, server_default=func.now()
+    )
+
+
 class CrawlerVisit(Base):
     """One row per request from an identified web crawler.
 
@@ -1432,6 +1519,7 @@ ACTIVITY_ACTIONS = (
     "login",
     "chat_turn",
     "chat_deleted",
+    "reading",
 )
 
 
@@ -1440,7 +1528,7 @@ class UserActivity(Base):
 
     Written by ``app.services.user_activity.record_activity`` (fire-and-forget)
     with the IP and site of the request that did it. ``session_id`` is the chat
-    for ``chat_turn`` / ``chat_deleted``.
+    for ``chat_turn`` / ``chat_deleted``; a reading's id travels in ``detail``.
     Admin-only.
 
     Global (not profile-scoped — ``profile_id`` is display data); cascades with
@@ -1461,5 +1549,6 @@ class UserActivity(Base):
     profile_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     session_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     turn_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    # Short JSON, e.g. {"client": "pacod-web"} (a login's pacod-id client)
+    # Short JSON, e.g. {"client": "pacod-web"} (a login's pacod-id client),
+    # {"reading_id": …, "kind": …}
     detail: Mapped[str | None] = mapped_column(String(512), nullable=True)

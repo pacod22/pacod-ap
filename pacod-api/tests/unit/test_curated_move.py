@@ -27,8 +27,15 @@ from app.core.db_models import IngestionSource
 from app.guards.auth import AuthenticatedUser
 
 _PROFILES = {
-    "taxes": SimpleNamespace(id="taxes", curated_collection="pacod_taxes_curated"),
-    "traffic": SimpleNamespace(id="traffic", curated_collection="pacod_traffic_curated"),
+    "taxes": SimpleNamespace(
+        id="taxes", curated_collection="pacod_taxes_curated", is_reading=False
+    ),
+    "traffic": SimpleNamespace(
+        id="traffic", curated_collection="pacod_traffic_curated", is_reading=False
+    ),
+    "garden": SimpleNamespace(
+        id="garden", curated_collection="pacod_garden_curated", is_reading=True
+    ),
 }
 # What an unresolvable profile id falls back to (the default profile's collections).
 _ENV_FALLBACK = _PROFILES["taxes"]
@@ -208,6 +215,13 @@ def test_move_into_the_collection_the_vectors_already_live_in_is_refused(make_cl
     assert resp.status_code == 409
     assert calls == []
     assert session.deleted == []
+
+
+def test_reading_profile_is_not_a_move_target(make_client):
+    # A reading agent has no knowledge base.
+    client, _, _, calls = make_client(_source())
+    assert _move(client, target="garden").status_code == 400
+    assert calls == []
 
 
 def test_reconstructs_the_body_when_no_authored_copy(make_client):

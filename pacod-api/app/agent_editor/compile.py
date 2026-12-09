@@ -65,9 +65,10 @@ class CompiledOverlay:
     runtime: dict = field(default_factory=dict)
     prompts: dict = field(default_factory=dict)
     respcache: dict = field(default_factory=dict)
+    reading: dict = field(default_factory=dict)
     profile: dict = field(default_factory=dict)
     pipeline: PipelineFlags = field(default_factory=PipelineFlags)
-    # None → no restriction (legacy). Otherwise the agent
+    # None → no restriction (reading template / legacy). Otherwise the agent
     # tool functions the planner may call and the executor will run.
     allowed_tools: tuple[str, ...] | None = None
 
@@ -93,6 +94,7 @@ class CompiledOverlay:
             runtime=d.get("runtime") or {},
             prompts=d.get("prompts") or {},
             respcache=d.get("respcache") or {},
+            reading=d.get("reading") or {},
             profile=profile,
             pipeline=PipelineFlags(**p),
             allowed_tools=tuple(tools) if tools is not None else None,
@@ -136,7 +138,7 @@ def compile_graph(graph: AgentGraph) -> CompiledOverlay:
         raise CompileError(f"unknown or missing template {graph.template!r}")
 
     groups: dict[str, dict] = {
-        g: {} for g in ("runtime", "prompt", "respcache", "profile", "pipeline")
+        g: {} for g in ("runtime", "prompt", "respcache", "reading", "profile", "pipeline")
     }
 
     def put(target: str, value) -> None:
@@ -213,6 +215,7 @@ def compile_graph(graph: AgentGraph) -> CompiledOverlay:
         runtime=groups["runtime"],
         prompts=groups["prompt"],
         respcache=groups["respcache"],
+        reading=groups["reading"],
         profile=groups["profile"],
         pipeline=pipeline,
         allowed_tools=allowed_tools,

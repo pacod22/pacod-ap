@@ -204,7 +204,7 @@ ReasoningEffort = Literal["low", "medium", "high", "xhigh", "max"]
 
 class LLMTemplateUsage(BaseModel):
     profile_id: str
-    group: str  # agent | loop | assistant
+    group: str  # agent | loop | reading | assistant
     role: str
 
 
@@ -505,9 +505,9 @@ class ProfileCreate(BaseModel):
     legal_year: int = Field(2026, ge=2000, le=2100)
     # CSV of language codes, e.g. "bg,en".
     languages: str = Field("bg,en", max_length=64)
-    # Which front-end drives this agent: "chat" (conversational RAG) is the
-    # only kind today.
-    ui_kind: Literal["chat"] = "chat"
+    # Which front-end drives this agent: "chat" (conversational RAG, the
+    # default) or "reading" (the reading front end, app/readings).
+    ui_kind: Literal["chat", "reading"] = "chat"
 
 
 class ProfileUpdate(BaseModel):
@@ -522,7 +522,7 @@ class ProfileUpdate(BaseModel):
     topic_description_en: str | None = None
     legal_year: int | None = Field(None, ge=2000, le=2100)
     languages: str | None = Field(None, max_length=64)
-    ui_kind: Literal["chat"] | None = None
+    ui_kind: Literal["chat", "reading"] | None = None
     is_active: bool | None = None
 
 
@@ -563,7 +563,7 @@ class AgentCreate(BaseModel):
     # The agent's id: at most 63, the gateway's rule for agent names (gateway_agents.py).
     slug: str = Field(..., min_length=2, max_length=63, pattern=r"^[a-z0-9][a-z0-9-]*[a-z0-9]$")
     name: str = Field(..., min_length=1, max_length=128)
-    template: Literal["rag_chat_v1"] = "rag_chat_v1"
+    template: Literal["rag_chat_v1", "vision_reading_v1"] = "rag_chat_v1"
 
 
 class AgentDraftSave(BaseModel):
@@ -1576,6 +1576,30 @@ class PromptUpdate(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+class ReadingConfigValues(BaseModel):
+    vision_model: str
+    max_output_tokens: int
+    max_photos: int
+    max_upload_mb: int
+    tts_enabled: bool
+    tts_model: str
+    tts_voice: str
+    share_enabled: bool
+    draft_ttl_hours: int
+    retention_days: int
+    vision_template: str = ""  # LLM template for the vision call; "" → fields above
+
+
+class ReadingConfigRead(BaseModel):
+    effective: ReadingConfigValues
+    env_default: ReadingConfigValues
+    managed_fields: list[str] = []
+    # The vision call's effective params (LLMCallParams dict) and whether a
+    # published Agent-editor version owns it (its template is then ignored).
+    vision_params: dict | None = None
+    vision_managed: bool = False
+
+
 class ResponseCacheValues(BaseModel):
     enabled: bool
     similarity_threshold: float  # cosine in [0, 1]; higher = safer / fewer hits
@@ -2216,6 +2240,7 @@ class AnalyticsMetrics(BaseModel):
     page_requests: int = 0
     api_requests: int = 0
     turns: int = 0
+    readings: int = 0
     rejections: int = 0
     llm_calls: int = 0
     input_tokens: int = 0

@@ -93,7 +93,7 @@ async def list_agents(_: Superuser):
 @router.post("/agents", status_code=201)
 async def create_agent(body: AgentCreate, caller: Superuser):
     # A chat agent gets its (empty) knowledge-base collections up front, like
-    # POST /profiles.
+    # POST /profiles; a reading agent has no knowledge base.
     if body.template == "rag_chat_v1":
         base, _parents, curated = collection_names_for_slug(body.slug)
         vs = get_vector_store()
@@ -175,6 +175,7 @@ def _effective_json(eff: EffectiveAgent) -> dict:
         "runtime": asdict(eff.runtime),
         "prompts": eff.prompts,
         "respcache": asdict(eff.respcache),
+        "reading": asdict(eff.reading) if eff.reading is not None else None,
         "pipeline": asdict(eff.pipeline),
         "allowed_tools": sorted(eff.allowed_tools) if eff.allowed_tools is not None else None,
         "cache_namespace": eff.cache_namespace,
@@ -184,7 +185,7 @@ def _effective_json(eff: EffectiveAgent) -> dict:
 def _diff(a: dict, b: dict) -> list[dict]:
     """Leaf differences between two effective-config JSONs (a vs b)."""
     out: list[dict] = []
-    for group in ("runtime", "prompts", "respcache", "pipeline", "allowed_tools"):
+    for group in ("runtime", "prompts", "respcache", "reading", "pipeline", "allowed_tools"):
         va, vb = a.get(group), b.get(group)
         if isinstance(va, dict) and isinstance(vb, dict):
             for key in sorted(set(va) | set(vb)):

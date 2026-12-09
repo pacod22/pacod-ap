@@ -689,7 +689,9 @@ class MyProfile(BaseModel):
     short_name_ru: str | None = None
     description: str | None = None
     legal_year: int
-    # Which front-end drives this agent ('chat' is the only kind today).
+    # Which front-end drives this agent: 'chat' (the chat picker and sidebar) or
+    # 'reading' (the reading front end). The chat front end leaves reading agents
+    # out of its picker and sidebar; a reading front end picks them.
     ui_kind: str = "chat"
     # Agent editor (admin view only — a regular user only ever sees released
     # agents): "prod" | "dev" (not released yet), and whether an admin can
@@ -698,9 +700,10 @@ class MyProfile(BaseModel):
     has_dev_deployment: bool = False
 
 
-# The front-ends this app has. A profile of another kind (one a data migration or another
-# installation brought) is not offered: chatting with it would run it as what it is not.
-SERVED_UI_KINDS = frozenset({"chat"})
+# The front-ends this app has: chat, and the reading front end (app/readings). A
+# profile of another kind (one a data migration or another installation brought) is
+# not offered: running it in a front end of another kind would make it what it is not.
+SERVED_UI_KINDS = frozenset({"chat", "reading"})
 
 
 @router.get("/my-profiles", response_model=list[MyProfile])
@@ -710,8 +713,8 @@ async def list_my_profiles(
 ):
     """Profiles (agents) the caller may chat with. Admins see all active
     profiles (incl. unreleased agent-editor agents); regular users see only
-    released ones assigned to them. Backs the chat profile picker: only the
-    kinds this app has a front-end for (SERVED_UI_KINDS)."""
+    released ones assigned to them, of the kinds this app has a front-end for
+    (SERVED_UI_KINDS). Each front end keeps its own kind (``ui_kind``)."""
     authorization = f"Bearer {credentials.credentials}" if credentials else None
     try:
         user = await auth.authenticate(authorization)

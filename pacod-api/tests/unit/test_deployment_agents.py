@@ -114,8 +114,9 @@ async def test_the_picker_offers_only_served_kinds(monkeypatch, admin):
 
     rows = [
         _profile("taxes", "chat"),
-        _profile("fortune", "reading"),
+        _profile("garden", "reading"),
         _profile("condominium", "chat"),
+        _profile("kiosk", "kiosk"),  # a kind no front end serves
     ]
 
     async def list_profiles(active_only=True):
@@ -138,4 +139,6 @@ async def test_the_picker_offers_only_served_kinds(monkeypatch, admin):
 
     creds = SimpleNamespace(credentials="t")
     listed = await routes_chat.list_my_profiles(credentials=creds, auth=Auth())
-    assert [p.id for p in listed] == ["taxes", "condominium"]
+    # Reading agents are listed too: the reading front ends pick them out by ui_kind
+    # (the chat front end filters them away).
+    assert [p.id for p in listed] == ["taxes", "garden", "condominium"]

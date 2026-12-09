@@ -560,6 +560,37 @@ class Settings(BaseSettings):
     # `newsletter.public_profile_id`) via the admin Newsletter panel.
     newsletter_public_profile_id: str = ""
 
+    # ---------- Readings (ui_kind='reading' agents) ----------
+    # A reading agent is driven by the reading front end instead of chat: the user
+    # uploads photos to the slots of one of the agent's reading kinds and gets one
+    # structured interpretation back (app/readings/). What is content (the kinds, their
+    # photo slots and prompts, the waiting-screen texts, the look) is the agent's reading
+    # spec (app_settings `reading.spec`, app/readings/spec.py). The knobs here are env
+    # DEFAULTS; each is runtime-overridable per profile (app_settings `reading.*`, the
+    # admin Readings page or the agent editor, no restart: app/readings/config.py).
+    reading_storage_dir: str = "/srv/readings"
+    # Blank → the profile's configured primary model. MUST be vision-capable.
+    reading_vision_model: str = ""
+    reading_max_output_tokens: int = 3000
+    reading_max_photos: int = 4  # hard ceiling per reading
+    reading_max_upload_mb: int = 12  # per file, before normalisation
+    # Longest edge after normalisation. 1568px is Anthropic's no-downscale ceiling;
+    # larger costs input tokens for no added detail.
+    reading_max_image_px: int = 1568
+    reading_jpeg_quality: int = 85
+    # Text-to-speech for "hear the reading", through the gateway's /v1/audio/speech:
+    # the model must be a speech model the gateway grants this platform. When the
+    # gateway refuses it, the route answers 503 tts_unavailable and the front end
+    # falls back to the browser's own speech.
+    reading_tts_enabled: bool = True
+    reading_tts_model: str = "openai/gpt-4o-mini-tts"
+    reading_tts_voice: str = "shimmer"
+    reading_share_enabled: bool = True
+    # Retention, enforced by the worker's daily reaper. A reading that is never
+    # interpreted is a draft; drafts are cheap to abandon and must not accumulate.
+    reading_draft_ttl_hours: int = 24
+    reading_retention_days: int = 365  # 0 → keep forever
+
     # ---------- Language gating ----------
     language_detection_min_confidence: float = 0.4
 

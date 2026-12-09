@@ -11,7 +11,8 @@ Specs live in ``scripts/profiles/<slug>.py`` (``SPEC``), or in a deployment's fi
     python -m scripts.seed_profile --spec /agents/condominium/profile.json
 
 a JSON object of the ``ProfileSpec`` fields with ``"format": "pacod-profile/1"``; its reference
-facts are the ``reference-facts-*.json`` beside it. A spec whose ``profile_id`` is not a
+facts are the ``reference-facts-*.json`` beside it, and a reading agent's reading spec the
+``reading.json`` beside it (``scripts/seed_reading_spec.py``). A spec whose ``profile_id`` is not a
 gateway agent name (at most 63 lower-case letters, digits and hyphens; not ``pacod-ap`` nor
 ``pacod-…``) is refused. The steps, each safe to re-run:
   1. Upsert the ``profiles`` row (refreshes the canonical descriptive fields).
@@ -260,6 +261,11 @@ async def seed(spec: ProfileSpec, facts_dir: Path | None = None) -> dict:
     if spec.seed_reference_data:
         stats.update(await _seed_reference_data(spec, facts_dir))
         stats["legal_year"] = spec.legal_year
+    if spec.ui_kind == "reading" and facts_dir is not None:
+        from scripts.seed_reading_spec import SPEC_FILE, seed_reading_spec
+
+        if (facts_dir / SPEC_FILE).is_file():
+            stats["reading_spec"] = await seed_reading_spec(spec.profile_id, facts_dir / SPEC_FILE)
     if spec.assign_to_all_users:
         stats["users_assigned"] = await _assign_to_all_users(spec)
     log.info("profile_seed_complete", **stats)

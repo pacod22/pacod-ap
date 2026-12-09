@@ -40,6 +40,11 @@ def test_new_chat_agent_must_describe_its_topic():
     assert not has_errors(validate_graph(g)[1])
 
 
+def test_blank_reading_graph_is_valid():
+    _, issues = validate_graph(blank_graph("vision_reading_v1"))
+    assert not has_errors(issues), issues
+
+
 def test_missing_required_node():
     g = _chat()
     g["nodes"] = [n for n in g["nodes"] if n["type"] != "generate.synthesizer"]
@@ -52,6 +57,13 @@ def test_required_node_cannot_be_disabled():
     _node(g, "generate.synthesizer")["enabled"] = False
     _, issues = validate_graph(g)
     assert "node_required_enabled" in _codes(issues)
+
+
+def test_reading_node_not_allowed_in_chat_template():
+    g = _chat()
+    g["nodes"].append({"id": "tts", "type": "audio.tts", "config": {}})
+    _, issues = validate_graph(g)
+    assert "node_not_allowed" in _codes(issues)
 
 
 def test_duplicate_tool_and_single_slot_overfill():
@@ -191,6 +203,14 @@ class TestCompile:
         assert ov.runtime["web_search_enabled"] is False
         assert "web_search" in ov.allowed_tools
         assert "kb_search" not in ov.allowed_tools
+
+    def test_reading_template(self):
+        g = blank_graph("vision_reading_v1")
+        _node(g, "vision.interpret")["config"] = {"vision_model": "v1"}
+        _node(g, "audio.tts")["enabled"] = False
+        ov = compile_graph(parse_graph(g))
+        assert ov.reading == {"vision_model": "v1", "tts_enabled": False}
+        assert ov.allowed_tools is None
 
     def test_json_roundtrip(self):
         ov = compile_graph(parse_graph(_chat()))

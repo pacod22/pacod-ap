@@ -130,6 +130,54 @@ class QuotaGuard:
             requests_per_minute_limit=eff.minute_limit,
         )
 
+    async def check_throttle(self, user_id: str, *, profile_id: str | None = None) -> QuotaState:
+        """Anti-burst check that does NOT spend a request slot.
+
+        For a metered action that happens in more than one HTTP call. A reading is
+        the case that needs it: photos are uploaded in one request and interpreted in
+        another, and only the interpretation is the *reading* the user spends a
+        request on. Guarding the upload with ``check_and_reserve`` would charge two
+        requests for one reading, but leaving it unguarded lets an upload loop fill
+        the photo volume for free.
+
+        So: the per-minute sliding window applies (that is the anti-abuse part), and
+        an already-exhausted quota is reported up front rather than after the user
+        has uploaded, but ``_request_key`` is untouched.
+        """
+        eff = await self._resolve(user_id)
+        if not eff.enforce:
+            return self._make_state(eff, token=None, request_used=0, minute_count=0)
+
+        now = time.time()
+        minute_key = self._minute_key(user_id)
+
+        pipe = self.redis.pipeline(transaction=True)
+        pipe.zremrangebyscore(minute_key, 0, now - 60.0)
+        pipe.zcard(minute_key)
+        pipe.zadd(minute_key, {f"{now}:{user_id}": now})
+        pipe.expire(minute_key, 120)
+        pipe.get(self._request_key(user_id))
+        results = await pipe.execute()
+        minute_count = int(results[1])
+        request_used = int(results[4]) if results[4] is not None else 0
+
+        if minute_count >= eff.minute_limit:
+            await self.redis.zrem(minute_key, f"{now}:{user_id}")
+            raise RateLimitError("Per-minute request limit reached", limit=eff.minute_limit)
+        # The token budget is the gateway's (as in check_and_reserve); a user already
+        # out of it is told before uploading, not after.
+        token = await gateway_quota.user_token_quota(user_id, fresh=True, profile_id=profile_id)
+        if token is not None and token.remaining <= 0:
+            raise QuotaExceededError("Token quota reached", used=token.used, limit=token.limit)
+        if eff.request_enabled and request_used >= eff.request_limit:
+            raise QuotaExceededError(
+                "Request quota reached", used=request_used, limit=eff.request_limit
+            )
+
+        return self._make_state(
+            eff, token=token, request_used=request_used, minute_count=minute_count + 1
+        )
+
     async def check_and_reserve(self, user_id: str, *, profile_id: str | None = None) -> QuotaState:
         """Check the throttle + every enabled quota and reserve one request.
 

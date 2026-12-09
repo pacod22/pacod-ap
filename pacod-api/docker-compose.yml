@@ -184,6 +184,8 @@ services:
       PYTHONUNBUFFERED: "1"
     volumes:
       - ap-documents-data:/srv/documents
+      # A reading agent's photos and spoken audio (READING_STORAGE_DIR).
+      - ap-readings-data:/srv/readings
       - /data/logs/api:/srv/logs
     networks:
       - pacod-net
@@ -249,6 +251,8 @@ services:
       ID_CLIENT_SECRET: ${PACOD_API_CLIENT_SECRET:-}
       PYTHONUNBUFFERED: "1"
     volumes:
+      # So that deleting a user or a reading also removes its photo and audio files.
+      - ap-readings-data:/srv/readings
       - /data/logs/admin-api:/srv/logs
     networks:
       - pacod-net
@@ -495,6 +499,8 @@ services:
       APP_LOG_DIR: ${APP_LOG_DIR:-/srv/logs}
       PYTHONUNBUFFERED: "1"
     volumes:
+      # The worker runs the daily readings reaper (expired drafts, retention).
+      - ap-readings-data:/srv/readings
       - /data/logs/newsletter-worker:/srv/logs
     networks:
       - pacod-net
@@ -639,3 +645,5 @@ volumes:
   pacod-hf-cache:
     external: true
   ap-documents-data:
+  # A reading agent's photos and spoken audio, /srv/readings/<profile>/<reading>/.
+  ap-readings-data:

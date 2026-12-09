@@ -79,6 +79,12 @@ from admin_api.routes.newsletter import (
 )
 from admin_api.routes.profiles import router as profiles_router
 from admin_api.routes.quota_config import router as quota_config_router
+from admin_api.routes.readings import (
+    config_router as reading_config_router,
+)
+from admin_api.routes.readings import (
+    router as readings_admin_router,
+)
 from admin_api.routes.redis_store import router as redis_router
 from admin_api.routes.reference_facts import router as reference_facts_router
 from admin_api.routes.response_cache_config import router as response_cache_config_router
@@ -210,6 +216,8 @@ app.include_router(newsletter_issues_router)
 app.include_router(newsletter_subscribers_router)
 app.include_router(dashboard_router)
 app.include_router(gateway_router)
+app.include_router(readings_admin_router)
+app.include_router(reading_config_router)
 
 
 @app.get("/health")

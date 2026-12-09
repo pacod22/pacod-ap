@@ -149,7 +149,7 @@
       "id": 4,
       "type": "timeseries",
       "title": "Agent requests (req/s) by site",
-      "description": "Completed agent requests per site: chat turns (request_completed), from agent_events_total.",
+      "description": "Completed agent requests per site: chat turns (request_completed) and readings (reading_completed), from agent_events_total.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -178,7 +178,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (site) (rate(agent_events_total{event_type=\"request_completed\", site=~\"$site\", profile=~\"$profile\"}[5m]))",
+          "expr": "sum by (site) (rate(agent_events_total{event_type=~\"request_completed|reading_completed\", site=~\"$site\", profile=~\"$profile\"}[5m]))",
           "legendFormat": "{{site}}"
         }
       ]
@@ -240,7 +240,7 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
+        "w": 6,
         "x": 0,
         "y": 22
       },
@@ -272,6 +272,48 @@
       ]
     },
     {
+      "id": 8,
+      "type": "stat",
+      "title": "Readings (24h)",
+      "description": "reading_completed events (reading agents) over the last 24h.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 22
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [],
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum(increase(agent_events_total{event_type=\"reading_completed\", site=~\"$site\", profile=~\"$profile\"}[24h])) or vector(0))",
+          "legendFormat": "readings"
+        }
+      ]
+    },
+    {
       "id": 9,
       "type": "stat",
       "title": "Rejected requests (24h)",
@@ -282,8 +324,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
-        "x": 8,
+        "w": 6,
+        "x": 12,
         "y": 22
       },
       "fieldConfig": {
@@ -324,8 +366,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 8,
-        "x": 16,
+        "w": 6,
+        "x": 18,
         "y": 22
       },
       "fieldConfig": {

@@ -10,6 +10,7 @@ import pytest
 
 import app.services.llm_client as lc
 from app.agent_editor import assistant_config
+from app.readings import config as reading_config
 from app.services import agent_runtime_config, llm_templates, loop_runtime_config
 from app.services.llm_client import ChatReply
 from app.services.llm_params import LLMCallParams
@@ -33,7 +34,7 @@ ROW = {
 }
 
 
-# ---- the settings-key table mirrors the three field tables -----------------
+# ---- the settings-key table mirrors the four field tables -----------------
 
 
 async def test_template_setting_keys_match_the_config_field_tables():
@@ -42,6 +43,7 @@ async def test_template_setting_keys_match_the_config_field_tables():
         agent_runtime_config._FIELDS,
         loop_runtime_config._FIELDS,
         assistant_config._FIELDS,
+        reading_config._FIELDS,
     ):
         declared |= {key for name, key, _ in fields if name.endswith("template")}
     assert declared == set(llm_templates.TEMPLATE_SETTING_KEYS)
