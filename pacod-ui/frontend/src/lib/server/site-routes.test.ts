@@ -1,6 +1,6 @@
 /**
- * The crawler files, the manifest and the "get the app" page, per site: unchanged
- * for the default site, the site's own for the fixture's reading site.
+ * The crawler files, the manifest, the "get the app" page and the reading door, per
+ * site: unchanged for the default site, the site's own for the fixture's reading site.
  */
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,6 +15,8 @@ const manifest = await import('../../routes/manifest.webmanifest/+server');
 const assets = await import('../../routes/site-assets/[...file]/+server');
 const appPage = await import('../../routes/(marketing)/app/+page.server');
 const marketing = await import('../../routes/(marketing)/+layout.server');
+const readingLayout = await import('../../routes/(reading)/+layout.server');
+const { resetAppOffer } = await import('$lib/server/app-offer');
 const { DISALLOWED_PREFIXES } = await import('$lib/seo/routes');
 
 const FIXTURE = fileURLToPath(new URL('../../../tests/fixtures/sites', import.meta.url));
@@ -228,5 +230,73 @@ describe('the "get the app" page (/app)', () => {
 		mockEnv.SITE_ID = 'example';
 		const reading = await get(sitemap.GET, 'https://site.example/sitemap.xml');
 		expect(reading.text).not.toContain('/app');
+	});
+});
+
+describe('the reading door wears the site agent’s look before sign-in', () => {
+	const SPEC = { profile_id: 'leaf-reader', spec: { texts: { brand: { en: 'Leaves' } } } };
+	type Load = (event: unknown) => Promise<Record<string, unknown>>;
+	async function load(user: unknown, answers: Record<string, unknown> = {}) {
+		resetAppOffer();
+		const calls: string[] = [];
+		const data = await (readingLayout.load as unknown as Load)({
+			url: new URL('https://site.example/read'),
+			locals: {
+				rid: 'r1',
+				user,
+				apiFetch: async (path: string) => {
+					calls.push(path);
+					const key = Object.keys(answers).find((k) => path.startsWith(k));
+					return key === undefined
+						? new Response('{}', { status: 404 })
+						: new Response(JSON.stringify(answers[key]), { status: 200 });
+				}
+			}
+		});
+		return { data, calls };
+	}
+
+	beforeEach(() => {
+		mockEnv.SITES_DIR = FIXTURE;
+		mockEnv.SITE_ID = 'example';
+	});
+
+	it('a signed-out visitor gets the site’s reading agent’s public spec', async () => {
+		const { data, calls } = await load(null, { '/api/v1/public/reading-spec/': SPEC });
+		expect(calls).toContain('/api/v1/public/reading-spec/leaf-reader');
+		expect(data).toMatchObject({ signedIn: false, agent: null, info: SPEC });
+	});
+
+	it('the door stays neutral when the API has no such agent, or on a site that names none', async () => {
+		expect((await load(null)).data.info).toBeNull();
+		delete mockEnv.SITES_DIR;
+		delete mockEnv.SITE_ID;
+		const { data, calls } = await load(null, { '/api/v1/public/reading-spec/': SPEC });
+		expect(data.info).toBeNull();
+		expect(calls.some((c) => c.includes('reading-spec'))).toBe(false);
+	});
+
+	it('a signed-in visitor without a reading agent sees it too', async () => {
+		const { data } = await load(
+			{ sub: 'u1' },
+			{ '/api/v1/my-profiles': [], '/api/v1/public/reading-spec/': SPEC }
+		);
+		expect(data).toMatchObject({ signedIn: true, agent: null, info: SPEC });
+	});
+
+	it('an agent of one’s own is read with the session, not publicly', async () => {
+		const own = { ...SPEC, profile_id: 'mine' };
+		const { data, calls } = await load(
+			{ sub: 'u1' },
+			{
+				'/api/v1/my-profiles': [
+					{ id: 'mine', name: 'Mine', ui_kind: 'reading', release_state: 'prod' }
+				],
+				'/api/v1/reading-spec?': own
+			}
+		);
+		expect(data.info).toEqual(own);
+		expect(calls).toContain('/api/v1/reading-spec?profile_id=mine&agent_variant=prod');
+		expect(calls.some((c) => c.startsWith('/api/v1/public/reading-spec'))).toBe(false);
 	});
 });

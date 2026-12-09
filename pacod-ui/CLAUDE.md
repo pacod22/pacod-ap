@@ -362,7 +362,7 @@ front end never shows one: `(app)/+layout.server.ts` filters `my-profiles` throu
 
 | Path | What |
 |---|---|
-| `/read` | the door (signed out) or the chooser over the spec's kinds; `?agent=` / `?agent_variant=dev` pick the agent |
+| `/read` | the door (signed out) or the chooser over the spec's kinds; `?agent=` / `?agent_variant=dev` pick the agent. The door's words are the spec's `brand`, `tagline` (a newline breaks it), `enter`, `account_note` and `sigil` (the emblem's text, in the hand font) |
 | `/read/[kind]` | guide → capture → review → ask → working (SSE `stage{pct,line}`) → the result |
 | `/readings`, `/readings/[id]` | the user's archive, one reading (audio, share) |
 | `/me` | credits, language, sign-out, link to the issuer's `/account` |
@@ -374,6 +374,11 @@ front end never shows one: `(app)/+layout.server.ts` filters `my-profiles` throu
   spec's `texts` in the UI language, else the compiled Paraglide string — which is why every persona
   string is passed as a fallback, never hard-coded. Kinds, slots, capture guides, crop shapes, guide
   images, themes and the waiting lines all come from the spec. Nothing in the code names a kind.
+- **The door before sign-in.** With no agent (signed out, or signed in with none assigned) the
+  layout loads the site's `reading_agent`'s public spec instead (`GET
+  /api/v1/public/reading-spec/{id}`, server-side only, hence not in `PUBLIC_API_PREFIXES`), so a
+  reading site's door wears its agent's look and words. It never lets a reading start:
+  `/read/[kind]` still needs an agent of one's own.
 - **Look.** `styles/reading.css` defines neutral `--r-*` tokens scoped to `.reading-app` (the tints
   derive via `color-mix`). The spec's `look.palette` overrides base tokens and `look.fonts` the
   `--r-font-*` families (`lookStyle`, which re-checks the server's rules). `/r/[slug]` passes the

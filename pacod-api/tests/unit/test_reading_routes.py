@@ -293,6 +293,74 @@ class TestPrefixes:
         paths = {r.path for r in routes_readings.router.routes}
         assert "/api/v1/reading-spec" in paths
 
+    def test_the_public_spec_is_under_the_public_prefix(self):
+        """Not under ``/public/readings``: that prefix is the shared readings', which
+        the frontend proxy lets browsers reach. The door reads the spec server-side."""
+        paths = {r.path for r in routes_readings.router.routes}
+        assert "/api/v1/public/reading-spec/{profile_id}" in paths
+
+
+class _NoRedisGuard:
+    redis = None
+
+
+@pytest.mark.asyncio
+class TestPublicSpec:
+    """A reading site's door, before sign-in: a released reading agent's spec, never
+    its prompts, and nothing at all of any other agent."""
+
+    @pytest.fixture
+    def served(self, monkeypatch):
+        variants: list[str] = []
+
+        async def fake_resolve(profile, variant, redis=None):
+            variants.append(variant)
+            raise routes_readings.NotReleased(profile.id)
+
+        async def fake_config(redis=None, profile_id=""):
+            return env_reading_config()
+
+        async def fake_spec(redis=None, profile_id=""):
+            return LoadedSpec(example_spec(), {"reading_leaf": "an override {language}"})
+
+        monkeypatch.setattr(routes_readings, "resolve_effective_agent", fake_resolve)
+        monkeypatch.setattr(routes_readings, "get_reading_config", fake_config)
+        monkeypatch.setattr(routes_readings, "load_spec", fake_spec)
+        return variants
+
+    def _with_profile(self, monkeypatch, profile):
+        async def fake_get_profile(profile_id, redis=None):
+            return profile
+
+        monkeypatch.setattr(routes_readings, "get_profile", fake_get_profile)
+
+    async def test_a_released_reading_agent_is_served_without_prompts(self, monkeypatch, served):
+        self._with_profile(monkeypatch, _profile())
+        out = await routes_readings.get_public_reading_spec("garden", "en", _NoRedisGuard())
+        assert out.profile_id == "garden"
+        assert [k["id"] for k in out.spec["kinds"]] == ["leaf", "stone"]
+        assert all("prompt" not in k and "photo_plan" not in k for k in out.spec["kinds"])
+        assert "an override" not in out.model_dump_json()
+        assert served == ["prod"]
+
+    @pytest.mark.parametrize(
+        "profile",
+        [
+            None,
+            _profile(is_active=False),
+            _profile(release_state="dev"),
+            _profile(ui_kind="chat"),
+        ],
+        ids=["unknown", "inactive", "in-development", "a-chat-agent"],
+    )
+    async def test_any_other_agent_is_404(self, monkeypatch, served, profile):
+        self._with_profile(monkeypatch, profile)
+        with pytest.raises(HTTPException) as e:
+            await routes_readings.get_public_reading_spec("garden", "en", _NoRedisGuard())
+        assert e.value.status_code == 404
+        assert e.value.detail["code"] == "not_found"
+        assert served == []
+
 
 class _Admin:
     email = "admin@example.com"

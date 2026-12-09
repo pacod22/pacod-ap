@@ -296,7 +296,7 @@ app/                    Main chat API (FastAPI)
     routes_openai_compat.py  GET /v1/models, POST /v1/chat/completions (OpenAI wire format)
     routes_newsletter.py     /api/v1/newsletter/subscription (signed in) + public subscribe/confirm/unsubscribe
     routes_readings.py  Reading agents: /reading-spec, /readings (upload, interpret SSE, audio, share),
-                        /public/readings/{slug} (see "Reading agents")
+                        /public/readings/{slug}, /public/reading-spec/{id} (see "Reading agents")
     routes_app_releases.py  The Android app: GET /public/app-releases/current (no auth) and
                         /app-releases/{id}/apk (signed in) (see "App releases")
     routes_public_agents.py  GET /api/v1/public/agents[/{slug}] (unauthenticated marketing listing)
@@ -1868,7 +1868,10 @@ a `draft` row) → `POST /readings/{id}/interpret` (SSE `stage{pct,line}` …, `
   `scripts/seed_reading_spec.py --profile <id> --file reading.json [--replace]` (`seed_profile` does it
   for a `reading.json` beside `profile.json`); replace from the admin Readings page
   (`PUT /api/v1/reading-config/spec`, validated, 422 `invalid_reading_spec`). `public_view()` drops
-  the prompts and photo plans before anything reaches a browser (`GET /api/v1/reading-spec`).
+  the prompts and photo plans before anything reaches a browser (`GET /api/v1/reading-spec`). A
+  released reading agent's public view is also served without a session
+  (`GET /api/v1/public/reading-spec/{id}`; anything else is 404): a reading site's door shows it
+  before sign-in.
   Example: `tests/fixtures/reading/spec.json`.
 - **A kind's prompt**, most specific first: the agent-editor version's `vision.interpret.prompts[kind]`
   → an `app_settings` row `prompt.reading_<kind>` → the spec's. A broken override is skipped (logged).
@@ -2318,6 +2321,7 @@ Redis.
 | `GET`/`POST` | `/api/v1/newsletter/subscription` | user | The caller's subscription toggle for a profile (assignment-gated) |
 | `POST` | `/api/v1/newsletter/subscribe` | none | Public double opt-in to the public profile's newsletter; `GET /confirm?token=`, `GET /unsubscribe?token=` |
 | `GET` | `/api/v1/reading-spec?profile_id=` | user | A reading agent's spec without its prompts, plus max photos/MB, TTS and share switches |
+| `GET` | `/api/v1/public/reading-spec/{profile_id}` | none | The same, for a released reading agent only (its prod version); any other id is 404 `not_found` |
 | `POST`/`GET` | `/api/v1/readings[/{id}]`, `DELETE /readings/{id}` | user | Upload photos (multipart) → draft; the caller's readings; one reading; delete (rows + files) |
 | `POST` | `/api/v1/readings/{id}/interpret` | user | SSE `stage{pct,line}`…, `result{id,result}`, `done`, or `error{code,message}`; 429 when out of quota |
 | `GET` | `/api/v1/readings/{id}/photos/{slot}` | user | One of the caller's photos |

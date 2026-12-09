@@ -1,6 +1,7 @@
 """Readings — the API of the agents with ``ui_kind='reading'``.
 
     GET    /api/v1/reading-spec                    the agent's reading spec (no prompts)
+    GET    /api/v1/public/reading-spec/{id}        ditto, a released agent's (NO AUTH)
     POST   /api/v1/readings                        upload photos, create a draft
     POST   /api/v1/readings/{id}/interpret         SSE: read them (the one LLM call)
     GET    /api/v1/readings                        the caller's archive
@@ -17,10 +18,13 @@
 
 The guard chain mirrors ``routes_chat.py``: authenticate → resolve **and
 authorize** the profile → require it to be a reading agent → quota. The
-``/public/*`` routes are the deliberate exception: they authenticate nothing and
-authorize on possession of an unguessable slug, which is why they are a separate
-path prefix (the frontend proxy allow-lists it) and why they expose only the
-cover photo rather than every photo of a reading.
+``/public/*`` routes are the deliberate exception: they authenticate nothing.
+The shared readings authorize on possession of an unguessable slug, which is why
+they are a separate path prefix (the frontend proxy allow-lists it) and why they
+expose only the cover photo rather than every photo of a reading. The public
+spec is what a reading site shows a visitor before sign-in (its door wears the
+agent's look and words): only a released reading agent's, and only the part a
+signed-in user's front end gets anyway, never the prompts.
 
 What a reading agent reads, and how it words it, is its reading spec
 (``app/readings/spec.py``): the kinds and their photo slots, the prompts, the
@@ -328,6 +332,27 @@ async def _photos_of(reading_id: str) -> list[ReadingPhoto]:
 # --------------------------------------------------------------------------- #
 # The agent's reading spec
 # --------------------------------------------------------------------------- #
+async def _spec_out(profile: ProfileContext, variant: str, redis) -> ReadingSpecOut:
+    try:
+        agent = await resolve_effective_agent(profile, turn_variant(profile, variant), redis=redis)
+    except (NotReleased, NoDevDeployment):
+        agent = None
+    cfg = (
+        await _reading_config(agent, redis, profile.id)
+        if agent is not None
+        else await get_reading_config(redis, profile_id=profile.id)
+    )
+    spec = (await load_spec(redis, profile.id)).spec
+    return ReadingSpecOut(
+        profile_id=profile.id,
+        spec=spec.public_view() if spec else None,
+        max_photos=cfg.max_photos,
+        max_upload_mb=cfg.max_upload_mb,
+        tts_enabled=cfg.tts_enabled,
+        share_enabled=cfg.share_enabled,
+    )
+
+
 @router.get("/reading-spec", response_model=ReadingSpecOut)
 async def get_reading_spec(
     profile_id: str | None = Query(None),
@@ -342,26 +367,23 @@ async def get_reading_spec(
     user = await _authenticate(credentials, auth, lang)
     variant = "dev" if agent_variant == "dev" else "prod"
     profile = await _resolve_reading_profile(profile_id, user, quota_guard.redis, lang, variant)
-    try:
-        agent = await resolve_effective_agent(
-            profile, turn_variant(profile, variant), redis=quota_guard.redis
-        )
-    except (NotReleased, NoDevDeployment):
-        agent = None
-    cfg = (
-        await _reading_config(agent, quota_guard.redis, profile.id)
-        if agent is not None
-        else await get_reading_config(quota_guard.redis, profile_id=profile.id)
-    )
-    spec = (await load_spec(quota_guard.redis, profile.id)).spec
-    return ReadingSpecOut(
-        profile_id=profile.id,
-        spec=spec.public_view() if spec else None,
-        max_photos=cfg.max_photos,
-        max_upload_mb=cfg.max_upload_mb,
-        tts_enabled=cfg.tts_enabled,
-        share_enabled=cfg.share_enabled,
-    )
+    return await _spec_out(profile, variant, quota_guard.redis)
+
+
+@router.get("/public/reading-spec/{profile_id}", response_model=ReadingSpecOut)
+async def get_public_reading_spec(
+    profile_id: str,
+    lang: str = Depends(request_language),
+    quota_guard: QuotaGuard = Depends(get_quota_guard),
+):
+    """A released reading agent's spec, as ``/reading-spec`` gives it, to anyone
+    (NO AUTH): a reading site's door, before sign-in. Its released (prod) version
+    only; an agent that is unknown, inactive, still in development or not a
+    reading agent is 404, whichever it is."""
+    profile = await get_profile(profile_id, redis=quota_guard.redis)
+    if profile is None or not profile.is_user_visible or not profile.is_reading:
+        raise reading_error(404, "not_found", lang, key="agent_not_found")
+    return await _spec_out(profile, "prod", quota_guard.redis)
 
 
 # --------------------------------------------------------------------------- #
