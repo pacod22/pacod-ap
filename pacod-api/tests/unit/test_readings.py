@@ -269,8 +269,8 @@ class TestPrompts:
 
     def test_question_is_spliced_as_a_value_not_a_format_string(self):
         """A question full of braces must not blow up (or inject into) the template."""
-        out = self._render(question="Will {she} call? {oops")
-        assert "Will {she} call? {oops" in out
+        out = self._render(question="Will {they} call? {oops")
+        assert "Will {they} call? {oops" in out
 
     def test_no_question_says_so(self):
         assert "None was asked" in self._render(question="   ")

@@ -598,3 +598,18 @@ class TestReadingDebugFlow:
         assert rows[0]["profile_id"] == "garden"
         assert '"bytes": 2000' in rows[0]["response"]
         assert '"chars": 17' in rows[0]["request"]
+
+
+def test_the_share_view_speaks_in_the_agent_s_voice():
+    from app.readings.spec import parse_spec
+    from tests.unit.reading_support import spec_data
+
+    data = spec_data()
+    data["texts"]["brand"] = {"en": "Leaf Reader", "de": "Blattleser"}
+    data["kinds"][0]["texts"]["brand"] = {"en": "Leaf Reader (leaves)"}
+    spec = parse_spec(data)
+    out = routes_readings._public_texts(spec, spec.kind("stone"), "de")
+    assert out["brand"] == "Blattleser" and out["greeting"] == "Bring me a leaf."
+    out = routes_readings._public_texts(spec, spec.kind("leaf"), "en")
+    assert out["brand"] == "Leaf Reader (leaves)" and out["retake"] == "Try again"
+    assert routes_readings._public_texts(None, None, "en") == {}

@@ -1,0 +1,234 @@
+/**
+ * Admin readings console (reading agents) — Zod schemas + query/mutation factories.
+ *
+ *   GET    /api/v1/readings-admin              list (filters: profile_id, user_id, kind, status)
+ *   GET    /api/v1/readings-admin/{id}         detail
+ *   DELETE /api/v1/readings-admin/{id}         204
+ *   POST   /api/v1/readings-admin/{id}/unshare 204
+ *   GET/PATCH /api/v1/reading-config?profile_id=…
+ *   GET/PUT   /api/v1/reading-config/spec?profile_id=…   the agent's reading spec
+ *
+ * Note the `readings-admin` path. The proxy routes by plain prefix, and
+ * `/api/v1/readings` is the END-USER upload route on the chat api — a shared
+ * prefix would send every photo upload to the admin container.
+ *
+ * Paths here omit the leading `/api`: `ApiClient` prepends it.
+ */
+import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
+import { z } from 'zod';
+import { api } from '$lib/api/client';
+import { CallParamsSchema, templateKeys } from '$lib/features/llm-config/templates';
+import { DEFAULT_PROFILE_ID } from '$lib/features/profiles/queries';
+
+export const AdminReadingPhotoSchema = z.object({
+	slot: z.number().int(),
+	label: z.string().nullable().optional(),
+	width: z.number().int(),
+	height: z.number().int(),
+	bytes: z.number().int(),
+	quality: z.record(z.unknown()).nullable().optional()
+});
+
+export const AdminReadingSchema = z.object({
+	id: z.string(),
+	profile_id: z.string(),
+	user_id: z.string(),
+	kind: z.string(),
+	status: z.string(),
+	language: z.string(),
+	title: z.string().nullable().optional(),
+	model: z.string().nullable().optional(),
+	cost_usd: z.number().default(0),
+	photo_count: z.number().int().default(0),
+	audio_status: z.string().nullable().optional(),
+	is_shared: z.boolean().default(false),
+	created_at: z.string(),
+	completed_at: z.string().nullable().optional(),
+	error: z.string().nullable().optional()
+});
+export const AdminReadingListSchema = z.array(AdminReadingSchema);
+export type AdminReading = z.infer<typeof AdminReadingSchema>;
+
+export const AdminReadingDetailSchema = AdminReadingSchema.extend({
+	question: z.string().nullable().optional(),
+	result: z.record(z.unknown()).nullable().optional(),
+	photos: z.array(AdminReadingPhotoSchema).default([])
+});
+export type AdminReadingDetail = z.infer<typeof AdminReadingDetailSchema>;
+
+export const ReadingConfigSchema = z.object({
+	vision_model: z.string(),
+	max_output_tokens: z.number().int(),
+	max_photos: z.number().int(),
+	max_upload_mb: z.number().int(),
+	tts_enabled: z.boolean(),
+	tts_model: z.string(),
+	tts_voice: z.string(),
+	share_enabled: z.boolean(),
+	draft_ttl_hours: z.number().int(),
+	retention_days: z.number().int(),
+	vision_template: z.string().default('')
+});
+export const ReadingConfigStateSchema = z.object({
+	effective: ReadingConfigSchema,
+	env_default: ReadingConfigSchema,
+	managed_fields: z.array(z.string()).default([]),
+	// The vision call as sent, and whether a published version owns it.
+	vision_params: CallParamsSchema.nullable().default(null),
+	vision_managed: z.boolean().default(false)
+});
+export type ReadingConfig = z.infer<typeof ReadingConfigSchema>;
+export type ReadingConfigState = z.infer<typeof ReadingConfigStateSchema>;
+
+// ----- Filters -----------------------------------------------------------
+export interface ReadingFilters {
+	/** Admin scope: restrict to one agent (null/undefined = all). */
+	profile_id?: string | null;
+	user_id?: string;
+	kind?: string;
+	status?: string;
+	limit?: number;
+}
+
+// ----- Cache keys --------------------------------------------------------
+export const readingKeys = {
+	all: ['readings-admin'] as const,
+	list: (filters: ReadingFilters) => [...readingKeys.all, 'list', filters] as const,
+	detail: (id: string) => [...readingKeys.all, 'detail', id] as const,
+	config: (profileId: string | null) => ['reading-config', profileId] as const,
+	spec: (profileId: string | null) => ['reading-config', profileId, 'spec'] as const
+};
+
+// ----- The agent's reading spec (pacod-reading/1) --------------------------
+export const ReadingSpecReadSchema = z.object({
+	profile_id: z.string(),
+	// The stored spec, prompts included; null when the agent has none yet.
+	spec: z.record(z.unknown()).nullable(),
+	// {kind: prompt} from `prompt.reading_<kind>` settings, which win over the spec.
+	prompt_overrides: z.record(z.string()).default({})
+});
+export type ReadingSpecRead = z.infer<typeof ReadingSpecReadSchema>;
+
+/** Pydantic's error list from a refused spec (422 `invalid_reading_spec`). */
+export interface SpecProblem {
+	where: string;
+	message: string;
+}
+
+export function specProblems(body: unknown): { message: string; problems: SpecProblem[] } | null {
+	const detail = (body as { detail?: unknown } | null)?.detail as
+		| { code?: string; message?: string; errors?: { loc?: unknown[]; msg?: string }[] }
+		| undefined;
+	if (!detail || detail.code !== 'invalid_reading_spec') return null;
+	return {
+		message: detail.message ?? '',
+		problems: (detail.errors ?? []).map((e) => ({
+			where: (e.loc ?? []).join('.'),
+			message: e.msg ?? ''
+		}))
+	};
+}
+
+// ----- Queries -----------------------------------------------------------
+export function createReadingListQuery(filters: ReadingFilters = {}) {
+	const params = new URLSearchParams();
+	if (filters.profile_id) params.set('profile_id', filters.profile_id);
+	if (filters.user_id) params.set('user_id', filters.user_id);
+	if (filters.kind) params.set('kind', filters.kind);
+	if (filters.status) params.set('status', filters.status);
+	params.set('limit', String(filters.limit ?? 100));
+
+	return createQuery({
+		queryKey: readingKeys.list(filters),
+		queryFn: async () =>
+			AdminReadingListSchema.parse(await api.get<unknown>(`/v1/readings-admin?${params}`))
+	});
+}
+
+/** Always returns a query; `null` simply leaves it disabled, so the caller can
+ *  hold one store rather than a nullable one. */
+export function createReadingDetailQuery(id: string | null) {
+	return createQuery({
+		queryKey: readingKeys.detail(id ?? ''),
+		queryFn: async () =>
+			AdminReadingDetailSchema.parse(await api.get<unknown>(`/v1/readings-admin/${id}`)),
+		enabled: !!id
+	});
+}
+
+export function createReadingConfigQuery(profileId: string | null) {
+	const qs = `?profile_id=${encodeURIComponent(profileId ?? DEFAULT_PROFILE_ID)}`;
+	return createQuery({
+		queryKey: readingKeys.config(profileId),
+		queryFn: async () =>
+			ReadingConfigStateSchema.parse(await api.get<unknown>(`/v1/reading-config${qs}`))
+	});
+}
+
+export function createReadingSpecQuery(profileId: string | null) {
+	const qs = `?profile_id=${encodeURIComponent(profileId ?? DEFAULT_PROFILE_ID)}`;
+	return createQuery({
+		queryKey: readingKeys.spec(profileId),
+		queryFn: async () =>
+			ReadingSpecReadSchema.parse(await api.get<unknown>(`/v1/reading-config/spec${qs}`))
+	});
+}
+
+// ----- Mutations ---------------------------------------------------------
+export function replaceReadingSpecMutation() {
+	const qc = useQueryClient();
+	return createMutation({
+		mutationFn: async ({ profileId, spec }: { profileId: string | null; spec: unknown }) => {
+			const qs = `?profile_id=${encodeURIComponent(profileId ?? DEFAULT_PROFILE_ID)}`;
+			return ReadingSpecReadSchema.parse(
+				await api.put<unknown>(`/v1/reading-config/spec${qs}`, spec)
+			);
+		},
+		onSuccess: (_r, { profileId }) =>
+			qc.invalidateQueries({ queryKey: readingKeys.spec(profileId) })
+	});
+}
+
+export function deleteReadingMutation() {
+	const qc = useQueryClient();
+	return createMutation({
+		mutationFn: async (id: string) => {
+			await api.delete<void>(`/v1/readings-admin/${id}`);
+			return id;
+		},
+		onSuccess: () => qc.invalidateQueries({ queryKey: readingKeys.all })
+	});
+}
+
+export function unshareReadingMutation() {
+	const qc = useQueryClient();
+	return createMutation({
+		mutationFn: async (id: string) => {
+			await api.post<void>(`/v1/readings-admin/${id}/unshare`, {});
+			return id;
+		},
+		onSuccess: () => qc.invalidateQueries({ queryKey: readingKeys.all })
+	});
+}
+
+export function updateReadingConfigMutation() {
+	const qc = useQueryClient();
+	return createMutation({
+		mutationFn: async ({
+			profileId,
+			patch
+		}: {
+			profileId: string | null;
+			patch: Partial<ReadingConfig>;
+		}) => {
+			const qs = `?profile_id=${encodeURIComponent(profileId ?? DEFAULT_PROFILE_ID)}`;
+			return ReadingConfigStateSchema.parse(
+				await api.patch<unknown>(`/v1/reading-config${qs}`, patch)
+			);
+		},
+		onSuccess: (_r, { profileId }) => {
+			void qc.invalidateQueries({ queryKey: templateKeys.all });
+			return qc.invalidateQueries({ queryKey: readingKeys.config(profileId) });
+		}
+	});
+}

@@ -1,0 +1,369 @@
+/* =========================================================
+   The reading app's skin (routes/(reading)).
+
+   Scoped to `.reading-app`, not `:root`, so it lives in the same bundle as the
+   admin console without leaking: the (reading) layout is the only thing that
+   wears this class. The app's light/dark toggle does not apply here: a reading
+   alternates two fixed surfaces BY SCREEN (paper and dark), and a global dark
+   mode inverting them would destroy that.
+
+   Every colour is a token. The defaults below are neutral; an agent's reading
+   spec (`look.palette`) sets its own values for any of the base tokens, and the
+   tints follow from them (color-mix). Fonts likewise (`look.fonts`).
+   ========================================================= */
+
+.reading-app {
+	/* Surfaces */
+	--r-dark: #1d2126; /* the dark screens (ask, working, the door) */
+	--r-camera: #262b31; /* viewfinder chrome */
+	--r-paper: #f4f2ed; /* the light screens */
+	--r-page: #e7e4dd; /* page behind a card */
+	--r-raised: #fffefb; /* cards on paper */
+
+	/* Ink */
+	--r-ink: #1d2126;
+	--r-on-dark: #f4f2ed;
+	--r-ink-60: color-mix(in srgb, var(--r-ink) 60%, transparent);
+	--r-ink-45: color-mix(in srgb, var(--r-ink) 45%, transparent);
+	--r-ink-34: color-mix(in srgb, var(--r-ink) 34%, transparent);
+	--r-ink-25: color-mix(in srgb, var(--r-ink) 25%, transparent);
+	--r-ink-20: color-mix(in srgb, var(--r-ink) 20%, transparent);
+	--r-ink-16: color-mix(in srgb, var(--r-ink) 16%, transparent);
+	--r-ink-12: color-mix(in srgb, var(--r-ink) 12%, transparent);
+	--r-on-dark-75: color-mix(in srgb, var(--r-on-dark) 75%, transparent);
+	--r-on-dark-60: color-mix(in srgb, var(--r-on-dark) 60%, transparent);
+	--r-on-dark-35: color-mix(in srgb, var(--r-on-dark) 35%, transparent);
+	--r-on-dark-30: color-mix(in srgb, var(--r-on-dark) 30%, transparent);
+	--r-on-dark-18: color-mix(in srgb, var(--r-on-dark) 18%, transparent);
+
+	/* Accent: the single call to action */
+	--r-accent: #3d6f9e;
+	--r-accent-deep: #2c5378;
+	--r-on-accent: #ffffff;
+	--r-accent-soft: color-mix(in srgb, var(--r-accent) 12%, transparent);
+	--r-accent-50: color-mix(in srgb, var(--r-accent) 50%, transparent);
+	--r-accent-90: color-mix(in srgb, var(--r-accent) 90%, transparent);
+	--r-accent-light: color-mix(in srgb, var(--r-accent) 60%, white);
+
+	/* Ok: confirmation, "this one is good" */
+	--r-ok: #5d7f5a;
+	--r-ok-deep: #3e5a3c;
+	--r-ok-soft: color-mix(in srgb, var(--r-ok) 12%, transparent);
+	--r-ok-50: color-mix(in srgb, var(--r-ok) 50%, transparent);
+
+	--r-radius-card: 20px;
+	--r-radius-tile: 14px;
+	--r-shadow: 0 2px 10px color-mix(in srgb, var(--r-ink) 7%, transparent);
+
+	/* Fonts (look.fonts sets these) */
+	--r-font-display: Georgia, 'Times New Roman', serif;
+	--r-font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--r-font-hand: 'Comic Sans MS', cursive;
+
+	font-family: var(--r-font-body);
+	color: var(--r-ink);
+	background: var(--r-paper);
+	min-height: 100dvh;
+	-webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Type ---------- */
+.reading-app .r-display {
+	font-family: var(--r-font-display);
+	font-weight: 400;
+	line-height: 1.1;
+	letter-spacing: -0.01em;
+}
+.reading-app .r-hand {
+	font-family: var(--r-font-hand);
+	font-weight: 600;
+}
+.reading-app .r-eyebrow {
+	font-size: 0.625rem;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--r-accent-deep);
+}
+
+/* ---------- Surfaces ---------- */
+.reading-app .r-dark {
+	background: var(--r-dark);
+	color: var(--r-on-dark);
+}
+.reading-app .r-dark .r-eyebrow {
+	color: var(--r-accent-90);
+}
+.reading-app .r-card {
+	background: var(--r-raised);
+	border: 1px solid var(--r-ink-12);
+	border-radius: var(--r-radius-card);
+	box-shadow: var(--r-shadow);
+}
+
+/* ---------- Buttons ---------- */
+.reading-app .r-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	min-height: 3rem;
+	padding: 0 1.5rem;
+	border-radius: 999px;
+	border: none;
+	font: 600 0.875rem var(--r-font-body);
+	cursor: pointer;
+	transition:
+		transform 0.12s ease,
+		filter 0.12s ease,
+		background 0.12s ease;
+}
+.reading-app .r-btn:active:not(:disabled) {
+	transform: scale(0.98);
+}
+.reading-app .r-btn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+.reading-app .r-btn-primary {
+	background: var(--r-accent);
+	color: var(--r-on-accent);
+}
+.reading-app .r-btn-primary:hover:not(:disabled) {
+	background: var(--r-accent-deep);
+}
+.reading-app .r-btn-ink {
+	background: var(--r-dark);
+	color: var(--r-on-dark);
+}
+.reading-app .r-btn-ghost {
+	background: transparent;
+	color: var(--r-ink);
+	border: 1.5px solid var(--r-ink-25);
+}
+.reading-app .r-dark .r-btn-ghost {
+	color: var(--r-on-dark-75);
+	border-color: var(--r-on-dark-30);
+}
+.reading-app .r-btn-quiet {
+	background: none;
+	border: none;
+	min-height: 0;
+	padding: 0.5rem;
+	font: 500 0.75rem var(--r-font-body);
+	color: var(--r-ink-45);
+	cursor: pointer;
+}
+.reading-app .r-dark .r-btn-quiet {
+	color: var(--r-on-dark-35);
+}
+
+/* ---------- Forms ----------
+   The account page is the one screen that takes typed input. Fields are built
+   from the same tokens: the raised ground, a 1.5px ink border and the tile
+   radius. Focus is handled once by the `:focus-visible` rule below. */
+.reading-app .r-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+}
+.reading-app .r-label {
+	font: 600 0.6875rem var(--r-font-body);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--r-ink-45);
+}
+.reading-app .r-dark .r-label {
+	color: var(--r-on-dark-60);
+}
+.reading-app .r-input {
+	width: 100%;
+	min-height: 2.75rem;
+	padding: 0.625rem 0.875rem;
+	border-radius: var(--r-radius-tile);
+	border: 1.5px solid var(--r-ink-20);
+	background: var(--r-raised);
+	color: var(--r-ink);
+	font: 400 0.875rem var(--r-font-body);
+	transition: border-color 0.15s ease;
+}
+.reading-app .r-input::placeholder {
+	color: var(--r-ink-45);
+}
+.reading-app .r-input:hover {
+	border-color: var(--r-ink-34);
+}
+
+/* Checkbox + its label, sharing one hit target (terms, remember-me). */
+.reading-app .r-check {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.5rem;
+	font: 400 0.8125rem var(--r-font-body);
+	color: var(--r-ink-60);
+	cursor: pointer;
+}
+.reading-app .r-check input {
+	margin-top: 0.15rem;
+	width: 0.9375rem;
+	height: 0.9375rem;
+	flex-shrink: 0;
+	accent-color: var(--r-accent);
+	cursor: pointer;
+}
+
+/* ---------- Settings row ----------
+   A settings row: title over a quiet sub-line, control on the
+   right. The whole settings page is built from this one shape. */
+.reading-app .r-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.75rem 0.875rem;
+	border-radius: var(--r-radius-tile);
+	border: 1.5px solid var(--r-ink-16);
+	background: var(--r-raised);
+}
+.reading-app .r-row-title {
+	font: 600 0.8125rem var(--r-font-body);
+}
+.reading-app .r-row-sub {
+	margin-top: 0.125rem;
+	font: 400 0.75rem var(--r-font-body);
+	color: var(--r-ink-45);
+	overflow-wrap: anywhere;
+}
+
+/* ---------- Notices ----------
+   Accent for "something needs your attention", ok for "that worked". Both
+   read on paper; no notice is shown on a dark screen. */
+.reading-app .r-alert {
+	padding: 0.6875rem 0.875rem;
+	border-radius: var(--r-radius-tile);
+	border: 1.5px solid var(--r-ink-12);
+	background: var(--r-raised);
+	font: 400 0.8125rem/1.5 var(--r-font-body);
+	color: var(--r-ink-60);
+}
+.reading-app .r-alert-error {
+	border-color: var(--r-accent-50);
+	background: var(--r-accent-soft);
+	color: var(--r-accent-deep);
+}
+.reading-app .r-alert-ok {
+	border-color: var(--r-ok-50);
+	background: var(--r-ok-soft);
+	color: var(--r-ok-deep);
+}
+
+/* ---------- Selectable pills ----------
+   A chip row: one filled selection among ghost siblings.
+   Used for the language picker. */
+.reading-app .r-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4375rem;
+	padding: 0.5rem 0.75rem;
+	border-radius: 999px;
+	border: 1.5px solid var(--r-ink-25);
+	background: transparent;
+	color: var(--r-ink);
+	font: 500 0.75rem var(--r-font-body);
+	cursor: pointer;
+	transition:
+		border-color 0.15s ease,
+		background 0.15s ease;
+}
+.reading-app .r-pill:hover:not(.r-pill-on) {
+	border-color: var(--r-accent);
+}
+.reading-app .r-pill-on {
+	background: var(--r-accent);
+	border-color: var(--r-accent);
+	color: var(--r-on-accent);
+	font-weight: 600;
+	cursor: default;
+}
+
+/* ---------- Focus: visible on both surfaces ---------- */
+.reading-app :focus-visible {
+	outline: 2px solid var(--r-accent);
+	outline-offset: 3px;
+	border-radius: 6px;
+}
+.reading-app .r-dark :focus-visible {
+	outline-color: var(--r-accent-light);
+}
+
+/* ---------- Layout helpers ---------- */
+.reading-app .r-shell {
+	max-width: 30rem;
+	margin: 0 auto;
+	padding: 1.25rem 1.375rem 2rem;
+}
+/* On a desktop the capture and result screens are two panes at ≥900px; below that
+   every screen is the single mobile column. */
+@media (min-width: 900px) {
+	.reading-app .r-shell-wide {
+		max-width: 68rem;
+	}
+	.reading-app .r-two-pane {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 22rem;
+		gap: 2rem;
+		align-items: start;
+	}
+}
+
+/* ---------- Motion ---------- */
+@keyframes r-breathe {
+	0%,
+	100% {
+		transform: scale(1);
+		opacity: 0.55;
+	}
+	50% {
+		transform: scale(1.06);
+		opacity: 0.9;
+	}
+}
+@keyframes r-turn {
+	0% {
+		transform: rotate(0deg);
+	}
+	45% {
+		transform: rotate(120deg);
+	}
+	55% {
+		transform: rotate(120deg);
+	}
+	100% {
+		transform: rotate(0deg);
+	}
+}
+@keyframes r-rise {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+.reading-app .r-rise {
+	animation: r-rise 0.5s ease both;
+}
+
+/* Respect the user's motion preference: the guidance animations are decorative,
+   and the capture overlay must stay usable without them. */
+@media (prefers-reduced-motion: reduce) {
+	.reading-app *,
+	.reading-app *::before,
+	.reading-app *::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+	}
+}

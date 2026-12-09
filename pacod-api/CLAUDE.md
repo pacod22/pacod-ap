@@ -1852,7 +1852,9 @@ a `draft` row) → `POST /readings/{id}/interpret` (SSE `stage{pct,line}` …, `
   in `app_settings` row `reading.spec` (60 s Redis cache) — kinds (id, labels, prompt template with
   `{photo_plan}`/`{question_block}`/`{language}` and doubled literal braces, photo plan, slots with
   stored `label`, capture guide/auto, crop), guide, waiting-screen `stages`, themes (key/label/colour),
-  API `messages`, persona `texts`, `look` (CSS-variable palette, fonts). Seed with
+  API `messages`, persona `texts`, `look` (palette = the base `--r-*` tokens of pacod-ui's
+  `src/lib/styles/reading.css`, e.g. `--r-dark`, `--r-paper`, `--r-ink`, `--r-accent`, `--r-ok` — the tints
+  follow; fonts, whose `css_url` must pass the CSP: Google Fonts only). Seed with
   `scripts/seed_reading_spec.py --profile <id> --file reading.json [--replace]` (`seed_profile` does it
   for a `reading.json` beside `profile.json`); replace from the admin Readings page
   (`PUT /api/v1/reading-config/spec`, validated, 422 `invalid_reading_spec`). `public_view()` drops

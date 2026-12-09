@@ -248,7 +248,7 @@
 			{#each data.registry.templates as t (t.id)}
 				<label class="flex items-center gap-2 py-1 text-sm" style="color: var(--color-text);">
 					<input type="radio" name="template" value={t.id} bind:group={form.template} />
-					{t.kind === 'chat' ? m.agent_editor_template_chat() : t.label}
+					{t.kind === 'chat' ? m.agent_editor_template_chat() : m.agent_editor_template_reading()}
 				</label>
 			{/each}
 		</fieldset>

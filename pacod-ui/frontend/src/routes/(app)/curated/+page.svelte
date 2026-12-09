@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { DEFAULT_PROFILE_ID, profilesQuery, shortNameFor } from '$lib/features/profiles/queries';
+	import {
+		DEFAULT_PROFILE_ID,
+		chatProfiles,
+		profilesQuery,
+		shortNameFor
+	} from '$lib/features/profiles/queries';
 	import { Plus, Trash2, X, Check, Search, Pencil, Archive, ArrowRightLeft } from 'lucide-svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import {
@@ -58,9 +63,10 @@
 	const deleteMut = deleteCuratedMutation();
 	const moveMut = moveCuratedMutation();
 
-	// Every active agent owns one curated collection, so each is a move target.
+	// Every agent with a knowledge base owns one curated collection; reading agents
+	// have none, so they are never a move target.
 	const profiles = profilesQuery();
-	const curatedProfiles = $derived(($profiles.data ?? []).filter((p) => p.is_active));
+	const curatedProfiles = $derived(chatProfiles($profiles.data ?? []).filter((p) => p.is_active));
 	const profileById = $derived(new Map(($profiles.data ?? []).map((p) => [p.id, p])));
 
 	function entryProfileId(entry: { profile_id?: string | null }): string {

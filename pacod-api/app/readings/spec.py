@@ -29,9 +29,17 @@ admin Readings page (``PUT /api/v1/reading-config/spec``).
       "messages": {"reading_not_found": {"en": "…"}},   # the API's texts (messages.py)
       "already_read": {...},
       "texts": {"greeting": {"en": "…"}},          # the persona's UI copy
-      "look": {"palette": {"--reading-ink": "#201e1d"},
+      "look": {"palette": {"--r-ink": "#201e1d"},
                "fonts": {"css_url": "https://…", "display": "…", "body": "…", "hand": "…"}}
     }
+
+``look.palette`` sets the reading app's base CSS tokens (pacod-ui
+``src/lib/styles/reading.css``): ``--r-dark``, ``--r-camera``, ``--r-paper``,
+``--r-page``, ``--r-raised``, ``--r-ink``, ``--r-on-dark``, ``--r-accent``,
+``--r-accent-deep``, ``--r-on-accent``, ``--r-ok``, ``--r-ok-deep``,
+``--r-radius-card``, ``--r-radius-tile``; the tints follow from them. ``look.fonts``
+sets ``--r-font-display/body/hand``; its ``css_url`` must be on a host the page's CSP
+allows for styles and fonts (``fonts.googleapis.com``/``fonts.gstatic.com``).
 
 Localised texts are ``{language: text}``; a missing language falls back to English,
 then to any language present. A kind's prompt is a ``str.format`` template: the keys

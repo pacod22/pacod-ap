@@ -458,7 +458,11 @@
 					{:else if tab === 'versions'}
 						<VersionsPanel {agent} {busy} {dirty} onrollback={rollback} onreset={resetDraft} />
 					{:else if tab === 'test'}
-						<TestChatPanel profileId={id} hasDev={!!agent.dev} />
+						<TestChatPanel
+							profileId={id}
+							hasDev={!!agent.dev}
+							reading={template.kind === 'reading'}
+						/>
 					{:else}
 						<AgentSettingsPanel {graph} {issues} readonly={busy} onmeta={setMeta} />
 					{/if}

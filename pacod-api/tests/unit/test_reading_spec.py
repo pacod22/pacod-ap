@@ -141,7 +141,7 @@ class TestPublicView:
         }
         assert leaf["stages"][0] == [10, {"en": "Looking at the veins…", "de": "Die Adern…"}]
         assert view["themes"][0]["color"] == "#6b8f71"
-        assert view["look"]["palette"]["--reading-ink"] == "#1f2a1f"
+        assert view["look"]["palette"]["--r-ink"] == "#1f2a1f"
         assert view["texts"]["greeting"] == {"en": "Bring me a leaf."}
 
 

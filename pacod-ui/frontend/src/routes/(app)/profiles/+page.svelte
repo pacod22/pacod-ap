@@ -81,6 +81,7 @@
 		topic_name: 'general',
 		legal_year: 2026,
 		languages: 'bg,en',
+		ui_kind: 'chat' as 'chat' | 'reading',
 		is_active: true
 	});
 	let formError = $state<string | null>(null);
@@ -98,6 +99,7 @@
 			topic_name: 'general',
 			legal_year: 2026,
 			languages: 'bg,en',
+			ui_kind: 'chat',
 			is_active: true
 		};
 		formError = null;
@@ -117,6 +119,7 @@
 			topic_name: p.topic_name,
 			legal_year: p.legal_year,
 			languages: p.languages,
+			ui_kind: (p.ui_kind === 'reading' ? 'reading' : 'chat') as 'chat' | 'reading',
 			is_active: p.is_active
 		};
 		formError = null;
@@ -139,6 +142,7 @@
 						topic_name: form.topic_name,
 						legal_year: Number(form.legal_year),
 						languages: form.languages,
+						ui_kind: form.ui_kind,
 						is_active: form.is_active
 					}
 				});
@@ -153,7 +157,8 @@
 					description: form.description || null,
 					topic_name: form.topic_name,
 					legal_year: Number(form.legal_year),
-					languages: form.languages
+					languages: form.languages,
+					ui_kind: form.ui_kind
 				};
 				await $createM.mutateAsync(input);
 			}
@@ -207,6 +212,7 @@
 					<th class="px-3 py-2 text-left font-medium">{m.profiles_col_slug()}</th>
 					<th class="px-3 py-2 text-left font-medium">{m.profiles_col_year()}</th>
 					<th class="px-3 py-2 text-left font-medium">{m.profiles_col_languages()}</th>
+					<th class="px-3 py-2 text-left font-medium">{m.profiles_col_ui_kind()}</th>
 					<th class="px-3 py-2 text-left font-medium">{m.common_active_cap()}</th>
 					<th class="px-3 py-2 text-left font-medium">{m.profiles_col_gateway()}</th>
 					{#if canEdit}<th class="px-3 py-2"></th>{/if}
@@ -232,6 +238,9 @@
 						>
 						<td class="px-3 py-2">{p.legal_year}</td>
 						<td class="px-3 py-2 text-xs">{p.languages}</td>
+						<td class="px-3 py-2 text-xs">
+							{p.ui_kind === 'reading' ? m.profiles_ui_kind_reading() : m.profiles_ui_kind_chat()}
+						</td>
 						<td class="px-3 py-2">
 							{#if p.is_active}
 								<span class="text-xs" style="color: var(--color-brand);"
@@ -283,7 +292,7 @@
 				{#if profiles.length === 0}
 					<tr>
 						<td
-							colspan="8"
+							colspan="9"
 							class="px-3 py-8 text-center text-sm"
 							style="color: var(--color-text-muted);"
 						>
@@ -363,6 +372,13 @@
 						/>
 					</label>
 				</div>
+				<label class="block text-xs" style="color: var(--color-text-muted);">
+					{m.profiles_field_ui_kind()}
+					<select class="field-input mt-1 w-full" bind:value={form.ui_kind}>
+						<option value="chat">{m.profiles_ui_kind_chat()}</option>
+						<option value="reading">{m.profiles_ui_kind_reading()}</option>
+					</select>
+				</label>
 				<label class="block text-xs" style="color: var(--color-text-muted);">
 					{m.profiles_field_topic_name()}
 					<input class="field-input mt-1 w-full" bind:value={form.topic_name} />

@@ -48,7 +48,8 @@ export const ProfileSchema = z.object({
 	languages: z.string(),
 	base_collection: z.string(),
 	curated_collection: z.string(),
-	// Which front-end drives this agent; 'chat' (conversational RAG) is the only one.
+	// Which front-end drives this agent: 'chat' (conversational RAG) or 'reading'
+	// (photos in, one structured reading out: routes/(reading)).
 	ui_kind: z.string().default('chat'),
 	is_active: z.boolean(),
 	created_at: z.string(),
@@ -74,7 +75,8 @@ export const ProfileCreateSchema = z.object({
 	topic_description_bg: z.string().nullable().optional(),
 	topic_description_en: z.string().nullable().optional(),
 	legal_year: z.number().int().min(2000).max(2100).default(2026),
-	languages: z.string().max(64).default('bg,en')
+	languages: z.string().max(64).default('bg,en'),
+	ui_kind: z.enum(['chat', 'reading']).default('chat')
 });
 export type ProfileCreateInput = z.infer<typeof ProfileCreateSchema>;
 
@@ -104,6 +106,21 @@ export const MyProfileSchema = z.object({
 });
 export const MyProfileListSchema = z.array(MyProfileSchema);
 export type MyProfile = z.infer<typeof MyProfileSchema>;
+
+/**
+ * The agents that belong in the CHAT surfaces: the sidebar and the /chat picker. A
+ * reading agent is a real profile (prompts, config, usage) but has no conversation
+ * to open; the reading app lists those. Filtering here rather than in the API keeps
+ * `my-profiles` the full list of what the user may use, for every front end.
+ */
+export function chatProfiles<T extends { ui_kind?: string }>(profiles: T[]): T[] {
+	return profiles.filter((p) => (p.ui_kind ?? 'chat') === 'chat');
+}
+
+/** The reading agents among a user's profiles (the reading app's chooser). */
+export function readingProfiles<T extends { ui_kind?: string }>(profiles: T[]): T[] {
+	return profiles.filter((p) => p.ui_kind === 'reading');
+}
 
 // Resolve the short display label for a profile in the active UI locale, falling
 // back to the English short name, then the full name. Works for both ProfileRead

@@ -4,9 +4,9 @@ Two sweeps, run daily by the newsletter worker's scheduler (it is the always-on
 process that already owns the daily jobs):
 
 *Drafts* — a reading whose photos were uploaded but never interpreted. Cheap for
-a user to abandon (close the tab mid-ritual) and invisible to them afterwards, so
+a user to abandon (close the tab midway) and invisible to them afterwards, so
 without this they accumulate forever. Held for ``draft_ttl_hours`` so a user who
-comes back to an interrupted ritual still finds their photos.
+comes back to an interrupted reading still finds their photos.
 
 *Retention* — finished readings older than ``retention_days``. 0 means keep
 forever, which is the honest default for something a user chose to save; a

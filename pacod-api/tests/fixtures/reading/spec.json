@@ -58,7 +58,7 @@
   "already_read": {"en": "This leaf has been read."},
   "texts": {"greeting": {"en": "Bring me a leaf."}},
   "look": {
-    "palette": {"--reading-ink": "#1f2a1f", "--reading-paper": "#f4f1e8"},
+    "palette": {"--r-ink": "#1f2a1f", "--r-paper": "#f4f1e8"},
     "fonts": {"css_url": "https://fonts.example.com/css?family=Serif", "display": "Serif", "body": "Sans", "hand": ""}
   }
 }

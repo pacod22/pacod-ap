@@ -149,6 +149,9 @@ class PublicReadingOut(BaseModel):
     kind_label: str | None = None
     themes: list[dict] = []
     look: dict | None = None
+    # The agent's UI texts (its spec's ``texts``, the kind's own over them) in the
+    # reading's language: the share page speaks in the agent's voice too.
+    texts: dict[str, str] = {}
 
 
 class ReadingSpecOut(BaseModel):
@@ -769,7 +772,7 @@ async def list_readings(
     quota_guard: QuotaGuard = Depends(get_quota_guard),
 ):
     """The caller's own readings, newest first. Drafts are included so an
-    interrupted ritual can be resumed."""
+    interrupted reading can be resumed."""
     user = await _authenticate(credentials, auth, lang)
     async with session_scope() as db:
         stmt = select(Reading).where(Reading.user_id == user.user_id)
@@ -1042,7 +1045,17 @@ async def public_reading(slug: str, lang: str = Depends(request_language)):
             for t in (spec.themes if spec else [])
         ],
         look=spec.look.model_dump(mode="json") if spec else None,
+        texts=_public_texts(spec, kind_spec, row.language),
     )
+
+
+def _public_texts(spec: ReadingSpec | None, kind_spec, language: str) -> dict[str, str]:
+    if spec is None:
+        return {}
+    out = {key: localized(texts, language) for key, texts in spec.texts.items()}
+    if kind_spec is not None:
+        out.update({key: localized(texts, language) for key, texts in kind_spec.texts.items()})
+    return {k: v for k, v in out.items() if v}
 
 
 @router.get("/public/readings/{slug}/photo")

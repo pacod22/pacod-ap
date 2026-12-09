@@ -1,6 +1,6 @@
 /**
  * LLM templates — global, reusable sets of LLM call parameters. Every LLM role
- * of a profile (agent roles, review stages, editor assistant)
+ * of a profile (agent roles, review stages, reading vision, editor assistant)
  * picks a template instead of configuring each parameter; editing a template
  * changes every role that uses it (live link).
  *
@@ -188,7 +188,12 @@ export function createTemplatesQuery() {
 
 /** Every config that resolves templates must refetch after a template write. */
 function invalidateAfterWrite(qc: ReturnType<typeof useQueryClient>) {
-	for (const key of [templateKeys.all, ['llm-config'], ['loop-config', 'config']]) {
+	for (const key of [
+		templateKeys.all,
+		['llm-config'],
+		['loop-config', 'config'],
+		['reading-config']
+	]) {
 		void qc.invalidateQueries({ queryKey: key });
 	}
 	void qc.invalidateQueries({ queryKey: ['agent-editor', 'assistant-config'] });

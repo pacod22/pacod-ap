@@ -36,7 +36,8 @@
 		Layers,
 		Mail,
 		Activity,
-		BookMarked
+		BookMarked,
+		Camera
 	} from 'lucide-svelte';
 	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
 	import { profilesQuery, shortNameFor, type MyProfile } from '$lib/features/profiles/queries';
@@ -136,6 +137,12 @@
 					requires: 'admin' as const
 				},
 				{ href: '/newsletter', label: m.nav_newsletter(), icon: Mail, requires: 'admin' as const },
+				{
+					href: '/reading-admin',
+					label: m.nav_readings(),
+					icon: Camera,
+					requires: 'admin' as const
+				},
 				{
 					href: '/kb-candidates',
 					label: m.nav_review(),

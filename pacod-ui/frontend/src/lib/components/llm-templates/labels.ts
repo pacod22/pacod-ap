@@ -18,7 +18,8 @@ const ROLE_LABELS: Record<string, () => string> = {
 	analysis_b: m.llmtpl_role_analysis_b,
 	judge: m.llmtpl_role_judge,
 	remediation: m.llmtpl_role_remediation,
-	assistant: m.llmtpl_role_assistant
+	assistant: m.llmtpl_role_assistant,
+	vision: m.llmtpl_role_vision
 };
 
 export function roleLabel(role: string): string {
