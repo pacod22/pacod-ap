@@ -227,11 +227,15 @@ async def _identity_unavailable(_request, exc: IdentityUnavailableError):
 
 # Browsers normally reach this API through the SvelteKit proxy (same origin),
 # but any edge route that hands requests straight to this process makes the
-# CORS policy real. Outside development only the public origin is allowed.
+# CORS policy real. Outside development only the public origin is allowed, plus a
+# deployment's other sites (CORS_EXTRA_ORIGINS, comma-separated).
 _cors_origins = (
     ["*"]
     if get_settings().app_env == "development"
-    else [get_settings().app_public_base_url.rstrip("/")]
+    else [
+        get_settings().app_public_base_url.rstrip("/"),
+        *get_settings().cors_extra_origin_list(),
+    ]
 )
 app.add_middleware(
     CORSMiddleware,

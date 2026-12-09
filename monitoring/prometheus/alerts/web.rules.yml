@@ -7,9 +7,10 @@
 groups:
   - name: pacod-web
     rules:
-      # The SvelteKit frontend container.
+      # The SvelteKit frontend containers: `frontend`, and a deployment's other sites'
+      # (`frontend-<site>`, one scrape job each).
       - alert: FrontendDown
-        expr: up{job="frontend"} == 0
+        expr: up{job=~"frontend.*"} == 0
         for: 2m
         labels: { severity: critical }
         annotations:

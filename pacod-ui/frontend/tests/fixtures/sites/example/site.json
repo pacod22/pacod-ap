@@ -1,0 +1,23 @@
+{
+	"format": "pacod-site/1",
+	"kind": "reading",
+	"name": { "en": "Example Readings", "bg": "Примерни прочити" },
+	"reading_agent": "leaf-reader",
+	"icons": {
+		"favicon": "/site-assets/icon.svg",
+		"icon_192": "/site-assets/icon-192.png",
+		"icon_512": "/site-assets/icon-512.png",
+		"apple_touch": "/site-assets/icon-192.png"
+	},
+	"og_image": "/site-assets/og.png",
+	"theme": { "color": "#1d1b1a", "background": "#f4efe6" },
+	"paths": {
+		"redirects": [
+			{ "from": "/old", "to": "/read" },
+			{ "from": "/old/read/*", "to": "/read/*" },
+			{ "from": "/old/archive", "to": "/readings", "status": 302 },
+			{ "from": "/old/privacy", "to": "/privacy", "status": 308 }
+		]
+	},
+	"seo": { "robots_disallow": ["/old/"] }
+}

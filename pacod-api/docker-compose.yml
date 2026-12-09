@@ -35,8 +35,11 @@ services:
       dockerfile: Dockerfile
       args:
         # pacod-id's origin goes into the build's CSRF trusted origins: its back-channel
-        # logout is a cross-site POST, refused (403) without it.
+        # logout is a cross-site POST, refused (403) without it. AP_ID_ISSUERS (CSV)
+        # adds the issuers of a deployment's other sites (other pacod-id realms), which
+        # run from this same image.
         ID_ISSUER: ${PACOD_ID_ISSUER:-https://id.pacod.io}
+        ID_ISSUERS: ${AP_ID_ISSUERS:-}
     container_name: ap-frontend
     profiles: ["ui"]
     restart: unless-stopped
@@ -172,7 +175,9 @@ services:
       # pacod-id (pacod-id-internal, on pacod-admin-net): token checks and its feed, as the
       # client pacod-api. The client secret is copied into .env.gateway (interpolation only)
       # by make secrets-init.
-      ID_ISSUERS: ${PACOD_ID_ISSUER:-https://id.pacod.io}
+      # AP_ID_ISSUERS (CSV): every issuer whose tokens are accepted — each realm a
+      # deployment's sites sign in at, the main one included; default: the main one.
+      ID_ISSUERS: ${AP_ID_ISSUERS:-${PACOD_ID_ISSUER:-https://id.pacod.io}}
       ID_INTERNAL_URL: http://pacod-id-internal:8071
       ID_CLIENT_SECRET: ${PACOD_API_CLIENT_SECRET:-}
       MCP_SERVER_URL: http://ap-mcp:8000
@@ -247,7 +252,9 @@ services:
       # pacod-id (pacod-id-internal, on pacod-admin-net): token checks and its feed, as the
       # client pacod-api. The client secret is copied into .env.gateway (interpolation only)
       # by make secrets-init.
-      ID_ISSUERS: ${PACOD_ID_ISSUER:-https://id.pacod.io}
+      # AP_ID_ISSUERS (CSV): every issuer whose tokens are accepted — each realm a
+      # deployment's sites sign in at, the main one included; default: the main one.
+      ID_ISSUERS: ${AP_ID_ISSUERS:-${PACOD_ID_ISSUER:-https://id.pacod.io}}
       ID_INTERNAL_URL: http://pacod-id-internal:8071
       ID_CLIENT_SECRET: ${PACOD_API_CLIENT_SECRET:-}
       PYTHONUNBUFFERED: "1"

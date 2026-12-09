@@ -3,11 +3,12 @@
  *
  * Responsibilities (in sequence order):
  *   1. Assign a request ID and log every incoming request + final response.
+ *   1b. The site (lib/server/site.ts): its IndexNow key file, its redirects, `/` → its
+ *      home, and its allow-list (a page the site does not serve is a 404).
  *   2. pacod-id (`@pacod/id-sveltekit`, lib/server/identity.ts): serve /auth/login,
  *      /auth/callback, /auth/logout and /auth/backchannel-logout; put the session —
  *      its access token refreshed when due — in `locals.session`.
  *   3. Resolve who the session is (`/api/v1/auth/me`, cached 30 s) into `locals.user`.
- *   4. Answer site-level files (the per-site IndexNow key file).
  *   5. Proxy /api/* to the Python backend (session → Bearer header).
  *   6. Guard protected routes — send unauthenticated visitors to pacod-id's sign-in.
  *   7. Attach security headers to every HTML response.
@@ -28,7 +29,14 @@ import { recordRequest } from '$lib/server/metrics';
 import { classifyUserAgent } from '$lib/server/crawlers';
 import { captureCrawlerVisit } from '$lib/server/crawler-sink';
 import { webRequestSink } from '$lib/server/telemetry-sink';
-import { currentSite, INTERNAL_HEADER, SITE_HEADER } from '$lib/server/site';
+import {
+	currentSite,
+	INTERNAL_HEADER,
+	isAllowedPath,
+	redirectFor,
+	site,
+	SITE_HEADER
+} from '$lib/server/site';
 import { CONSENT_COOKIE, hasAnalyticsConsent } from '$lib/consent';
 import { clientContextFrom } from '$lib/server/auth';
 import { signInHref } from '$lib/auth-links';
@@ -36,7 +44,13 @@ import type { User } from '$lib/types/auth';
 import { paraglideMiddleware } from '$lib/paraglide/server';
 import { defineCustomServerStrategy, getLocale } from '$lib/paraglide/runtime';
 import { LANG_PARAM_STRATEGY, localeFromSearch } from '$lib/i18n/lang-param';
-import { publicSiteConfig, indexNowKey, indexingEnabled } from '$lib/server/site-config';
+import {
+	envLegalPagesOrigin,
+	indexNowKey,
+	indexingEnabled,
+	legalPagesOrigin,
+	publicSiteConfig
+} from '$lib/server/site-config';
 import { cspAdditions } from '$lib/server/csp';
 import { isReadingAppPath, wantsCamera } from '$lib/server/reading-paths';
 import { checkSiteData } from '$lib/server/site-data';
@@ -49,10 +63,14 @@ if (!building) identity();
 
 const logger = createLogger('hooks');
 
-// The deployment's data (SITES_DIR: operator, legal documents; SITE_ID;
+// The deployment's data (SITES_DIR: operator, the site, legal documents; SITE_ID;
 // LEGAL_PAGES_ORIGIN), checked the same way: an unmounted volume or a bad file
-// stops the server instead of showing the placeholder operator.
-if (!building) logger.info('site_data.loaded', { ...checkSiteData() });
+// stops the server instead of showing the placeholder operator or the wrong site.
+if (!building) {
+	const summary = checkSiteData();
+	envLegalPagesOrigin();
+	logger.info('site_data.loaded', { ...summary, legal_origin: legalPagesOrigin() });
+}
 
 // -----------------------------------------------------------------
 // 1. Request / response logger (outermost — sees final status + ms)
@@ -149,6 +167,37 @@ const handleRequestLogger: Handle = async ({ event, resolve }) => {
 	}
 
 	return response;
+};
+
+// -----------------------------------------------------------------
+// 1b. The site — before anything else is spent on a request it does not serve
+//
+// The per-site IndexNow key file lives at `/<key>.txt`, so its path is the
+// (per-deployment) key itself and no route can declare it. Then the site's
+// redirects (old addresses, pages that live on another site), `/` → the site's
+// home, and its allow-list: a reading site serves the reading app, its legal pages
+// and the infrastructure every site needs (sign-in, API, crawler files), and
+// nothing of the platform's admin or marketing pages.
+// -----------------------------------------------------------------
+const handleSite: Handle = async ({ event, resolve }) => {
+	const path = event.url.pathname;
+	const keyFile = indexNowResponse(path, indexNowKey(), indexingEnabled());
+	if (keyFile) return keyFile;
+
+	const s = site();
+	// `?lang=` and the rest of the query ride along.
+	const moved = redirectFor(s.redirects, path, event.url.search);
+	if (moved) redirect(moved.status, moved.location);
+	if (path === '/' && s.home) redirect(307, `${s.home}${event.url.search}`);
+
+	if (!isAllowedPath(s, path)) {
+		logger.info('site.not_served', { request_id: event.locals.rid, path, site: s.id });
+		return new Response('Not found', {
+			status: 404,
+			headers: { 'content-type': 'text/plain; charset=utf-8' }
+		});
+	}
+	return resolve(event);
 };
 
 // -----------------------------------------------------------------
@@ -411,18 +460,6 @@ const handleApiProxy: Handle = async ({ event, resolve }) => {
 };
 
 // -----------------------------------------------------------------
-// 4. Site-level files
-//
-// The per-site IndexNow key file lives at `/<key>.txt`, so its path is the
-// (per-deployment) key itself and no route can declare it.
-// -----------------------------------------------------------------
-const handleSiteFiles: Handle = async ({ event, resolve }) => {
-	const keyFile = indexNowResponse(event.url.pathname, indexNowKey(), indexingEnabled());
-	if (keyFile) return keyFile;
-	return resolve(event);
-};
-
-// -----------------------------------------------------------------
 // 6. Route guards
 // -----------------------------------------------------------------
 /** The UI language for pacod-id's pages, when one is resolved for this request. */
@@ -442,7 +479,7 @@ const handleGuards: Handle = async ({ event, resolve }) => {
 	if (event.request.method === 'GET' && (path === '/login' || path === '/register')) {
 		redirect(
 			303,
-			signInHref(event.url.searchParams.get('redirect'), {
+			signInHref(event.url.searchParams.get('redirect') || site().landing, {
 				create: path === '/register',
 				locale: uiLocale()
 			})
@@ -511,7 +548,11 @@ const handleSecurityHeaders: Handle = async ({ event, resolve }) => {
 		"object-src 'none'"
 	].join('; ');
 
-	response.headers.set('Content-Security-Policy', csp);
+	// A site's own files keep the stricter policy their route sets (an SVG icon
+	// opened on its own must not run scripts).
+	if (!event.url.pathname.startsWith('/site-assets/')) {
+		response.headers.set('Content-Security-Policy', csp);
+	}
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 	// The camera is granted only where a reading takes its photos; every other
@@ -543,10 +584,10 @@ const handleSecurityHeaders: Handle = async ({ event, resolve }) => {
 
 export const handle = sequence(
 	handleRequestLogger,
+	handleSite,
 	handleIdentity,
 	handleAuth,
 	handleParaglide,
-	handleSiteFiles,
 	handleApiProxy,
 	handleGuards,
 	handleSecurityHeaders

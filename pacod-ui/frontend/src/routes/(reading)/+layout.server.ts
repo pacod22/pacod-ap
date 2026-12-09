@@ -1,6 +1,7 @@
 import type { LayoutServerLoad } from './$types';
 import type { ReadingSpecInfo } from '$lib/features/readings';
 import { logger } from '$lib/server/logger';
+import { site } from '$lib/server/site';
 
 export interface ReadingAgent {
 	id: string;
@@ -22,7 +23,8 @@ export interface QuotaView {
  * The agent is one of the visitor's reading agents (`/my-profiles`, ui_kind
  * 'reading'): the one `?agent=` names (an agent-editor test link, with
  * `?agent_variant=dev` for its dev deployment, which the API allows admins
- * only), else the first released one, else the first. A signed-out visitor
+ * only), else the site's `reading_agent` (site.json), else the first released
+ * one, else the first. A signed-out visitor
  * gets no agent and sees the door; `signedIn` is reported separately because
  * being signed in and having a reading agent are two different facts.
  *
@@ -51,8 +53,10 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			logger.warn('reading.my_profiles.failed', { request_id: rid, error: String(err) });
 			return [] as ReadingAgent[];
 		});
+	const own = site().readingAgent;
 	const agent =
 		agents.find((p) => p.id === wanted) ??
+		(own ? agents.find((p) => p.id === own) : undefined) ??
 		agents.find((p) => p.release_state !== 'dev') ??
 		agents[0] ??
 		null;

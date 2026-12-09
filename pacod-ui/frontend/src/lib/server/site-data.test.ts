@@ -1,4 +1,12 @@
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+	mkdtempSync,
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+	utimesSync,
+	writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,17 +15,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mockEnv: Record<string, string | undefined> = {};
 vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
 
-const { checkSiteData, operator, siteId, siteLegal, siteLegalDoc } = await import('./site-data');
+const { checkSiteData, operator, siteAssetFile, siteLegal } = await import('./site-data');
+const { siteId } = await import('./site');
+const { siteLegalDoc } = await import('./legal');
+const { envLegalPagesOrigin } = await import('./site-config');
 const { PLACEHOLDER_OPERATOR } = await import('$lib/legal/operator');
 
 const FIXTURE = fileURLToPath(new URL('../../../tests/fixtures/sites', import.meta.url));
 const fixture = (rel: string) => JSON.parse(readFileSync(join(FIXTURE, rel), 'utf-8'));
 
 let tmp = '';
-/** A scratch SITES_DIR: the fixture's operator, and `files` written under it. */
+/** A scratch SITES_DIR: the fixture's operator and example site.json, and `files` written under it. */
 function scratch(files: Record<string, unknown> = {}, withOperator = true): string {
 	tmp = mkdtempSync(join(tmpdir(), 'sites-'));
-	const all = withOperator ? { 'operator.json': fixture('operator.json'), ...files } : files;
+	const site = { ...fixture('example/site.json') };
+	delete site.icons;
+	delete site.og_image;
+	const all = withOperator
+		? { 'operator.json': fixture('operator.json'), 'example/site.json': site, ...files }
+		: files;
 	for (const [rel, body] of Object.entries(all)) write(rel, body);
 	return tmp;
 }
@@ -59,6 +75,8 @@ describe('with the fixture', () => {
 	it('checks everything at start', () => {
 		expect(checkSiteData()).toMatchObject({
 			site: 'example',
+			kind: 'reading',
+			siteFile: true,
 			operator: 'file',
 			legal: ['de', 'en'],
 			termsVersion: 'example-2026-01-01'
@@ -138,7 +156,29 @@ describe('fails closed', () => {
 		expect(() => siteId()).toThrow(/SITE_ID/);
 		delete mockEnv.SITE_ID;
 		mockEnv.LEGAL_PAGES_ORIGIN = 'https://www.example.com/legal';
-		expect(() => checkSiteData()).toThrow(/LEGAL_PAGES_ORIGIN/);
+		expect(() => envLegalPagesOrigin()).toThrow(/LEGAL_PAGES_ORIGIN/);
+	});
+
+	it('refuses a site other than the default without its site.json', () => {
+		mockEnv.SITE_ID = 'other';
+		expect(() => checkSiteData()).toThrow(/SITE_ID other needs SITES_DIR/);
+		mockEnv.SITES_DIR = scratch();
+		expect(() => checkSiteData()).toThrow(/other\/site\.json: missing/);
+	});
+
+	it('refuses an invalid site.json', () => {
+		const site = fixture('example/site.json');
+		site.paths.redirects.push({ from: '/a', to: '/b/*' });
+		mockEnv.SITES_DIR = scratch({ 'example/site.json': site });
+		mockEnv.SITE_ID = 'example';
+		expect(() => checkSiteData()).toThrow(/site\.json: paths\.redirects\.4\.to: to may end in/);
+	});
+
+	it('refuses a site.json naming a /site-assets/ file that is not there', () => {
+		const site = fixture('example/site.json');
+		mockEnv.SITES_DIR = scratch({ 'example/site.json': site });
+		mockEnv.SITE_ID = 'example';
+		expect(() => checkSiteData()).toThrow(/og_image: \/site-assets\/og\.png is not a file/);
 	});
 });
 
@@ -165,5 +205,27 @@ describe('after start', () => {
 		const later = new Date(Date.now() + 5000);
 		utimesSync(join(tmp, 'example/legal/en.json'), later, later);
 		expect(siteLegalDoc('terms', 'en')?.title).toBe('Terms of Service');
+	});
+});
+
+describe('/site-assets/', () => {
+	beforeEach(() => {
+		mockEnv.SITES_DIR = FIXTURE;
+		mockEnv.SITE_ID = 'example';
+	});
+
+	it("serves the site's static files", () => {
+		expect(siteAssetFile('icon.svg')).toMatch(/example\/static\/icon\.svg$/);
+		expect(siteAssetFile('missing.svg')).toBeNull();
+	});
+
+	it('never leaves the folder', () => {
+		for (const rel of ['../site.json', '../../operator.json', '.hidden', 'a/../icon.svg', '']) {
+			expect(siteAssetFile(rel)).toBeNull();
+		}
+		mockEnv.SITES_DIR = scratch({ 'example/static/ok.txt': 'ok' });
+		symlinkSync(join(tmp, 'operator.json'), join(tmp, 'example/static/out.json'));
+		expect(siteAssetFile('ok.txt')).not.toBeNull();
+		expect(siteAssetFile('out.json')).toBeNull();
 	});
 });

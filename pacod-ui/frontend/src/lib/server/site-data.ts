@@ -2,19 +2,22 @@
  * A deployment's data about itself, from a mounted directory (`SITES_DIR`).
  *
  *   <SITES_DIR>/operator.json               the operator (`pacod-operator/1`), installation-wide
+ *   <SITES_DIR>/<site>/site.json            the site (`pacod-site/1`, site.ts)
  *   <SITES_DIR>/<site>/legal/<locale>.json  a site's own legal documents (`pacod-legal/1`)
+ *   <SITES_DIR>/<site>/static/              files served at /site-assets/ (icons, images)
  *
  * `<site>` is `SITE_ID` (default `pacod`). Without `SITES_DIR` nothing here is read:
  * the compiled placeholders (`$lib/legal/company.ts`) and documents stand in, as
  * they always did.
  *
  * **Fail closed.** With `SITES_DIR` set, the directory and `operator.json` must
- * exist and be valid, and every legal file must be valid: `checkSiteData()` runs
- * at server start (hooks.server.ts) and stops the server with a message naming the
- * file — a missing mount must never quietly show the placeholder operator on a
- * live site. Files are read at request time and cached until they change (mtime);
- * a file that turns invalid after start keeps serving its last good version, with
- * an error in the log.
+ * exist and be valid, and so must the site's site.json (required for any site but
+ * the default), every file it names under /site-assets/, and every legal file:
+ * `checkSiteData()` runs at server start (hooks.server.ts) and stops the server with
+ * a message naming the file — a missing mount must never quietly show the
+ * placeholder operator on a live site. Files are read at request time and cached
+ * until they change (`data-file.ts`); a file that turns invalid after start keeps
+ * serving its last good version, with an error in the log.
  *
  * **Trust.** The HTML in a legal set's blocks is rendered as is (`{@html}`): it is
  * deployment configuration, like the CSP hosts, not user content. The operator's
@@ -27,44 +30,20 @@
  * `{operator.address}`, `{operator.city}`, `{operator.country}`,
  * `{operator.hours}`, `{operator.domain}`, `{site.name}`, `{site.service}`,
  * `{updated.privacy|terms|cookies}` and `{retention.account|logs|analytics|activity}`.
- * Values are in the file's language; in an HTML field they are HTML-escaped. An
- * unknown token is an error.
+ * Values are in the file's language (legal.ts `tokenValues`); in an HTML field they
+ * are HTML-escaped. An unknown token is an error.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import { env } from '$env/dynamic/private';
+import { readdirSync, realpathSync, statSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { z } from 'zod';
 import { baseLocale, locales, type Locale } from '$lib/paraglide/runtime';
-import { eikLabel, retention } from '$lib/legal/company';
-import { PLACEHOLDER_OPERATOR, telHref, type Operator } from '$lib/legal/operator';
-import type { ContactFormLabels, LegalDoc } from '$lib/legal/types';
-import { logger } from './logger';
-import { legalPagesOrigin, siteName, siteUrl } from './site-config';
+import { PLACEHOLDER_OPERATOR, type Operator } from '$lib/legal/operator';
+import { isMissing, read, readStrict, SiteDataError } from './data-file';
+import { DEFAULT_SITE_ID, parseSite, siteDir, siteId, sitesDir, type Site } from './site';
 
-export class SiteDataError extends Error {
-	override name = 'SiteDataError';
-}
+export { SiteDataError };
 
-export const DEFAULT_SITE_ID = 'pacod';
-const SITE_ID = /^[a-z0-9][a-z0-9-]{0,15}$/;
 const LANG = /^[a-z]{2}(-[A-Za-z]{2,4})?$/;
-
-/** The mounted data directory, or '' (none: compiled defaults). */
-export function sitesDir(): string {
-	return (env.SITES_DIR ?? '').trim();
-}
-
-/** This frontend's site in `SITES_DIR` (`SITE_ID`, default `pacod`). */
-export function siteId(): string {
-	const raw = (env.SITE_ID ?? '').trim();
-	if (!raw) return DEFAULT_SITE_ID;
-	if (!SITE_ID.test(raw)) {
-		throw new SiteDataError(
-			`SITE_ID "${raw}": lowercase letters, digits and '-', at most 16 characters`
-		);
-	}
-	return raw;
-}
 
 // ---------------------------------------------------------------------------
 // Schemas
@@ -250,82 +229,16 @@ function parseLegalSet(raw: unknown, file: string): LegalSet {
 }
 
 /** A localized value: the locale, else English, else any. */
-function pick<T>(map: Record<string, T>, locale: string): T {
+export function pick<T>(map: Record<string, T>, locale: string): T {
 	return map[locale] ?? map.en ?? (Object.values(map)[0] as T);
 }
 
 // ---------------------------------------------------------------------------
-// Files, cached until they change
+// Files
 // ---------------------------------------------------------------------------
 
-interface Entry {
-	mtimeMs: number;
-	size: number;
-	value: unknown;
-	/** The mtime an error was last logged for, so a bad file logs once. */
-	loggedBadMtime?: number;
-}
-const cache = new Map<string, Entry>();
-
-function isMissing(err: unknown): boolean {
-	return (err as NodeJS.ErrnoException)?.code === 'ENOENT';
-}
-
-/** The parsed file, or null when it does not exist. Throws SiteDataError when invalid. */
-function readStrict<T>(file: string, parse: (raw: unknown, file: string) => T): T | null {
-	let st;
-	try {
-		st = statSync(file);
-	} catch (err) {
-		if (isMissing(err)) return null;
-		throw new SiteDataError(`${file}: ${(err as Error).message}`);
-	}
-	const hit = cache.get(file);
-	if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit.value as T;
-	let raw: unknown;
-	try {
-		raw = JSON.parse(readFileSync(file, 'utf-8'));
-	} catch (err) {
-		throw new SiteDataError(`${file}: not valid JSON (${(err as Error).message})`);
-	}
-	const value = parse(raw, file);
-	cache.set(file, { mtimeMs: st.mtimeMs, size: st.size, value });
-	return value;
-}
-
-/**
- * Request-time read: a file that turned invalid (or vanished, when `required`)
- * since it was last good keeps its last good value, logged once per change.
- */
-function read<T>(
-	file: string,
-	parse: (raw: unknown, file: string) => T,
-	required: boolean
-): T | null {
-	try {
-		const value = readStrict(file, parse);
-		if (value === null && required) throw new SiteDataError(`${file}: missing`);
-		if (value === null) cache.delete(file);
-		return value;
-	} catch (err) {
-		const last = cache.get(file);
-		if (!last) throw err;
-		let mtime = -1;
-		try {
-			mtime = statSync(file).mtimeMs;
-		} catch {
-			/* gone */
-		}
-		if (last.loggedBadMtime !== mtime) {
-			last.loggedBadMtime = mtime;
-			logger.error('site_data.invalid_kept_last_good', { file, error: String(err) });
-		}
-		return last.value as T;
-	}
-}
-
 function legalDir(): string {
-	return join(sitesDir(), siteId(), 'legal');
+	return join(siteDir(), 'legal');
 }
 
 /** The locales the site's legal set has a file for (sorted), or [] when it has none. */
@@ -385,42 +298,6 @@ function escapeHtml(value: string): string {
 		.replace(/'/g, '&#39;');
 }
 
-/** The token values of one legal file. */
-export function tokenValues(legal: SiteLegal, op: Operator): Record<string, string> {
-	const l = legal.locale;
-	const name = legal.set.site?.name || siteName();
-	let host = '';
-	try {
-		host = new URL(siteUrl()).host;
-	} catch {
-		/* no site URL */
-	}
-	const r = pick(retention, l);
-	return {
-		'operator.name': op.name[l],
-		'operator.eik': op.eik,
-		'operator.eik_label': pick(eikLabel, l),
-		'operator.vat': op.vat ?? '',
-		'operator.email': op.email,
-		'operator.phone': op.phone,
-		'operator.tel': telHref(op.phone),
-		'operator.address': op.address[l],
-		'operator.city': op.jurisdiction[l].city,
-		'operator.country': op.jurisdiction[l].country,
-		'operator.hours': op.hours[l],
-		'operator.domain': op.domain,
-		'site.name': name,
-		'site.service': legal.set.site?.service || (host ? `${name} (${host})` : name),
-		'updated.privacy': legal.set.updated.privacy,
-		'updated.terms': legal.set.updated.terms,
-		'updated.cookies': legal.set.updated.cookies,
-		'retention.account': r.account,
-		'retention.logs': r.logs,
-		'retention.analytics': r.analytics,
-		'retention.activity': r.activity
-	};
-}
-
 /** Fill a document's tokens: raw in text, HTML-escaped in HTML. */
 export function fillTokens<T>(value: T, values: Record<string, string>, isHtml = false): T {
 	if (typeof value === 'string') {
@@ -442,29 +319,67 @@ export function fillTokens<T>(value: T, values: Record<string, string>, isHtml =
 	return value;
 }
 
-/** One document of the site's set, filled, or null when the site has none (or no such one). */
-export function siteLegalDoc(
-	name: Exclude<LegalDocName, 'contactForm'>,
-	locale: Locale
-): LegalDoc | null;
-export function siteLegalDoc(name: 'contactForm', locale: Locale): ContactFormLabels | null;
-export function siteLegalDoc(
-	name: LegalDocName,
-	locale: Locale
-): LegalDoc | ContactFormLabels | null {
-	const legal = siteLegal(locale);
-	const doc = legal?.set.docs[name];
-	if (!legal || !doc) return null;
-	return fillTokens(doc, tokenValues(legal, operator())) as LegalDoc | ContactFormLabels;
+// ---------------------------------------------------------------------------
+// The site's own files: /site-assets/
+// ---------------------------------------------------------------------------
+
+/** One segment of a site asset's path: no dotfiles, no `..`. */
+const ASSET_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+/**
+ * The file `/site-assets/<rel>` serves (`<SITES_DIR>/<site>/static/<rel>`), or null
+ * when there is none — or when `rel` tries to leave the folder (`..`, a dotfile, a
+ * symlink pointing out of it).
+ */
+export function siteAssetFile(rel: string): string | null {
+	if (!sitesDir()) return null;
+	const segments = rel.split('/');
+	if (segments.length > 4 || !segments.every((seg) => ASSET_SEGMENT.test(seg))) return null;
+	const root = join(siteDir(), 'static');
+	try {
+		const real = realpathSync(join(root, ...segments));
+		const realRoot = realpathSync(root);
+		if (!real.startsWith(realRoot + sep)) return null;
+		return statSync(real).isFile() ? real : null;
+	} catch {
+		return null;
+	}
 }
+
+const SITE_ASSETS = '/site-assets/';
+
+/** Every /site-assets/ file a site.json names must be there. */
+function checkAssets(s: Site, file: string): void {
+	const named: [string, string | null][] = [
+		['og_image', s.ogImage],
+		['icons.favicon', s.icons?.favicon ?? null],
+		['icons.icon_192', s.icons?.icon192 ?? null],
+		['icons.icon_512', s.icons?.icon512 ?? null],
+		['icons.apple_touch', s.icons?.appleTouch ?? null]
+	];
+	for (const [field, path] of named) {
+		if (!path?.startsWith(SITE_ASSETS)) continue;
+		if (!siteAssetFile(path.slice(SITE_ASSETS.length))) {
+			throw new SiteDataError(
+				`${file}: ${field}: ${path} is not a file in ${join(siteDir(), 'static')}`
+			);
+		}
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Server start
+// ---------------------------------------------------------------------------
 
 export interface SiteDataSummary {
 	site: string;
+	kind: Site['kind'];
+	/** Whether the site has a site.json (false: the built-in default site). */
+	siteFile: boolean;
 	sitesDir: string;
 	operator: 'file' | 'placeholder';
 	legal: Locale[];
 	termsVersion: string | null;
-	legalOrigin: string;
 }
 
 /**
@@ -472,18 +387,23 @@ export interface SiteDataSummary {
  * Throws SiteDataError naming the file (hooks.server.ts lets it stop the server).
  */
 export function checkSiteData(): SiteDataSummary {
-	const site = siteId();
-	const origin = legalPagesOrigin();
+	const id = siteId();
 	const dir = sitesDir();
 	const summary: SiteDataSummary = {
-		site,
+		site: id,
+		kind: 'app',
+		siteFile: false,
 		sitesDir: dir,
 		operator: 'placeholder',
 		legal: [],
-		termsVersion: null,
-		legalOrigin: origin
+		termsVersion: null
 	};
-	if (!dir) return summary;
+	if (!dir) {
+		if (id !== DEFAULT_SITE_ID) {
+			throw new SiteDataError(`SITE_ID ${id} needs SITES_DIR/${id}/site.json`);
+		}
+		return summary;
+	}
 
 	let st;
 	try {
@@ -499,6 +419,17 @@ export function checkSiteData(): SiteDataSummary {
 		throw new SiteDataError(`${op}: missing (SITES_DIR needs the operator)`);
 	}
 	summary.operator = 'file';
+
+	const siteFile = join(siteDir(), 'site.json');
+	const s = readStrict(siteFile, parseSite);
+	if (!s && id !== DEFAULT_SITE_ID) {
+		throw new SiteDataError(`${siteFile}: missing (SITE_ID ${id} needs it)`);
+	}
+	if (s) {
+		checkAssets(s, siteFile);
+		summary.kind = s.kind;
+		summary.siteFile = true;
+	}
 
 	let names: string[] = [];
 	try {

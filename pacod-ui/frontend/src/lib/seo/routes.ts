@@ -35,6 +35,19 @@ const MAIN_ROUTES: SitemapEntry[] = [
 ];
 
 /**
+ * A reading site (site.json `kind: reading`): the reading app's door and the legal
+ * pages. A site.json `seo.sitemap` replaces it.
+ */
+export const READING_ROUTES: SitemapEntry[] = [
+	{ path: '/read', changefreq: 'weekly', priority: 1.0, localized: true },
+	{ path: '/about', changefreq: 'monthly', priority: 0.6, localized: true },
+	{ path: '/contact', changefreq: 'monthly', priority: 0.4, localized: true },
+	{ path: '/privacy', changefreq: 'yearly', priority: 0.3, localized: true },
+	{ path: '/terms', changefreq: 'yearly', priority: 0.3, localized: true },
+	{ path: '/cookies', changefreq: 'yearly', priority: 0.3, localized: true }
+];
+
+/**
  * `agentSlugs`: the released agents' marketing slugs (backend public list);
  * omitted → the built-in `AGENT_SLUGS` (backend unreachable). `skip`: paths
  * this host only redirects (the legal pages sent to `LEGAL_PAGES_ORIGIN`) —
@@ -90,4 +103,23 @@ export const DISALLOWED_PREFIXES = [
 	'/response-cache',
 	'/review-process',
 	'/users'
+];
+
+/**
+ * A reading site's never-crawled prefixes: the API and sign-in, the edge's native-app
+ * routes, shared readings (`/r/`, personal and `noindex`), and the reading app behind
+ * the door (a reading, the archive, the account page). A site.json
+ * `seo.robots_disallow` adds to it (and to `DISALLOWED_PREFIXES` on an app site).
+ */
+export const READING_DISALLOWED_PREFIXES = [
+	'/api/',
+	'/internal/',
+	'/auth/',
+	'/native/',
+	'/login',
+	'/register',
+	'/r/',
+	'/read/',
+	'/readings',
+	'/me'
 ];

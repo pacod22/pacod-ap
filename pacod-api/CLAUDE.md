@@ -94,11 +94,13 @@ address enters this table.
 
 **Usage analytics** (admin **Monitoring → Analytics**, `admin_api/routes/analytics.py` +
 `app/services/analytics_queries.py`). Answers "requests and LLM usage per **site**, per profile, per
-user". The `site` axis is `request_context.KNOWN_SITES` = `pacod` | `internal` (no request:
-workers) | `unknown`. `pacod` comes from the `X-Pacod-Site` header, which every trusted hop
-**overwrites** (the SvelteKit proxy in `hooks.server.ts`, which also strips `X-Pacod-Internal`, and
-`createApiFetch` for SSR calls); only `ANALYTICS_TRUSTED_SITES` values (default `pacod`) are
-accepted, and it is never used for authz. Anything else is `unknown`, OpenAI-compatible `/v1/*` calls
+user". The `site` axis is `request_context.known_sites()` = the `ANALYTICS_TRUSTED_SITES` values
+(default `pacod`; a deployment adds its other sites' `SITE_ID`s and a native app's edge label) |
+`internal` (no request: workers) | `unknown`; `GET /api/v1/analytics/sites` gives the list to the
+admin filters. A site comes from the `X-Pacod-Site` header, which every trusted hop **overwrites**
+(the SvelteKit proxy in `hooks.server.ts`, which also strips `X-Pacod-Internal`, `createApiFetch`
+for SSR calls, and the edge's `ap_native` snippet); only trusted values are accepted (the frontend
+ingest refuses any other), and it is never used for authz. Anything else is `unknown`, OpenAI-compatible `/v1/*` calls
 included (a `site=unknown` filter also matches NULL rows). Rows written before Open-WebUI was retired
 keep the site `openwebui`: nothing writes it any more, and the reports show and filter it as is.
 `app/core/request_context.py`: `RequestContextMiddleware` (pure ASGI, `ap-api` only) opens a
@@ -724,7 +726,9 @@ db `pacod`), `REDIS_URL` (`redis://ap-redis:6379/0`), `QDRANT_URL` (`http://paco
 `EMBEDDINGS_BACKEND`, `bge` | `hash`). The MCP server takes `MCP_POSTGRES_DSN` (else built from
 `POSTGRES_*`).
 
-**Identity (pacod-id):** `ID_ISSUERS` (CSV, one per realm; blank = only dev tokens), `ID_AUDIENCE`
+**Identity (pacod-id):** `ID_ISSUERS` (CSV, one per realm; blank = only dev tokens; compose:
+`AP_ID_ISSUERS`, default the main realm's — a deployment whose other site signs in at its own realm
+lists both, one audience), `ID_AUDIENCE`
 (`pacod-api`), `ID_INTERNAL_URL` (`http://pacod-id-internal:8071`), `ID_CLIENT_ID` (`pacod-api`),
 `ID_CLIENT_SECRET` (compose: `${PACOD_API_CLIENT_SECRET}` from `.env.gateway`), `ID_MAX_STALENESS`
 (60 s; admin-api 503s past it).
@@ -872,7 +876,8 @@ cost total.
 no-op that logs a warning), `SMTP_USE_TLS` (true = STARTTLS) / `SMTP_USE_SSL` (false; true+465 =
 implicit TLS), `SMTP_TIMEOUT_SECONDS` (15), `EMAIL_FROM_ADDRESS` (blank → username) /
 `EMAIL_FROM_NAME` (`PACOD`), `APP_PUBLIC_BASE_URL` (`https://www.pacod.io`; the frontend origin in
-newsletter links, and the only CORS origin outside development).
+newsletter links, and the CORS origin outside development), `CORS_EXTRA_ORIGINS` (CSV: a
+deployment's other sites, allowed beside it).
 
 **Newsletter:** `NEWSLETTER_WORKER_POLL_SECONDS` (30), `NEWSLETTER_COLLECT_ENABLED` (false) /
 `_COLLECT_DAYS` (`0,…,6`, Mon=0) / `_COLLECT_HOUR` (6) / `_COLLECT_MINUTE`, `NEWSLETTER_SEND_ENABLED`
@@ -932,8 +937,10 @@ drops the field only for the adaptive-thinking Claude models (`llm_capabilities`
 `ID_INTERNAL_URL`, `ID_CLIENT_SECRET` (client `pacod-web`), `SESSION_SECRET`, `REDIS_URL`, `SITE_URL`,
 `API_INTERNAL_URL` (`http://ap-api:8000`), `ADMIN_API_INTERNAL_URL` (`http://ap-admin-api:8000`),
 `ENABLED_LOCALES`, `BODY_SIZE_LIMIT`, `PROTOCOL_HEADER`, `HOST_HEADER`, plus the site/SEO/analytics
-ids and `LEGAL_PAGES_ORIGIN` (see pacod-ui). A deployment adds `SITES_DIR` (a mount: the operator and
-per-site legal documents) and `SITE_ID` itself.
+ids and `LEGAL_PAGES_ORIGIN` (see pacod-ui). A deployment adds `SITES_DIR` (a mount: the operator,
+the sites and their legal documents) and `SITE_ID` itself — one more frontend container per extra
+site, from the same image (build arg `ID_ISSUERS` ← `AP_ID_ISSUERS` lists every realm's issuer for
+the CSRF check); pacod-ui's README, "Sites".
 
 ## Logging
 

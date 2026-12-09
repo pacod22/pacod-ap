@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json as _json
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 from app.core.db_models import DEFAULT_PROFILE_ID
 
@@ -2194,9 +2194,25 @@ class CrawlerVisitStats(BaseModel):
 # Usage analytics (requests + LLM usage per site / profile / user)
 # ---------------------------------------------------------------------------
 
-# Sites a frontend may post rows for. The other sites (internal, unknown) are api-side
-# only, so they are not accepted on ingest.
-AnalyticsIngestSite = Literal["pacod"]
+
+def _ingest_site(value: str) -> str:
+    from app.core.request_context import trusted_sites
+
+    site = value.strip().lower()
+    if site not in trusted_sites():
+        raise ValueError("not one of ANALYTICS_TRUSTED_SITES")
+    return site
+
+
+# Sites a frontend may post rows for: its SITE_ID, one of ANALYTICS_TRUSTED_SITES. The
+# other sites (internal, unknown) are api-side only, so they are not accepted on ingest.
+AnalyticsIngestSite = Annotated[str, Field(max_length=16), AfterValidator(_ingest_site)]
+
+
+class AnalyticsSites(BaseModel):
+    """The site values analytics rows carry (the filters' choices)."""
+
+    sites: list[str]
 
 
 class WebRequestIn(BaseModel):

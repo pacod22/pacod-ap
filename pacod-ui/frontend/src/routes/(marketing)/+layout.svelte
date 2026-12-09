@@ -4,6 +4,8 @@
 	// a minimal header (brand → home, theme toggle, language switcher) and the
 	// same footer, so these pages read as part of the same site. No account
 	// menu / user state and no reveal-on-scroll — none of it earns its keep here.
+	// On a reading site (site.json `kind: reading`) the brand is the site's and the
+	// footer links only its own pages: the platform's agents are not served there.
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale, setLocale, type Locale } from '$lib/paraglide/runtime';
 	import { companyLine, operatorOf } from '$lib/legal/operator';
@@ -18,6 +20,8 @@
 	let { children }: { children: import('svelte').Snippet } = $props();
 
 	const site = $derived(page.data.site);
+	const reading = $derived(site.kind === 'reading');
+	const links = $derived(new Set<string>(page.data.legalLinks ?? []));
 
 	// --- Footer language pills (mirror the landing page) ---
 	const FOOTER_LANGS: { code: Locale; label: string }[] = [
@@ -36,10 +40,17 @@
 	<!-- ============ HEADER ============ -->
 	<header class="site-header">
 		<div class="header-inner container">
-			<a href="/" class="brand" aria-label="PACOD">
-				<span class="brand-mark">P</span>
-				<span class="brand-name">PACOD</span>
-			</a>
+			{#if reading}
+				<a href="/" class="brand" aria-label={site.siteName}>
+					<img class="brand-icon" src={site.icons.favicon} alt="" width="30" height="30" />
+					<span class="brand-name">{site.siteName}</span>
+				</a>
+			{:else}
+				<a href="/" class="brand" aria-label="PACOD">
+					<span class="brand-mark">P</span>
+					<span class="brand-name">PACOD</span>
+				</a>
+			{/if}
 
 			<div class="header-actions">
 				<LanguageSwitcher />
@@ -73,36 +84,56 @@
 		<div class="container">
 			<div class="footer-grid">
 				<div class="footer-brand">
-					<a href="/" class="brand"
-						><span class="brand-mark">P</span><span class="brand-name">PACOD</span></a
-					>
-					<p>{m.landing_footer_tagline()}</p>
+					{#if reading}
+						<a href="/" class="brand"
+							><img
+								class="brand-icon"
+								src={site.icons.favicon}
+								alt=""
+								width="30"
+								height="30"
+							/><span class="brand-name">{site.siteName}</span></a
+						>
+					{:else}
+						<a href="/" class="brand"
+							><span class="brand-mark">P</span><span class="brand-name">PACOD</span></a
+						>
+						<p>{m.landing_footer_tagline()}</p>
+					{/if}
 					<div class="footer-social">
 						<SocialLinks {site} />
 						<WhatsAppButton {site} />
 					</div>
 				</div>
-				<div class="footer-col">
-					<h5>{m.landing_footer_col1()}</h5>
-					<ul>
-						<li><a href="/#agents">{m.landing_nav_agents()}</a></li>
-						<li><a href="/#bestof">{m.landing_nav_bestof()}</a></li>
-						<li><a href="/#newsletter">{m.landing_nav_newsletter()}</a></li>
-					</ul>
-				</div>
+				{#if !reading}
+					<div class="footer-col">
+						<h5>{m.landing_footer_col1()}</h5>
+						<ul>
+							<li><a href="/#agents">{m.landing_nav_agents()}</a></li>
+							<li><a href="/#bestof">{m.landing_nav_bestof()}</a></li>
+							<li><a href="/#newsletter">{m.landing_nav_newsletter()}</a></li>
+						</ul>
+					</div>
+				{/if}
 				<div class="footer-col">
 					<h5>{m.landing_footer_col2()}</h5>
 					<ul>
-						<li><a href="/about">{m.landing_footer_about()}</a></li>
-						<li><a href="/contact">{m.landing_footer_contact()}</a></li>
+						{#if links.has('/about')}<li><a href="/about">{m.landing_footer_about()}</a></li>{/if}
+						{#if links.has('/contact')}
+							<li><a href="/contact">{m.landing_footer_contact()}</a></li>
+						{/if}
 					</ul>
 				</div>
 				<div class="footer-col">
 					<h5>{m.landing_footer_col3()}</h5>
 					<ul>
-						<li><a href="/privacy">{m.landing_footer_privacy()}</a></li>
-						<li><a href="/terms">{m.landing_footer_terms()}</a></li>
-						<li><a href="/cookies">{m.landing_footer_cookies()}</a></li>
+						{#if links.has('/privacy')}
+							<li><a href="/privacy">{m.landing_footer_privacy()}</a></li>
+						{/if}
+						{#if links.has('/terms')}<li><a href="/terms">{m.landing_footer_terms()}</a></li>{/if}
+						{#if links.has('/cookies')}
+							<li><a href="/cookies">{m.landing_footer_cookies()}</a></li>
+						{/if}
 					</ul>
 				</div>
 			</div>
@@ -187,6 +218,11 @@
 		font-weight: 800;
 		font-size: 1rem;
 		box-shadow: var(--shadow-sm);
+	}
+	.brand-icon {
+		width: 30px;
+		height: 30px;
+		border-radius: 8px;
 	}
 
 	.icon-btn {

@@ -77,6 +77,17 @@ class TestResolveSite:
     def test_no_header_is_unknown(self):
         assert rc.resolve_site({}) == "unknown"
 
+    def test_a_deployments_other_sites_follow_the_setting(self, monkeypatch):
+        from app.core.config import get_settings
+
+        monkeypatch.setattr(get_settings(), "analytics_trusted_sites", "pacod, Example,example-app")
+        assert rc.resolve_site({"x-pacod-site": "example"}) == "example"
+        assert rc.resolve_site({"x-pacod-site": "example-app"}) == "example-app"
+        assert rc.known_sites() == ["example", "example-app", "pacod", "internal", "unknown"]
+        # No request may claim to be a worker, even if the setting names it.
+        monkeypatch.setattr(get_settings(), "analytics_trusted_sites", "pacod,internal")
+        assert rc.resolve_site({"x-pacod-site": "internal"}) == "unknown"
+
     def test_no_context_is_internal(self):
         assert rc.current_site() == "internal"
         with rc.site_scope("pacod"):

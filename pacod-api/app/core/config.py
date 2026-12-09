@@ -526,6 +526,9 @@ class Settings(BaseSettings):
     # Public base URL of the frontend, used to build the links in outbound mail
     # (newsletter unsubscribe). Account mail is pacod-id's.
     app_public_base_url: str = "https://www.pacod.io"
+    # A deployment's other public sites (e.g. a reading site on its own domain), as
+    # origins, comma-separated: CORS allows them beside APP_PUBLIC_BASE_URL. Blank: none.
+    cors_extra_origins: str = ""
 
     # ---------- Newsletter ----------
     # Per-profile curated-news digest driven by the newsletter-worker. All knobs
@@ -605,6 +608,10 @@ class Settings(BaseSettings):
     @property
     def web_search_allowed_domains_list(self) -> list[str]:
         return [d.strip() for d in self.web_search_allowed_domains.split(",") if d.strip()]
+
+    def cors_extra_origin_list(self) -> list[str]:
+        """``CORS_EXTRA_ORIGINS`` as origins (no trailing slash, blanks dropped)."""
+        return [o.strip().rstrip("/") for o in self.cors_extra_origins.split(",") if o.strip()]
 
     @field_validator("agent_legal_year")
     @classmethod

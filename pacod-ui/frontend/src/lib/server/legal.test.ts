@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { isRedirect } from '@sveltejs/kit';
+import { isHttpError, isRedirect } from '@sveltejs/kit';
 
 const mockEnv: Record<string, string | undefined> = {};
 vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
@@ -11,9 +11,10 @@ vi.mock('$lib/paraglide/runtime', async (importOriginal) => ({
 	getLocale: () => locale
 }));
 
-const { legalHref, redirectedLegalPaths, termsVersion } = await import('./legal');
+const { legalHref, servedLegalPaths, termsVersion, unservedLegalPaths } = await import('./legal');
 const terms = await import('../../routes/(marketing)/terms/+page.server');
 const contact = await import('../../routes/(marketing)/contact/+page.server');
+const about = await import('../../routes/(marketing)/about/+page.server');
 const { TERMS_VERSION } = await import('$lib/legal/company');
 const { sitemapRoutes } = await import('$lib/seo/routes');
 
@@ -42,7 +43,6 @@ describe('/terms', () => {
 
 	it("else sends the visitor to the operator's website, path and query kept", () => {
 		mockEnv.SITES_DIR = FIXTURE;
-		mockEnv.SITE_ID = 'other';
 		mockEnv.LEGAL_PAGES_ORIGIN = 'https://www.example.com';
 		let thrown: unknown;
 		try {
@@ -59,7 +59,6 @@ describe('/terms', () => {
 
 	it("else renders the compiled document with the operator's facts", () => {
 		mockEnv.SITES_DIR = FIXTURE;
-		mockEnv.SITE_ID = 'other';
 		const { doc } = run(terms.load, 'https://app.example.com/terms') as { doc: { lead: string } };
 		expect(doc.lead).toContain('Example & Fixture Ltd');
 		expect(termsVersion()).toBe(TERMS_VERSION);
@@ -87,7 +86,7 @@ describe('/contact', () => {
 describe('sitemap and llms.txt', () => {
 	it('leave out the pages that redirect and link them where they live', () => {
 		mockEnv.LEGAL_PAGES_ORIGIN = 'https://www.example.com';
-		const skip = redirectedLegalPaths();
+		const skip = unservedLegalPaths();
 		expect([...skip].sort()).toEqual(['/about', '/contact', '/cookies', '/privacy', '/terms']);
 		expect(sitemapRoutes(['starter'], skip).map((r) => r.path)).toEqual(['/', '/agents/starter']);
 		expect(legalHref('https://app.example.com', 'privacy', 'en')).toBe(
@@ -99,9 +98,26 @@ describe('sitemap and llms.txt', () => {
 		mockEnv.SITES_DIR = FIXTURE;
 		mockEnv.SITE_ID = 'example';
 		mockEnv.LEGAL_PAGES_ORIGIN = 'https://www.example.com';
-		expect([...redirectedLegalPaths()]).toEqual(['/about']);
+		expect([...unservedLegalPaths()]).toEqual(['/about']);
 		expect(legalHref('https://example.org', 'terms', 'en')).toBe(
 			'https://example.org/terms?lang=en'
 		);
+		expect(legalHref('https://example.org', 'about', 'en')).toBe(
+			'https://www.example.com/about?lang=en'
+		);
+	});
+
+	it('on a reading site, a page without a document is nowhere (never the compiled one)', () => {
+		mockEnv.SITES_DIR = FIXTURE;
+		mockEnv.SITE_ID = 'example';
+		expect([...servedLegalPaths()].sort()).toEqual(['/contact', '/cookies', '/privacy', '/terms']);
+		expect(legalHref('https://example.org', 'about', 'en')).toBeNull();
+		let thrown: unknown;
+		try {
+			run(about.load, 'https://example.org/about');
+		} catch (err) {
+			thrown = err;
+		}
+		expect(isHttpError(thrown, 404)).toBe(true);
 	});
 });

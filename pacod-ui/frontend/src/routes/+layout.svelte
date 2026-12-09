@@ -28,7 +28,7 @@
 	<link rel="icon" type="image/png" sizes="192x192" href={site.icons.icon192} />
 	<link rel="apple-touch-icon" href={site.icons.appleTouch} />
 
-	<meta name="theme-color" content="#0e6e57" />
+	<meta name="theme-color" content={site.theme.color} />
 
 	<!-- Domain-ownership tokens. Each is rendered only once configured, so an
 	     un-verified deployment emits nothing rather than an empty tag. -->
