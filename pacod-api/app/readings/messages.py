@@ -61,6 +61,7 @@ LANGUAGE_NAMES: dict[str, str] = {
 # ``no_photos``) can have several wordings.
 _DEFAULTS: dict[str, str] = {
     "not_a_reading_profile": "This assistant does not do readings.",
+    "agent_not_found": "There is no such reading agent.",
     "reading_not_configured": "This assistant has no reading kinds yet.",
     "reading_not_found": "This reading does not exist.",
     "bad_kind": "Unknown kind of reading. Choose one of: {kinds}.",

@@ -360,7 +360,10 @@ const PUBLIC_API_PREFIXES = [
 	'/api/v1/newsletter/unsubscribe',
 	// Shared readings (/r/<slug>). Authorised by possession of an unguessable
 	// slug, not by a session, so the proxy must let them through unauthenticated.
-	'/api/v1/public/readings'
+	'/api/v1/public/readings',
+	// The "get the app" page's store links and current build (no auth). The APK
+	// itself (/api/v1/app-releases/{id}/apk) still needs a session.
+	'/api/v1/public/app-releases'
 ];
 
 // -----------------------------------------------------------------

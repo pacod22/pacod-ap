@@ -6,6 +6,7 @@
 	// menu / user state and no reveal-on-scroll — none of it earns its keep here.
 	// On a reading site (site.json `kind: reading`) the brand is the site's and the
 	// footer links only its own pages: the platform's agents are not served there.
+	// The copyright line names the site on every site.
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale, setLocale, type Locale } from '$lib/paraglide/runtime';
 	import { companyLine, operatorOf } from '$lib/legal/operator';
@@ -138,7 +139,7 @@
 				</div>
 			</div>
 			<div class="footer-bottom">
-				<span class="copy">{m.landing_footer_rights()}</span>
+				<span class="copy">{m.landing_footer_rights({ name: site.siteName })}</span>
 				<div class="footer-langs">
 					{#each onlyEnabled(FOOTER_LANGS, page.data.enabledLocales) as loc (loc.code)}
 						<button class:active={loc.code === current} onclick={() => pickLang(loc.code)}

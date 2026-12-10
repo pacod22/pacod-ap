@@ -37,7 +37,8 @@
 		Mail,
 		Activity,
 		BookMarked,
-		Camera
+		Camera,
+		TabletSmartphone
 	} from 'lucide-svelte';
 	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
 	import { profilesQuery, shortNameFor, type MyProfile } from '$lib/features/profiles/queries';
@@ -141,6 +142,12 @@
 					href: '/reading-admin',
 					label: m.nav_readings(),
 					icon: Camera,
+					requires: 'admin' as const
+				},
+				{
+					href: '/app-releases',
+					label: m.nav_app_releases(),
+					icon: TabletSmartphone,
 					requires: 'admin' as const
 				},
 				{

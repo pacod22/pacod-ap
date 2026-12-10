@@ -78,5 +78,8 @@ async def test_reading_tables_are_in_the_baseline(inspector_data):
     } <= inspector_data["reading_photos"]
 
 
-async def test_no_removed_product_tables(inspector_data):
-    assert "app_releases" not in inspector_data
+async def test_app_releases_table_is_in_the_baseline(inspector_data):
+    # The Android app's releases (app/app_releases/). Carried over from a deployment
+    # that ran them before, like the reading tables: the partial unique index that
+    # keeps one current build keeps its name.
+    assert "uq_app_releases_current" in inspector_data["app_releases"]

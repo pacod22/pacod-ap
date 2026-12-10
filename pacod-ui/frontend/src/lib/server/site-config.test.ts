@@ -1,9 +1,13 @@
+import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEnv: Record<string, string | undefined> = {};
 vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
 
-const { parseEventMap, indexNowKey, brandIcons, publicSiteConfig } = await import('./site-config');
+const { parseEventMap, indexNowKey, brandIcons, publicSiteConfig, siteText } =
+	await import('./site-config');
+
+const FIXTURE = fileURLToPath(new URL('../../../tests/fixtures/sites', import.meta.url));
 
 beforeEach(() => {
 	for (const k of Object.keys(mockEnv)) delete mockEnv[k];
@@ -40,5 +44,19 @@ describe('brand icons', () => {
 	it('serves the platform icon set', () => {
 		expect(publicSiteConfig().icons).toEqual(brandIcons());
 		expect(brandIcons().favicon).toBe('/favicon.svg');
+	});
+});
+
+describe('siteText', () => {
+	it("is the site's wording in the language asked, else the base language, else none", () => {
+		mockEnv.SITES_DIR = FIXTURE;
+		mockEnv.SITE_ID = 'example';
+		expect(siteText('app.heading', 'bg')).toBe('Прочити в джоба ти');
+		expect(siteText('app.heading', 'de')).toBe('Readings in your pocket');
+		expect(siteText('app.lead', 'en')).toBeNull();
+	});
+
+	it('is none on the default site', () => {
+		expect(siteText('app.heading', 'en')).toBeNull();
 	});
 });

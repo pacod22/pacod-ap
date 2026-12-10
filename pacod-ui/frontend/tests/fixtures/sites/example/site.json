@@ -19,5 +19,6 @@
 			{ "from": "/old/privacy", "to": "/privacy", "status": 308 }
 		]
 	},
-	"seo": { "robots_disallow": ["/old/"] }
+	"seo": { "robots_disallow": ["/old/"] },
+	"texts": { "app.heading": { "en": "Readings in your pocket", "bg": "Прочити в джоба ти" } }
 }

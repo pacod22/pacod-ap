@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from app.api.routes_app_releases import router as app_releases_router
 from app.api.routes_auth import router as auth_router
 from app.api.routes_chat import router as chat_router
 from app.api.routes_mcp import router as mcp_router
@@ -255,6 +256,7 @@ app.include_router(chat_router)
 app.include_router(openai_compat_router)
 app.include_router(mcp_router)
 app.include_router(readings_router)
+app.include_router(app_releases_router)
 app.include_router(newsletter_router)
 app.include_router(newsletter_public_router)
 app.include_router(public_agents_router)

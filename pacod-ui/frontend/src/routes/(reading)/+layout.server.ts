@@ -1,5 +1,6 @@
 import type { LayoutServerLoad } from './$types';
 import type { ReadingSpecInfo } from '$lib/features/readings';
+import { appOffered } from '$lib/server/app-offer';
 import { logger } from '$lib/server/logger';
 import { site } from '$lib/server/site';
 
@@ -24,19 +25,50 @@ export interface QuotaView {
  * 'reading'): the one `?agent=` names (an agent-editor test link, with
  * `?agent_variant=dev` for its dev deployment, which the API allows admins
  * only), else the site's `reading_agent` (site.json), else the first released
- * one, else the first. A signed-out visitor
- * gets no agent and sees the door; `signedIn` is reported separately because
- * being signed in and having a reading agent are two different facts.
+ * one, else the first. A signed-out visitor gets no agent and sees the door;
+ * `signedIn` is reported separately because being signed in and having a
+ * reading agent are two different facts.
+ *
+ * `info` is the agent's spec. Without an agent (signed out, or signed in with
+ * none) it is the site's own `reading_agent`'s public spec, so that the door
+ * wears that agent's look and words: there is no other agent to take them from.
+ * Only a released reading agent's is public (`/api/v1/public/reading-spec`).
  *
  * Everything here is best-effort: a failed read must not take a screen down,
- * and the API enforces the quota whatever is displayed.
+ * and the API enforces the quota whatever is displayed. `appOffered`: whether
+ * the footer links the "get the app" page (lib/server/app-offer.ts).
  */
 export const load: LayoutServerLoad = async ({ locals, url }) => {
 	const variant: 'prod' | 'dev' = url.searchParams.get('agent_variant') === 'dev' ? 'dev' : 'prod';
-	if (!locals.user) {
-		return { signedIn: false, agents: [], agent: null, variant, info: null, quota: null };
-	}
 	const rid = locals.rid;
+	const offered = appOffered(locals.apiFetch);
+	const own = site().readingAgent;
+	const siteSpec = (): Promise<ReadingSpecInfo | null> =>
+		own
+			? locals
+					.apiFetch(`/api/v1/public/reading-spec/${encodeURIComponent(own)}`)
+					.then(async (res) => {
+						if (res.ok) return (await res.json()) as ReadingSpecInfo;
+						logger.warn('reading.site_spec.not_ok', { request_id: rid, status: res.status });
+						return null;
+					})
+					.catch((err) => {
+						logger.warn('reading.site_spec.failed', { request_id: rid, error: String(err) });
+						return null;
+					})
+			: Promise.resolve(null);
+	if (!locals.user) {
+		const [info, appOffer] = await Promise.all([siteSpec(), offered]);
+		return {
+			signedIn: false,
+			agents: [],
+			agent: null,
+			variant,
+			info,
+			quota: null,
+			appOffered: appOffer
+		};
+	}
 	const wanted = url.searchParams.get('agent');
 
 	const agents = await locals
@@ -53,7 +85,6 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 			logger.warn('reading.my_profiles.failed', { request_id: rid, error: String(err) });
 			return [] as ReadingAgent[];
 		});
-	const own = site().readingAgent;
 	const agent =
 		agents.find((p) => p.id === wanted) ??
 		(own ? agents.find((p) => p.id === own) : undefined) ??
@@ -69,12 +100,12 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 					)
 					.then(async (res) => (res.ok ? ((await res.json()) as ReadingSpecInfo) : null))
 					.catch(() => null)
-			: Promise.resolve(null),
+			: siteSpec(),
 		locals
 			.apiFetch('/api/v1/quota')
 			.then(async (res) => (res.ok ? ((await res.json()) as QuotaView) : null))
 			.catch(() => null)
 	]);
 
-	return { signedIn: true, agents, agent, variant, info, quota };
+	return { signedIn: true, agents, agent, variant, info, quota, appOffered: await offered };
 };

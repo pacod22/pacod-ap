@@ -287,7 +287,7 @@ app/                    Main chat API (FastAPI)
   main.py               Lifespan: i18n check → _run_migrations (create_all + the `schema_migrations` ledger) →
                         seed the default profile → agent-editor backfill → ensure the curated collection →
                         analytics sinks → start pacod-id (catalogue push + deletion erasure). Mounts the auth (/me),
-                        chat, openai-compat, readings, newsletter (+ public) and public-agents routers
+                        chat, openai-compat, readings, app-releases, newsletter (+ public) and public-agents routers
   api/
     routes_auth.py      GET /api/v1/auth/me only (sign-in, passwords, sessions are pacod-id's)
     routes_chat.py      POST /chat (SSE), GET /my-profiles, POST /feedback[/response],
@@ -296,7 +296,9 @@ app/                    Main chat API (FastAPI)
     routes_openai_compat.py  GET /v1/models, POST /v1/chat/completions (OpenAI wire format)
     routes_newsletter.py     /api/v1/newsletter/subscription (signed in) + public subscribe/confirm/unsubscribe
     routes_readings.py  Reading agents: /reading-spec, /readings (upload, interpret SSE, audio, share),
-                        /public/readings/{slug} (see "Reading agents")
+                        /public/readings/{slug}, /public/reading-spec/{id} (see "Reading agents")
+    routes_app_releases.py  The Android app: GET /public/app-releases/current (no auth) and
+                        /app-releases/{id}/apk (signed in) (see "App releases")
     routes_public_agents.py  GET /api/v1/public/agents[/{slug}] (unauthenticated marketing listing)
     routes_mcp.py       POST /mcp: the offered agents' reference facts over MCP (pacod-broker)
     dependencies.py     Singleton factories (LLM, Redis, guards, agent runner) + require_auth/require_admin
@@ -1866,7 +1868,10 @@ a `draft` row) → `POST /readings/{id}/interpret` (SSE `stage{pct,line}` …, `
   `scripts/seed_reading_spec.py --profile <id> --file reading.json [--replace]` (`seed_profile` does it
   for a `reading.json` beside `profile.json`); replace from the admin Readings page
   (`PUT /api/v1/reading-config/spec`, validated, 422 `invalid_reading_spec`). `public_view()` drops
-  the prompts and photo plans before anything reaches a browser (`GET /api/v1/reading-spec`).
+  the prompts and photo plans before anything reaches a browser (`GET /api/v1/reading-spec`). A
+  released reading agent's public view is also served without a session
+  (`GET /api/v1/public/reading-spec/{id}`; anything else is 404): a reading site's door shows it
+  before sign-in.
   Example: `tests/fixtures/reading/spec.json`.
 - **A kind's prompt**, most specific first: the agent-editor version's `vision.interpret.prompts[kind]`
   → an `app_settings` row `prompt.reading_<kind>` → the spec's. A broken override is skipped (logged).
@@ -1895,6 +1900,40 @@ a `draft` row) → `POST /readings/{id}/interpret` (SSE `stage{pct,line}` …, `
 - **Admin:** `admin_api/routes/readings.py` — `/api/v1/readings-admin` (list, detail, delete, unshare;
   NOT `/api/v1/readings`, which the frontend proxy sends to the api) and `/api/v1/reading-config`
   (`GET`/`PATCH` knobs, `GET`/`PUT /spec`).
+
+## App releases (the Android app's APKs) — `app/app_releases/`
+
+The platform's Android app is offered on the frontend's public `/app` page: the current test build
+(an APK) until the app is in the stores, then the store links. Global, not per profile: there is one
+app. Table `app_releases` (model `AppRelease`; at most one `is_current`, by the partial unique index
+`uq_app_releases_current`, so publishing clears the old row before setting the new one). A deployment
+that ran app releases before carries the table over: keep its shape and the index name.
+
+- **Admin** (`admin_api/routes/app_releases.py`, `/api/v1/app-releases-admin` — the `-admin` suffix
+  because the proxy routes by plain prefix and `/api/v1/app-releases/…` is the user's download on the
+  api): list, settings, a **chunked upload** (`POST /uploads` → `PUT /uploads/{id}?offset=` raw ~8 MiB
+  chunks → `POST /uploads/{id}/complete`), notes, publish, delete (not the current build), and an admin
+  download. Chunked because an APK (60–110 MB) cannot cross the SvelteKit proxy in one request
+  (`BODY_SIZE_LIMIT` 50 MiB, Node's 300 s). An upload's state is its `.part` file's size, nothing in
+  memory (several workers); a wrong offset is a 409 carrying the real size, which is how the browser
+  resumes.
+- **Versions are read, never typed** (`apk_manifest.py`, a small binary-AndroidManifest reader matched
+  by attribute resource id): package, versionCode, versionName, minSdk. A versionCode not above every
+  earlier upload is refused (Android would not install it over a newer one). `APP_RELEASE_PACKAGE_NAME`
+  set → an upload of another package is refused; blank → any package, recorded as uploaded. The test
+  fixture `tests/fixtures/apk/AndroidManifest-example.bin` is aapt2's own output for a neutral
+  manifest (`tests/fixtures/apk/build.sh` rebuilds it).
+- **Settings** (`settings.py`, global `app_settings`): `mobile_app.play_store_url` /
+  `mobile_app.app_store_url` (host-pinned to play.google.com / apps.apple.com), `mobile_app.apk_enabled`
+  (default on), `mobile_app.file_name` (what a download is saved as; `{version}` → versionName, a plain
+  replace, never `str.format`; default `app-{version}.apk`). Read from the DB on every call, no cache.
+- **Download** (`routes_app_releases.py`): signed-in users only, pinned to a release id and served only
+  while that release is current (a resume across a publish gets a 404, not another file's tail); a
+  fresh GET (no `Range`, or `bytes=0-`) counts as a download, a resume or a HEAD does not. The DB
+  session closes before the file streams.
+- **Files:** `/srv/app-releases/releases/<versionCode>-<sha12>.apk` and `.incoming/<upload>.part`
+  (stale parts swept when an upload starts). Volume `ap-app-releases-data`: read-write on admin-api,
+  read-only on api. `APP_RELEASE_STORAGE_DIR`, `APP_RELEASE_MAX_MB` (300).
 
 ## Newsletter (per-profile news digest)
 
@@ -2282,6 +2321,7 @@ Redis.
 | `GET`/`POST` | `/api/v1/newsletter/subscription` | user | The caller's subscription toggle for a profile (assignment-gated) |
 | `POST` | `/api/v1/newsletter/subscribe` | none | Public double opt-in to the public profile's newsletter; `GET /confirm?token=`, `GET /unsubscribe?token=` |
 | `GET` | `/api/v1/reading-spec?profile_id=` | user | A reading agent's spec without its prompts, plus max photos/MB, TTS and share switches |
+| `GET` | `/api/v1/public/reading-spec/{profile_id}` | none | The same, for a released reading agent only (its prod version); any other id is 404 `not_found` |
 | `POST`/`GET` | `/api/v1/readings[/{id}]`, `DELETE /readings/{id}` | user | Upload photos (multipart) → draft; the caller's readings; one reading; delete (rows + files) |
 | `POST` | `/api/v1/readings/{id}/interpret` | user | SSE `stage{pct,line}`…, `result{id,result}`, `done`, or `error{code,message}`; 429 when out of quota |
 | `GET` | `/api/v1/readings/{id}/photos/{slot}` | user | One of the caller's photos |

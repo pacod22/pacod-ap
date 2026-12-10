@@ -24,7 +24,7 @@
  */
 import { env } from '$env/dynamic/private';
 import { baseLocale, getLocale } from '$lib/paraglide/runtime';
-import { site, type SiteIcons, type SiteKind } from './site';
+import { site, type SiteIcons, type SiteKind, type SiteTextKey } from './site';
 import {
 	CONVERSION_EVENTS,
 	type ConversionEvent,
@@ -168,6 +168,17 @@ export function siteName(locale: string = requestLocale()): string {
 	const names = site().name;
 	if (names) return names[locale] ?? names.en ?? Object.values(names)[0];
 	return str(env.SITE_NAME) || 'PACOD';
+}
+
+/**
+ * The site's own wording for `key` (site.json `texts`) in the request's language,
+ * else in the base language; null when the site words nothing there, and the page
+ * shows its compiled text. Plain text: pages render it as text, never as HTML.
+ */
+export function siteText(key: SiteTextKey, locale: string = requestLocale()): string | null {
+	const t = site().texts[key];
+	if (!t) return null;
+	return t[locale] ?? t[baseLocale] ?? null;
 }
 
 /**

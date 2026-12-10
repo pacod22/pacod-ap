@@ -35,6 +35,8 @@
  *                    another origin
  *   seo              `sitemap` (replaces the built-in list), `robots_disallow` (added),
  *                    `llms_md` (the whole llms.txt; `{origin}` and `{site.name}` filled in)
+ *   texts{key{lang}} the site's own wording where a page offers it (`SITE_TEXT_KEYS`),
+ *                    plain text; a page falls back to its compiled, neutral text
  *
  * The site's origin is `SITE_URL` and its languages `ENABLED_LOCALES`: both are per
  * container already, and the sign-in needs `SITE_URL` anyway.
@@ -126,6 +128,18 @@ const NAME = z
 	.max(100)
 	.regex(/^[^<>"`]*$/, 'may not contain <, >, " or a backtick');
 
+/** The texts a site.json may word itself (`texts`); a page shows its own otherwise. */
+export const SITE_TEXT_KEYS = [
+	// The "get the app" page (/app): its meta description, the line above the
+	// heading, the heading and the paragraph under it.
+	'app.description',
+	'app.eyebrow',
+	'app.heading',
+	'app.lead'
+] as const;
+export type SiteTextKey = (typeof SITE_TEXT_KEYS)[number];
+const TEXT = z.string().trim().min(1).max(500);
+
 const RedirectSchema = z
 	.object({
 		from: WILD,
@@ -184,6 +198,14 @@ const SiteFile = z
 				llms_md: z.string().max(20000).optional()
 			})
 			.strict()
+			.optional(),
+		texts: z
+			.record(
+				z.enum(SITE_TEXT_KEYS),
+				z
+					.record(z.string().regex(LANG, 'a language code'), TEXT)
+					.refine((v) => Object.keys(v).length > 0, 'at least one language')
+			)
 			.optional()
 	})
 	.strict();
@@ -234,6 +256,8 @@ export interface Site {
 	sitemap: SiteSitemapEntry[] | null;
 	robotsDisallow: string[];
 	llmsMd: string | null;
+	/** The site's own wording, per key and language (site-config.ts `siteText`). */
+	texts: Partial<Record<SiteTextKey, Record<string, string>>>;
 	/** Whether a site.json describes it (false: the built-in default site). */
 	fromFile: boolean;
 }
@@ -247,6 +271,8 @@ export const READING_SITE_PATHS: readonly string[] = [
 	'/readings',
 	'/me',
 	'/r/',
+	// The "get the app" page: the mobile app is the reading app's companion.
+	'/app',
 	'/about',
 	'/contact',
 	'/privacy',
@@ -283,6 +309,7 @@ function resolveSite(s: z.infer<typeof SiteFile>, id: string, fromFile: boolean)
 		sitemap: s.seo?.sitemap ?? null,
 		robotsDisallow: s.seo?.robots_disallow ?? [],
 		llmsMd: s.seo?.llms_md ?? null,
+		texts: s.texts ?? {},
 		fromFile
 	};
 }

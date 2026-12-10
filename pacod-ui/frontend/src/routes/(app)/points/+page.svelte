@@ -640,7 +640,7 @@
 								bind:value={addText}
 								rows="4"
 								placeholder={m.points_text_ph()}
-								class="field-input w-full"></textarea>
+								class="field-textarea"></textarea>
 						</div>
 
 						<div class="grid gap-3 sm:grid-cols-2">

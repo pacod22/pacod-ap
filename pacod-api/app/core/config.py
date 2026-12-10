@@ -594,6 +594,16 @@ class Settings(BaseSettings):
     reading_draft_ttl_hours: int = 24
     reading_retention_days: int = 365  # 0 → keep forever
 
+    # ---------- App releases (the Android app's APKs; admin → App releases) ----------
+    # Uploaded through the admin console (admin-api writes, api serves — never a
+    # static mount: downloading requires a signed-in user).
+    app_release_storage_dir: str = "/srv/app-releases"
+    app_release_max_mb: int = 300
+    # When set, an upload whose manifest names another package is refused: the guard
+    # against publishing the wrong app (or its androidTest APK). Blank accepts any
+    # package and records the one each upload carries.
+    app_release_package_name: str = ""
+
     # ---------- Language gating ----------
     language_detection_min_confidence: float = 0.4
 

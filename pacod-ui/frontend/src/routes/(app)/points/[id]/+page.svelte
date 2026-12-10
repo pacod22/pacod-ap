@@ -170,7 +170,7 @@
 					<span class="mb-1 block text-xs font-medium text-[var(--color-text-muted)]"
 						>{m.point_field_text()}</span
 					>
-					<textarea bind:value={editText} rows="5" class="field-input w-full"></textarea>
+					<textarea bind:value={editText} rows="5" class="field-textarea"></textarea>
 				</div>
 				<div class="grid gap-3 sm:grid-cols-2">
 					<div>

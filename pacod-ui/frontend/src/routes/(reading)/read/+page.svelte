@@ -32,6 +32,8 @@
 		return s ? `?${s}` : '';
 	});
 	const brand = $derived(app.t('brand', m.reading_brand()));
+	// The door's emblem: a few words of the persona's, in its hand (none by default).
+	const sigil = $derived(app.t('sigil', ''));
 </script>
 
 <Seo
@@ -45,7 +47,9 @@
 {#if !signedIn}
 	<main class="door r-dark">
 		<div class="door-inner r-rise">
-			<div class="sigil" aria-hidden="true"></div>
+			<div class="sigil" aria-hidden="true">
+				{#if sigil}<span class="r-hand">{sigil}</span>{/if}
+			</div>
 			<h1 class="r-display brand">{brand}</h1>
 			<p class="tagline">{app.t('tagline', m.reading_tagline())}</p>
 			<!-- One button: there is no guest reading (it costs quota and is kept in an
@@ -63,7 +67,9 @@
 {:else if !hasAgent || !kinds.length}
 	<main class="door r-dark">
 		<div class="door-inner r-rise">
-			<div class="sigil" aria-hidden="true"></div>
+			<div class="sigil" aria-hidden="true">
+				{#if sigil}<span class="r-hand">{sigil}</span>{/if}
+			</div>
 			<h1 class="r-display brand">
 				{hasAgent ? m.reading_not_configured_title() : m.reading_no_agent_title()}
 			</h1>
@@ -144,6 +150,7 @@
 	}
 	.tagline {
 		margin: 0;
+		white-space: pre-line;
 		font-size: 0.8125rem;
 		line-height: 1.5;
 		color: var(--r-on-dark-60);

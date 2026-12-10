@@ -29,6 +29,7 @@ from fastapi.responses import JSONResponse
 from admin_api.routes.agent_editor import router as agent_editor_router
 from admin_api.routes.agent_prompts import router as agent_prompts_router
 from admin_api.routes.analytics import router as analytics_router
+from admin_api.routes.app_releases import router as app_releases_admin_router
 from admin_api.routes.audit_log import router as audit_log_router
 from admin_api.routes.broker import router as broker_router
 from admin_api.routes.conversations import router as conversations_router
@@ -218,6 +219,7 @@ app.include_router(dashboard_router)
 app.include_router(gateway_router)
 app.include_router(readings_admin_router)
 app.include_router(reading_config_router)
+app.include_router(app_releases_admin_router)
 
 
 @app.get("/health")
