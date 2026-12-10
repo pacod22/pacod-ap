@@ -268,6 +268,30 @@ async def list_debug_turns(
             crawled = data.get("crawled", 0)
             messages[tid] = f"Newsletter · collect ({sources} sources, {crawled} articles)"
 
+    # Reading turns likewise have no user_message — derive a label
+    # from the recorded `reading_interpret` marker (kind + the user's question).
+    missing = [tid for tid in turn_ids if tid not in messages]
+    if missing:
+        reading_rows = (
+            await db.execute(
+                select(DebugInteraction.turn_id, DebugInteraction.request).where(
+                    DebugInteraction.turn_id.in_(missing),
+                    DebugInteraction.name == "reading_interpret",
+                )
+            )
+        ).all()
+        for tid, request in reading_rows:
+            if tid in messages or not request:
+                continue
+            try:
+                data = json.loads(request) or {}
+            except (ValueError, TypeError):
+                data = {}
+            label = f"Reading · {data.get('kind') or 'reading'}"
+            if data.get("question"):
+                label += f" — {data['question']}"
+            messages[tid] = label
+
     # Resolve account emails (shown instead of the raw user_id). One IN lookup;
     # dev/system principals (no users row) keep a null email → UI falls back to user_id.
     user_ids = {r.user_id for r in rows if r.user_id}

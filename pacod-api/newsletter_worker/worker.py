@@ -39,6 +39,9 @@ log = get_logger(__name__)
 
 _LAST_COLLECT_KEY = "newsletter.last_collect_date"
 _LAST_SEND_KEY = "newsletter.last_send_date"
+# Daily housekeeping for the reading agents' photo volume. Platform-wide (not
+# per profile) — the sweep itself iterates the reading profiles.
+_LAST_READING_REAP_KEY = "reading.last_reap_date"
 
 
 @dataclass
@@ -164,6 +167,28 @@ async def _maybe_enqueue_scheduled() -> None:
             log.info("newsletter_send_enqueued", date=today, profile_id=profile.id)
 
 
+async def _maybe_reap_readings() -> None:
+    """Once a day, bound the readings volume (abandoned drafts + retention).
+
+    Runs here rather than in its own container because this is already the
+    always-on process that owns the daily jobs. It is cheap (two indexed deletes
+    per reading profile) and runs inline; a fault is logged and retried tomorrow.
+    Guarded by the same date-stamp pattern as the newsletter schedules, so a
+    restart does not re-run it.
+    """
+    today = _now().strftime("%Y-%m-%d")
+    if await _get_setting(_LAST_READING_REAP_KEY) == today:
+        return
+    try:
+        from app.readings.reaper import reap_readings
+
+        await reap_readings()
+    except Exception as e:
+        log.warning("reading_reaper_failed", error=str(e))
+        return
+    await _set_setting(_LAST_READING_REAP_KEY, today)
+
+
 async def _process_one() -> bool:
     """Claim + execute one request. Returns True if one was processed."""
     claimed = await _claim_next_request()
@@ -197,6 +222,7 @@ async def run_worker() -> None:
     while True:
         try:
             await _maybe_enqueue_scheduled()
+            await _maybe_reap_readings()
             processed = await _process_one()
             if processed:
                 continue  # drain the queue before sleeping

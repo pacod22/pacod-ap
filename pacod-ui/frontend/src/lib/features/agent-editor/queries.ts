@@ -31,7 +31,7 @@ export type Slot = z.infer<typeof SlotSchema>;
 
 export const TemplateSchema = z.object({
 	id: z.string(),
-	kind: z.enum(['chat']),
+	kind: z.enum(['chat', 'reading']),
 	label: z.string(),
 	ui_kind: z.string(),
 	tool_slot: z.string().nullable(),
@@ -43,7 +43,7 @@ export type Template = z.infer<typeof TemplateSchema>;
 export const NodeTypeSchema = z.object({
 	type: z.string(),
 	category: z.string(),
-	kind: z.enum(['chat']),
+	kind: z.enum(['chat', 'reading']),
 	label: z.string(),
 	label_key: z.string(),
 	description: z.string(),
@@ -153,6 +153,8 @@ export const EffectiveSchema = z.object({
 	runtime: z.record(z.unknown()),
 	prompts: z.record(z.string()),
 	respcache: z.record(z.unknown()),
+	// A reading agent's reading config (null for a chat agent).
+	reading: z.record(z.unknown()).nullable().default(null),
 	pipeline: z.record(z.unknown()),
 	allowed_tools: z.array(z.string()).nullable(),
 	cache_namespace: z.string(),

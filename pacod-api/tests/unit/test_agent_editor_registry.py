@@ -12,6 +12,7 @@ from app.agent_editor.registry import (
     all_owned_targets,
     registry_payload,
 )
+from app.readings.config import ReadingConfig
 from app.services.agent_prompts import _SPEC_BY_KEY
 from app.services.agent_runtime_config import AgentRuntimeConfig
 from app.services.profiles import ProfileContext
@@ -21,6 +22,7 @@ _GROUP_FIELDS = {
     "runtime": {f.name for f in fields(AgentRuntimeConfig)},
     "prompt": set(_SPEC_BY_KEY),
     "respcache": {f.name for f in fields(ResponseCacheConfig)},
+    "reading": {f.name for f in fields(ReadingConfig)},
     "profile": {f.name for f in fields(ProfileContext)},
     "pipeline": {f.name for f in fields(PipelineFlags)},
 }

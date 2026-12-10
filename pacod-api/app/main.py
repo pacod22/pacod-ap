@@ -21,6 +21,7 @@ from app.api.routes_newsletter import (
 )
 from app.api.routes_openai_compat import router as openai_compat_router
 from app.api.routes_public_agents import router as public_agents_router
+from app.api.routes_readings import router as readings_router
 from app.core.config import get_settings
 from app.core.db import get_engine
 from app.core.db_models import Base
@@ -249,6 +250,7 @@ app.include_router(auth_router)
 app.include_router(chat_router)
 app.include_router(openai_compat_router)
 app.include_router(mcp_router)
+app.include_router(readings_router)
 app.include_router(newsletter_router)
 app.include_router(newsletter_public_router)
 app.include_router(public_agents_router)

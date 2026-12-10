@@ -446,6 +446,10 @@ async def move_curated_source(
     target = await get_profile(target_pid, redis)
     if target is None:
         raise HTTPException(status_code=404, detail=f"Profile '{target_pid}' not found")
+    if target.is_reading:
+        raise HTTPException(
+            status_code=400, detail=f"Profile '{target_pid}' has no knowledge base to move into"
+        )
 
     clash = await db.execute(
         select(IngestionSource.id).where(

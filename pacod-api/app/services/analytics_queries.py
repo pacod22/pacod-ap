@@ -8,7 +8,7 @@ Five sources, each answering a different part of the question:
   ============== ===================================================== =============
   web_requests   page requests (frontend) + api requests (middleware)  site
   page_views     consent-gated page views + visible dwell time         site
-  audit_log      agent turns / rejections                              site, profile
+  audit_log      agent turns / readings / rejections                   site, profile
   usage_events   web searches (estimated cost; not LLM calls)          site, profile
   llm_call_errors LLM calls that finally failed (as the app saw them)  site, profile
   the gateway    LLM calls, tokens, cost (its reports)                 site, profile
@@ -188,6 +188,7 @@ def _metric_row() -> dict[str, Any]:
         "page_requests": 0,
         "api_requests": 0,
         "turns": 0,
+        "readings": 0,
         "rejections": 0,
         "llm_calls": 0,
         "input_tokens": 0,
@@ -258,14 +259,16 @@ async def _grouped(
             select(
                 *g,
                 func.sum(case((AuditLog.event_type == "request_completed", 1), else_=0)),
+                func.sum(case((AuditLog.event_type == "reading_completed", 1), else_=0)),
                 func.sum(case((AuditLog.event_type.like("rejected_%"), 1), else_=0)),
             )
             .where(*_where(AuditLog, f, profiled=True))
             .group_by(*g)
         )
-        for *k, turns, rejections in (await session.execute(stmt)).all():
+        for *k, turns, readings, rejections in (await session.execute(stmt)).all():
             row = out[tuple(_key(x) for x in k)]
             row["turns"] += _num(turns)
+            row["readings"] += _num(readings)
             row["rejections"] += _num(rejections)
 
     if "usage" in group_cols:

@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 import { signInHref } from '$lib/auth-links';
 import { getLocale } from '$lib/paraglide/runtime';
-import { MyProfileListSchema, type MyProfile } from '$lib/features/profiles/queries';
+import { MyProfileListSchema, chatProfiles, type MyProfile } from '$lib/features/profiles/queries';
 
 /**
  * Belt-and-suspenders. hooks.server.ts already redirects unauthenticated
@@ -29,7 +29,9 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 	let myProfiles: MyProfile[] = [];
 	try {
 		const res = await locals.apiFetch('/api/v1/my-profiles');
-		if (res.ok) myProfiles = MyProfileListSchema.parse(await res.json());
+		// Chat agents only: a reading agent has no conversation to open and is
+		// reached through the reading app, not this sidebar.
+		if (res.ok) myProfiles = chatProfiles(MyProfileListSchema.parse(await res.json()));
 	} catch {
 		myProfiles = [];
 	}

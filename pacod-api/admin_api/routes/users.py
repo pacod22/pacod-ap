@@ -36,6 +36,7 @@ from app.core.db import get_session
 from app.core.db_models import AuditLog, User
 from app.core.logging import get_logger
 from app.guards.auth import AuthenticatedUser
+from app.readings import purge as reading_purge
 from app.services import gateway_quota
 from app.services.identity import get_identity
 from app.services.profiles import assign_all_active_profiles
@@ -305,9 +306,21 @@ async def delete_user(
     except identity_admin.IdentityAdminError as e:
         if e.status != 404:  # already gone at pacod-id: remove the local copy anyway
             raise _refused(e) from e
+    # `readings.user_id` has no FK, so nothing cascades: remove the user's readings in
+    # the SAME transaction as the user row (an account can never be deleted while its
+    # photos and questions stay behind), and their files only once that has committed.
+    # The api's erasure (the feed's deletion event) and the reaper's orphan sweep do it
+    # again, for a deletion that did not come through here.
+    reading_keys = await reading_purge.delete_user_readings(session, user_id)
     await session.delete(user)
     await session.commit()
-    log.info("admin_user_deleted", user_id=user_id, caller=caller.user_id)
+    reading_purge.delete_files(reading_keys)
+    log.info(
+        "admin_user_deleted",
+        user_id=user_id,
+        caller=caller.user_id,
+        readings_deleted=len(reading_keys),
+    )
 
 
 @router.post("/{user_id}/send-password-reset")

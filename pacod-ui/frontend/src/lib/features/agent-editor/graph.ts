@@ -26,7 +26,12 @@ const NODE_IDS: Record<string, string> = {
 	'generate.synthesizer': 'synth',
 	'generate.verifier': 'verify',
 	'post.suggestions': 'suggest',
-	'output.chat_stream': 'output'
+	'output.chat_stream': 'output',
+	'input.image_intake': 'photos',
+	'guard.reading_quota': 'quota',
+	'vision.interpret': 'vision',
+	'audio.tts': 'tts',
+	'output.reading': 'reading'
 };
 
 export const ROW_HEIGHT = 120;

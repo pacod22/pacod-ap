@@ -17,9 +17,11 @@
 	interface Props {
 		profileId: string;
 		hasDev: boolean;
+		/** A reading agent is tried in the reading app, not in chat. */
+		reading?: boolean;
 	}
 
-	let { profileId, hasDev }: Props = $props();
+	let { profileId, hasDev, reading = false }: Props = $props();
 
 	interface Turn {
 		question: string;
@@ -93,7 +95,18 @@
 		</Button>
 	</div>
 
-	{#if !hasDev}
+	{#if hasDev && reading}
+		<p class="mb-2 text-xs" style="color: var(--color-text-muted);">
+			{m.agent_editor_test_reading()}
+		</p>
+		<a
+			class="self-start rounded-md border px-3 py-1.5 text-xs"
+			style="border-color: var(--color-border-strong); color: var(--color-text);"
+			href={`/read?agent=${encodeURIComponent(profileId)}&agent_variant=dev`}
+			target="_blank"
+			rel="noopener">{m.agent_editor_test_reading_open()}</a
+		>
+	{:else if !hasDev}
 		<p
 			class="rounded-md p-3 text-xs"
 			style="background: var(--color-surface-3); color: var(--color-text-muted);"

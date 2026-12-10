@@ -38,6 +38,7 @@ import { defineCustomServerStrategy, getLocale } from '$lib/paraglide/runtime';
 import { LANG_PARAM_STRATEGY, localeFromSearch } from '$lib/i18n/lang-param';
 import { publicSiteConfig, indexNowKey, indexingEnabled } from '$lib/server/site-config';
 import { cspAdditions } from '$lib/server/csp';
+import { isReadingAppPath, wantsCamera } from '$lib/server/reading-paths';
 import { indexNowResponse } from '$lib/server/indexnow';
 
 // Configure the sign-in now, at server start: a missing or invalid setting
@@ -301,7 +302,10 @@ const PUBLIC_API_PREFIXES = [
 	// `/api/v1/newsletter/subscription` account toggle (a different path).
 	'/api/v1/newsletter/subscribe',
 	'/api/v1/newsletter/confirm',
-	'/api/v1/newsletter/unsubscribe'
+	'/api/v1/newsletter/unsubscribe',
+	// Shared readings (/r/<slug>). Authorised by possession of an unguessable
+	// slug, not by a session, so the proxy must let them through unauthenticated.
+	'/api/v1/public/readings'
 ];
 
 // -----------------------------------------------------------------
@@ -444,7 +448,8 @@ const handleGuards: Handle = async ({ event, resolve }) => {
 		path.startsWith('/users') ||
 		path.startsWith('/knowledge') ||
 		path.startsWith('/reference-facts') ||
-		path.startsWith('/chat');
+		path.startsWith('/chat') ||
+		isReadingAppPath(path);
 
 	if (isProtected && !event.locals.user) {
 		logger.info('guard.redirect', {
@@ -491,6 +496,9 @@ const handleSecurityHeaders: Handle = async ({ event, resolve }) => {
 		"font-src 'self' data: https://fonts.gstatic.com",
 		join("connect-src 'self'", extra.connect),
 		join("frame-src 'self'", extra.frame),
+		// Spoken readings: the served mp3 is same-origin, and the camera step binds a
+		// MediaStream to a <video> through a blob URL.
+		"media-src 'self' blob: data:",
 		"frame-ancestors 'self'",
 		"form-action 'self'",
 		"base-uri 'self'",
@@ -500,7 +508,12 @@ const handleSecurityHeaders: Handle = async ({ event, resolve }) => {
 	response.headers.set('Content-Security-Policy', csp);
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-	response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+	// The camera is granted only where a reading takes its photos; every other
+	// response keeps the hard `camera=()`.
+	response.headers.set(
+		'Permissions-Policy',
+		`camera=${wantsCamera(event.url.pathname) ? '(self)' : '()'}, microphone=(), geolocation=()`
+	);
 	response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 
 	// The bare (no `?lang=`) URL negotiates its language from the cookie and then

@@ -2,12 +2,13 @@
 template (``llm_templates``) or, for a role without one, from the legacy flat
 settings exactly as the call sites used to compute them.
 
-Every LLM user names a *role* (``synthesizer``, ``planner``, a loop stage, the
-editor assistant …). A role assigned a template takes ALL its
-parameters from it (live link: editing the template changes every role using it).
+Every LLM user names a *role* (``synthesizer``, ``planner``, a loop stage, a reading
+agent's vision call, the editor assistant …). A role assigned a template takes ALL
+its parameters from it (live link: editing the template changes every role using it).
 A role left on "legacy" (blank ``*_template`` setting) gets ``legacy_*_params``,
 which reproduce the pre-template call-site values byte for byte — including the
-per-call temperatures that used to be hard-coded (planner 0.0, suggestions 0.3 …). The boot migration builds its templates from these same functions,
+per-call temperatures that used to be hard-coded (planner 0.0, suggestions 0.3,
+vision 0.8 …). The boot migration builds its templates from these same functions,
 so moving a role onto its auto-created template cannot change a request.
 
 ``LLMCallParams.extras()`` omits every unset optional knob, so a legacy call's
@@ -23,6 +24,7 @@ from app.core.logging import get_logger
 
 if TYPE_CHECKING:  # pragma: no cover
     from app.agent_editor.assistant_config import AssistantConfig
+    from app.readings.config import ReadingConfig
     from app.services.agent_runtime_config import AgentRuntimeConfig
     from app.services.loop_runtime_config import LoopConfig
 
@@ -39,10 +41,13 @@ AGENT_ROLES = (
 )
 LOOP_STAGES = ("triage", "analysis_a", "analysis_b", "judge", "remediation")
 ASSISTANT_ROLE = "assistant"
+VISION_ROLE = "vision"
 
 # Newsletter classification: fixed output budget + temperature, never gated by
 # the send-temperature switch (app/services/newsletter_classify.py history).
 NEWSLETTER_MAX_TOKENS = 500
+# A reading agent's vision call runs warm, when the send-temperature switch allows it.
+VISION_TEMPERATURE = 0.8
 
 # Legacy flat fields each agent role reads (its own + fallback parents + the
 # global send-temperature gate). A published agent-editor version that sets ANY
@@ -76,6 +81,10 @@ ROLE_FLAT_FIELDS: dict[str, frozenset[str]] = {
     ),
     "newsletter": frozenset({"newsletter_model", "primary_model"}),
 }
+
+# Vision: reading.* fields owned by the overlay, plus the runtime fields it reads.
+VISION_READING_FIELDS = frozenset({"vision_model", "max_output_tokens"})
+VISION_RUNTIME_FIELDS = frozenset({"primary_model", "temperature_enabled"})
 
 
 @dataclass(frozen=True)
@@ -195,6 +204,14 @@ def legacy_agent_params(
             temperature=0.0,
         )
     raise ValueError(f"unknown agent role: {role}")
+
+
+def legacy_vision_params(reading: ReadingConfig, runtime: AgentRuntimeConfig) -> LLMCallParams:
+    return LLMCallParams(
+        model=reading.vision_model or runtime.primary_model,
+        max_tokens=reading.max_output_tokens,
+        temperature=VISION_TEMPERATURE if runtime.temperature_enabled else None,
+    )
 
 
 def legacy_loop_params(cfg: LoopConfig, stage: str) -> LLMCallParams:

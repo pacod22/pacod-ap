@@ -15,6 +15,7 @@ import pytest
 from app.agent_editor.assistant_config import GROUP as ASSISTANT_GROUP
 from app.agent_editor.compile import CompiledOverlay
 from app.agent_editor.effective import apply_overlay
+from app.readings.config import env_reading_config
 from app.services.agent_runtime_config import env_runtime_config
 from app.services.llm_params import (
     AGENT_ROLES,
@@ -99,6 +100,12 @@ def test_send_temperature_switch_off_omits_temperature_except_for_newsletter():
     for role in ("synthesizer", "verifier", "planner", "classifier", "suggestions"):
         assert rc.call(role).temperature is None, role
     assert rc.call("newsletter").temperature == 0.0
+
+
+def test_legacy_vision_runs_warm_when_the_switch_allows():
+    reading = replace(env_reading_config(), vision_model="", max_output_tokens=900)
+    assert reading.vision(_rc()) == LLMCallParams("P", 900, 0.8)
+    assert reading.vision(_rc(temperature_enabled=False)).temperature is None
 
 
 def test_legacy_loop_stages_run_at_zero_with_the_loop_budget():
@@ -223,6 +230,7 @@ def test_a_role_the_published_version_owns_ignores_its_template(owned_field):
         runtime=rc,
         prompts={},
         respcache=env_response_cache_config(),
+        reading=None,
     )
     assert "synthesizer" not in runtime.roles
     synth = runtime.call("synthesizer")
@@ -243,5 +251,6 @@ def test_no_overlay_keeps_every_template():
         runtime=rc,
         prompts={},
         respcache=env_response_cache_config(),
+        reading=None,
     )
     assert set(runtime.roles) == set(AGENT_ROLES)

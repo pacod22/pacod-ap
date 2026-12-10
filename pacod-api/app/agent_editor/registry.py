@@ -13,8 +13,8 @@ Every config field is Optional and defaults to ``None`` = **inherit** the value
 from the existing app_settings → env chain. A target is ``<group>.<name>``:
 
   runtime.<AgentRuntimeConfig field>   prompt.<PROMPT_SPECS key>
-  respcache.<ResponseCacheConfig field> profile.<ProfileContext field>
-  pipeline.<PipelineFlags field / direct_tools>
+  respcache.<ResponseCacheConfig field> reading.<ReadingConfig field>
+  profile.<ProfileContext field>       pipeline.<PipelineFlags field / direct_tools>
 """
 
 from __future__ import annotations
@@ -22,9 +22,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-TARGET_GROUPS = ("runtime", "prompt", "respcache", "profile", "pipeline")
+TARGET_GROUPS = ("runtime", "prompt", "respcache", "reading", "profile", "pipeline")
 
 
 def _f(target: str, widget: str | None = None, **kwargs: Any) -> Any:
@@ -167,6 +167,57 @@ class SuggestionsConfig(_Config):
     suggestions_en: str | None = _f("prompt.suggestions_en", title="Suggestions prompt (EN)")
 
 
+class ImageIntakeConfig(_Config):
+    max_photos: int | None = _f("reading.max_photos", title="Max photos", ge=1, le=10)
+    max_upload_mb: int | None = _f("reading.max_upload_mb", title="Max upload (MB)", ge=1, le=50)
+
+
+# A per-kind prompt field of a stored graph: ``reading_<kind>`` (the convention of
+# app/readings/spec.py's ``prompt.reading_<kind>`` settings).
+_KIND_PROMPT_FIELD = "reading_"
+
+
+class VisionInterpretConfig(_Config):
+    vision_model: str | None = _f("reading.vision_model", "model", title="Vision model")
+    max_output_tokens: int | None = _f(
+        "reading.max_output_tokens", title="Max output tokens", ge=256, le=32000
+    )
+    # {kind: prompt template}: this version's prompt for a reading kind, over the
+    # reading spec's. Edited as data (the form does not show an object field).
+    prompts: dict[str, str] | None = _f("reading.prompts", title="Prompt per reading kind")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fold_kind_prompt_fields(cls, data: Any) -> Any:
+        """A graph may carry a kind's prompt as its own field, ``reading_<kind>``:
+        fold those into ``prompts``, so such a graph loads (and compiles) as before."""
+        if not isinstance(data, dict):
+            return data
+        loose = {k: v for k, v in data.items() if k.startswith(_KIND_PROMPT_FIELD)}
+        if not loose:
+            return data
+        out = {k: v for k, v in data.items() if k not in loose}
+        prompts = dict(out.get("prompts") or {})
+        for name, value in loose.items():
+            if value is not None:
+                prompts.setdefault(name[len(_KIND_PROMPT_FIELD) :], value)
+        out["prompts"] = prompts or None
+        return out
+
+
+class TTSConfig(_Config):
+    tts_model: str | None = _f("reading.tts_model", title="Speech model")
+    tts_voice: str | None = _f("reading.tts_voice", title="Voice", max_length=64)
+
+
+class ReadingOutputConfig(_Config):
+    share_enabled: bool | None = _f("reading.share_enabled", title="Allow sharing")
+    draft_ttl_hours: int | None = _f("reading.draft_ttl_hours", title="Draft TTL (hours)", ge=1)
+    retention_days: int | None = _f(
+        "reading.retention_days", title="Retention (days, 0 = forever)", ge=0
+    )
+
+
 class EmptyConfig(_Config):
     pass
 
@@ -211,13 +262,13 @@ MCP_NODE_TYPE = "tool.mcp"
 # Node types
 # --------------------------------------------------------------------------- #
 
-Kind = Literal["chat"]
+Kind = Literal["chat", "reading"]
 
 
 @dataclass(frozen=True)
 class NodeType:
     type: str
-    category: str  # input | guard | cache | memory | plan | tool | generate | post | output
+    category: str  # input | guard | cache | memory | plan | tool | generate | post | output | vision | audio
     kind: Kind
     label: str
     description: str
@@ -390,6 +441,51 @@ _NODE_LIST: tuple[NodeType, ...] = (
         "Streams tokens, citations and suggestions to the client (SSE).",
         toggleable=False,
     ),
+    # ---- reading (app/readings) ------------------------------------------ #
+    NodeType(
+        "input.image_intake",
+        "input",
+        "reading",
+        "Photo intake",
+        "Uploads, normalises (EXIF strip, resize) and quality-scores the photos.",
+        ImageIntakeConfig,
+        toggleable=False,
+    ),
+    NodeType(
+        "guard.reading_quota",
+        "guard",
+        "reading",
+        "Quota guard",
+        "Enforces the per-user quotas before the paid vision call.",
+        toggleable=False,
+    ),
+    NodeType(
+        "vision.interpret",
+        "vision",
+        "reading",
+        "Vision interpretation",
+        "One multimodal call that returns the structured reading.",
+        VisionInterpretConfig,
+        toggleable=False,
+    ),
+    NodeType(
+        "audio.tts",
+        "audio",
+        "reading",
+        "Text-to-speech",
+        "Optional spoken version of the reading.",
+        TTSConfig,
+        enabled_targets=("reading.tts_enabled",),
+    ),
+    NodeType(
+        "output.reading",
+        "output",
+        "reading",
+        "Reading result",
+        "Stores the reading, its sharing and retention policy.",
+        ReadingOutputConfig,
+        toggleable=False,
+    ),
 )
 
 NODE_TYPES: dict[str, NodeType] = {n.type: n for n in _NODE_LIST}
@@ -457,9 +553,22 @@ TEMPLATES: dict[str, Template] = {
             Slot("output", ("output.chat_stream",), True),
         ),
     ),
+    "vision_reading_v1": Template(
+        id="vision_reading_v1",
+        kind="reading",
+        label="Vision reading agent",
+        ui_kind="reading",
+        slots=(
+            Slot("input", ("input.image_intake",), True),
+            Slot("quota", ("guard.reading_quota",), True),
+            Slot("interpret", ("vision.interpret",), True),
+            Slot("tts", ("audio.tts",), False),
+            Slot("output", ("output.reading",), True),
+        ),
+    ),
 }
 
-TEMPLATE_FOR_UI_KIND = {"chat": "rag_chat_v1"}
+TEMPLATE_FOR_UI_KIND = {"chat": "rag_chat_v1", "reading": "vision_reading_v1"}
 
 
 def all_owned_targets() -> list[str]:

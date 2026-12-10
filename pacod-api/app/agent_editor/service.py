@@ -45,6 +45,7 @@ from app.core.db_models import (
     UserProfile,
 )
 from app.core.logging import get_logger
+from app.readings import config as reading_config
 from app.services import agent_runtime_config as runtime_config
 from app.services import gateway_agents, response_cache
 from app.services.profiles import (
@@ -363,9 +364,12 @@ async def owned_setting_keys(profile: ProfileContext, redis=None) -> set[str]:
     for group, values in (
         (runtime_config.GROUP, overlay.runtime),
         (response_cache.GROUP, overlay.respcache),
+        (reading_config.GROUP, overlay.reading),
     ):
         keys.update(group.key_by_field[f] for f in values if f in group.key_by_field)
     keys.update(f"prompt.{k}" for k in overlay.prompts)
+    # A reading agent's per-kind prompts (app/readings/spec.py, ``prompt.reading_<kind>``).
+    keys.update(f"prompt.reading_{kind}" for kind in overlay.reading.get("prompts") or {})
     return keys
 
 

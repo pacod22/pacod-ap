@@ -41,4 +41,13 @@ describe('isAdminApiPath — prefix traps', () => {
 		expect(isAdminApiPath('/api/v1/chat')).toBe(false);
 		expect(isAdminApiPath('/api/v1/my-profiles')).toBe(false);
 	});
+
+	it('keeps the end-user readings routes on the chat api', () => {
+		expect(isAdminApiPath('/api/v1/readings')).toBe(false);
+		expect(isAdminApiPath('/api/v1/readings/r1/interpret')).toBe(false);
+		expect(isAdminApiPath('/api/v1/reading-spec?profile_id=x')).toBe(false);
+		expect(isAdminApiPath('/api/v1/public/readings/slug')).toBe(false);
+		expect(isAdminApiPath('/api/v1/readings-admin/r1')).toBe(true);
+		expect(isAdminApiPath('/api/v1/reading-config/spec')).toBe(true);
+	});
 });

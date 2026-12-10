@@ -352,6 +352,43 @@ profile, `starter`.
 
 ---
 
+## Reading agents — the `(reading)` route group
+
+A profile with `ui_kind = "reading"` is a photo-reading agent (pacod-api `app/readings/`). The chat
+front end never shows one: `(app)/+layout.server.ts` filters `my-profiles` through `chatProfiles()`
+(`features/profiles/queries.ts`); `readingProfiles()` is the other half.
+
+| Path | What |
+|---|---|
+| `/read` | the door (signed out) or the chooser over the spec's kinds; `?agent=` / `?agent_variant=dev` pick the agent |
+| `/read/[kind]` | guide → capture → review → ask → working (SSE `stage{pct,line}`) → the result |
+| `/readings`, `/readings/[id]` | the user's archive, one reading (audio, share) |
+| `/me` | credits, language, sign-out, link to the issuer's `/account` |
+| `/r/[slug]` | public share (no session; `/api/v1/public/readings/*` is in `PUBLIC_API_PREFIXES`) |
+
+- **Everything agent-specific is data.** The layout loads the agent's reading spec
+  (`GET /api/v1/reading-spec`, `features/readings/index.ts` `fetchSpec`) and puts it in a context
+  (`features/readings/context.ts`): `app.t(key, fallback)` / `app.kt(kind, key, fallback)` return the
+  spec's `texts` in the UI language, else the compiled Paraglide string — which is why every persona
+  string is passed as a fallback, never hard-coded. Kinds, slots, capture guides, crop shapes, guide
+  images, themes and the waiting lines all come from the spec. Nothing in the code names a kind.
+- **Look.** `styles/reading.css` defines neutral `--r-*` tokens scoped to `.reading-app` (the tints
+  derive via `color-mix`). The spec's `look.palette` overrides base tokens and `look.fonts` the
+  `--r-font-*` families (`lookStyle`, which re-checks the server's rules). `/r/[slug]` passes the
+  shared reading's `look` as `page.data.look` because a visitor has no agent. A `look.fonts.css_url`
+  must be on a host the CSP allows (Google Fonts only).
+- **Spec SVGs are images, never markup:** `svgDataUrl()` → `<img src="data:…">` (`GuideImage`, kind
+  icons). Never `{@html}` anything from the spec.
+- **Headers** (`hooks.server.ts`): `isReadingAppPath` routes need a session (except `/read` itself,
+  which renders the door); `media-src 'self' blob: data:` for the audio; `Permissions-Policy`
+  allows the camera only where `wantsCamera()` says (`/read/…`), `camera=()` elsewhere.
+- **Admin:** `(app)/reading-admin` (list/detail/delete/unshare, the knobs, and the spec card:
+  paste or load JSON, `PUT /api/v1/reading-config/spec`, problems listed per path); the reading
+  models sit on LLM & Search, shown only for a reading agent. `readings-admin` is the admin
+  prefix (`admin-paths.ts`) — `/api/v1/readings` is the user's upload route on ap-api.
+
+---
+
 ## Visual agent editor (superuser) — `(app)/agent-editor`
 
 Superuser-only (server load 403s anyone else; nav item `requires: 'superuser'`; the backend gates every

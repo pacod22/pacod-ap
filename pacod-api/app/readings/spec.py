@@ -1,0 +1,414 @@
+"""The agent's reading spec: everything about a reading agent that is content.
+
+A reading agent (``ui_kind='reading'``) reads photos of something; *what* it reads,
+how the photos are taken and in which voice it answers is the agent's data, not
+this code's. One JSON document per agent, format ``pacod-reading/1``, stored in
+``app_settings`` (row ``reading.spec`` of the agent's profile) and cached in Redis.
+It is seeded from a ``reading.json`` beside the agent's ``profile.json``
+(``scripts/seed_reading_spec.py``, ``seed_profile --spec``) and replaced from the
+admin Readings page (``PUT /api/v1/reading-config/spec``).
+
+    {
+      "format": "pacod-reading/1",
+      "languages": ["en", "de"],                  # the reading languages offered
+      "kinds": [{
+        "id": "leaf",                             # stored in readings.kind (≤ 16)
+        "label": {"en": "A leaf"}, "subtitle": {...}, "icon_svg": "<svg …>",
+        "prompt": "… {photo_plan} … {question_block} … {language} …",
+        "photo_plan": "Photo 0 — the top of the leaf. …",
+        "slots": [{"label": "top",                # stored in reading_photos.label
+                   "title": {...}, "hint": {...},
+                   "capture": {"guide": "circle|hand|none", "auto": "none|skin"},
+                   "crop": "round|square|free"}],
+        "guide": {"svg": "<svg …>", "caption": {...}, "good": {...}, "bad": {...}},
+        "question_placeholder": {...}, "opening": {...},
+        "stages": [[12, {"en": "…"}], [40, {...}]],   # the waiting screen's lines
+        "texts": {"key": {"en": "…"}}             # the kind's other UI copy
+      }],
+      "themes": [{"key": "growth", "label": {...}, "color": "#7a8a5e"}],
+      "messages": {"reading_not_found": {"en": "…"}},   # the API's texts (messages.py)
+      "already_read": {...},
+      "texts": {"greeting": {"en": "…"}},          # the persona's UI copy
+      "look": {"palette": {"--r-ink": "#201e1d"},
+               "fonts": {"css_url": "https://…", "display": "…", "body": "…", "hand": "…"}}
+    }
+
+``look.palette`` sets the reading app's base CSS tokens (pacod-ui
+``src/lib/styles/reading.css``): ``--r-dark``, ``--r-camera``, ``--r-paper``,
+``--r-page``, ``--r-raised``, ``--r-ink``, ``--r-on-dark``, ``--r-accent``,
+``--r-accent-deep``, ``--r-on-accent``, ``--r-ok``, ``--r-ok-deep``,
+``--r-radius-card``, ``--r-radius-tile``; the tints follow from them. ``look.fonts``
+sets ``--r-font-display/body/hand``; its ``css_url`` must be on a host the page's CSP
+allows for styles and fonts (``fonts.googleapis.com``/``fonts.gstatic.com``).
+
+Localised texts are ``{language: text}``; a missing language falls back to English,
+then to any language present. A kind's prompt is a ``str.format`` template: the keys
+are ``{photo_plan}``, ``{question_block}`` and ``{language}``, and every literal brace
+(the JSON skeleton of the answer) is doubled. The prompt never leaves the server:
+``public_view`` drops it, and the photo plan, before the spec goes to a browser.
+
+A kind's prompt can be overridden, most specific first, by an agent-editor version
+(the vision node's per-kind prompts, ``ReadingConfig.prompts``) or by an
+``app_settings`` row ``prompt.reading_<kind>`` of the profile (``prompt_for``).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+
+from app.core.db import session_scope
+from app.core.db_models import AppSetting
+from app.core.logging import get_logger
+from app.services.runtime_settings import _decode, upsert_setting_rows
+
+log = get_logger(__name__)
+
+FORMAT = "pacod-reading/1"
+SETTING_KEY = "reading.spec"
+# Per-kind prompt overrides outside the agent editor: ``prompt.reading_<kind>``.
+PROMPT_KEY_PREFIX = "prompt.reading_"
+_CACHE_PREFIX = "config:reading_spec"
+_CACHE_TTL_SECONDS = 60
+
+# The format keys a kind's prompt may use.
+PROMPT_KEYS = ("photo_plan", "question_block", "language")
+
+_KIND_ID = r"^[a-z][a-z0-9_]{0,15}$"  # readings.kind is String(16)
+_SLOT_LABEL = r"^[a-z0-9][a-z0-9_]{0,31}$"  # reading_photos.label is String(32)
+_KEY = r"^[a-z][a-z0-9_]{0,63}$"
+_LANG = r"^[a-z]{2,3}$"
+_CSS_VAR = r"^--[a-z0-9-]{1,64}$"
+# A palette value goes into a style attribute: no character that could end the
+# declaration or the attribute.
+_CSS_VALUE = re.compile(r"^[^;{}<>\"'\\]{1,128}$")
+_FONT_NAME = re.compile(r"^[A-Za-z0-9 _-]{0,64}$")
+
+MAX_KINDS = 8
+MAX_SLOTS = 10
+MAX_THEMES = 6
+
+Localized = dict[Annotated[str, Field(pattern=_LANG)], str]
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class SlotCapture(_Model):
+    # An overlay the camera draws to frame the subject.
+    guide: Literal["circle", "hand", "none"] = "none"
+    # "skin": take the photo by itself once enough skin-coloured pixels fill the guide.
+    auto: Literal["none", "skin"] = "none"
+
+
+class SlotSpec(_Model):
+    label: str = Field(pattern=_SLOT_LABEL)
+    title: Localized = {}
+    hint: Localized = {}
+    capture: SlotCapture = SlotCapture()
+    crop: Literal["round", "square", "free"] = "free"
+
+
+class GuideSpec(_Model):
+    svg: str = ""
+    caption: Localized = {}
+    good: Localized = {}
+    bad: Localized = {}
+
+
+class KindSpec(_Model):
+    id: str = Field(pattern=_KIND_ID)
+    label: Localized = {}
+    subtitle: Localized = {}
+    icon_svg: str = ""
+    prompt: str = Field(min_length=1)
+    photo_plan: str = ""
+    slots: list[SlotSpec] = Field(min_length=1, max_length=MAX_SLOTS)
+    guide: GuideSpec = GuideSpec()
+    question_placeholder: Localized = {}
+    opening: Localized = {}
+    stages: list[tuple[Annotated[int, Field(ge=0, le=100)], Localized]] = []
+    texts: dict[Annotated[str, Field(pattern=_KEY)], Localized] = {}
+
+    @field_validator("prompt")
+    @classmethod
+    def _prompt_renders(cls, value: str) -> str:
+        check_prompt_template(value)
+        return value
+
+    @model_validator(mode="after")
+    def _unique_slot_labels(self) -> KindSpec:
+        labels = [s.label for s in self.slots]
+        if len(labels) != len(set(labels)):
+            raise ValueError(f"kind {self.id!r}: slot labels must be unique")
+        return self
+
+
+class ThemeSpec(_Model):
+    key: str = Field(pattern=_KEY)
+    label: Localized = {}
+    color: str = ""
+
+    @field_validator("color")
+    @classmethod
+    def _color(cls, value: str) -> str:
+        if value and not _CSS_VALUE.match(value):
+            raise ValueError("not a CSS colour")
+        return value
+
+
+class FontsSpec(_Model):
+    # A stylesheet that loads the fonts (e.g. a Google Fonts URL). https only; the
+    # page's CSP decides whether the browser may fetch it.
+    css_url: str = ""
+    display: str = ""
+    body: str = ""
+    hand: str = ""
+
+    @field_validator("css_url")
+    @classmethod
+    def _https(cls, value: str) -> str:
+        if value and not value.startswith("https://"):
+            raise ValueError("css_url must be an https:// URL")
+        return value
+
+    @field_validator("display", "body", "hand")
+    @classmethod
+    def _family(cls, value: str) -> str:
+        if not _FONT_NAME.match(value):
+            raise ValueError("a font family name: letters, digits, spaces, '-' and '_'")
+        return value
+
+
+class LookSpec(_Model):
+    palette: dict[Annotated[str, Field(pattern=_CSS_VAR)], str] = {}
+    fonts: FontsSpec = FontsSpec()
+
+    @field_validator("palette")
+    @classmethod
+    def _palette(cls, value: dict[str, str]) -> dict[str, str]:
+        for name, css in value.items():
+            if not _CSS_VALUE.match(css):
+                raise ValueError(f"palette {name}: not a plain CSS value")
+        return value
+
+
+class ReadingSpec(_Model):
+    format: Literal["pacod-reading/1"]
+    languages: list[Annotated[str, Field(pattern=_LANG)]] = ["en"]
+    kinds: list[KindSpec] = Field(min_length=1, max_length=MAX_KINDS)
+    themes: list[ThemeSpec] = Field(default=[], max_length=MAX_THEMES)
+    messages: dict[Annotated[str, Field(pattern=_KEY)], Localized] = {}
+    already_read: Localized = {}
+    texts: dict[Annotated[str, Field(pattern=_KEY)], Localized] = {}
+    look: LookSpec = LookSpec()
+
+    @model_validator(mode="after")
+    def _unique(self) -> ReadingSpec:
+        ids = [k.id for k in self.kinds]
+        if len(ids) != len(set(ids)):
+            raise ValueError("kind ids must be unique")
+        keys = [t.key for t in self.themes]
+        if len(keys) != len(set(keys)):
+            raise ValueError("theme keys must be unique")
+        return self
+
+    def kind(self, kind_id: str) -> KindSpec | None:
+        return next((k for k in self.kinds if k.id == kind_id), None)
+
+    @property
+    def kind_ids(self) -> tuple[str, ...]:
+        return tuple(k.id for k in self.kinds)
+
+    @property
+    def theme_keys(self) -> tuple[str, ...]:
+        return tuple(t.key for t in self.themes)
+
+    def public_view(self) -> dict:
+        """The spec as the front end gets it: no prompt, no photo plan."""
+        data = self.model_dump(mode="json")
+        for kind in data["kinds"]:
+            kind.pop("prompt", None)
+            kind.pop("photo_plan", None)
+        data.pop("format", None)
+        return data
+
+
+class ReadingSpecError(ValueError):
+    """The document is not a valid reading spec. ``errors`` is pydantic's list."""
+
+    def __init__(self, message: str, errors: list | None = None):
+        super().__init__(message)
+        self.errors = errors or []
+
+
+def check_prompt_template(template: str) -> None:
+    """Raise ValueError unless ``template`` renders with the prompt's format keys."""
+    try:
+        template.format(**{k: "" for k in PROMPT_KEYS})
+    except (KeyError, IndexError) as e:
+        raise ValueError(
+            f"unknown format key {e} (allowed: {', '.join('{' + k + '}' for k in PROMPT_KEYS)};"
+            " double every literal brace)"
+        ) from None
+    except ValueError as e:
+        raise ValueError(f"not a format template: {e} (double every literal brace)") from None
+
+
+def parse_spec(data: Any) -> ReadingSpec:
+    """Validate a decoded document. Raises ReadingSpecError."""
+    if isinstance(data, str | bytes):
+        try:
+            data = json.loads(data)
+        except json.JSONDecodeError as e:
+            raise ReadingSpecError(f"not JSON: {e}") from None
+    if not isinstance(data, dict):
+        raise ReadingSpecError("a reading spec is a JSON object")
+    if data.get("format") != FORMAT:
+        raise ReadingSpecError(f'"format" must be "{FORMAT}"')
+    try:
+        return ReadingSpec.model_validate(data)
+    except ValidationError as e:
+        errors = e.errors(include_url=False, include_context=False)
+        first = errors[0] if errors else {}
+        where = ".".join(str(p) for p in first.get("loc", ()))
+        raise ReadingSpecError(f"{where}: {first.get('msg', 'invalid')}", errors) from None
+
+
+def localized(texts: dict[str, str] | None, language: str, default: str = "") -> str:
+    """``texts`` in ``language``, else English, else any language present."""
+    if not texts:
+        return default
+    return texts.get(language) or texts.get("en") or next(iter(texts.values()), default)
+
+
+# --------------------------------------------------------------------------- #
+# Storage
+# --------------------------------------------------------------------------- #
+def _cache_key(profile_id: str) -> str:
+    return f"{_CACHE_PREFIX}:{profile_id}"
+
+
+async def _load_rows(profile_id: str) -> tuple[str | None, dict[str, str]]:
+    """(the spec row's value, {kind: prompt override}) from app_settings. Raises."""
+    from sqlalchemy import or_, select
+
+    async with session_scope() as db:
+        rows = (
+            await db.execute(
+                select(AppSetting.key, AppSetting.value).where(
+                    AppSetting.profile_id == profile_id,
+                    or_(
+                        AppSetting.key == SETTING_KEY,
+                        AppSetting.key.startswith(PROMPT_KEY_PREFIX, autoescape=True),
+                    ),
+                )
+            )
+        ).all()
+    spec_raw: str | None = None
+    prompts: dict[str, str] = {}
+    for key, value in rows:
+        if key == SETTING_KEY:
+            spec_raw = value
+        elif value and key.startswith(PROMPT_KEY_PREFIX):
+            prompts[key[len(PROMPT_KEY_PREFIX) :]] = value
+    return spec_raw, prompts
+
+
+class LoadedSpec:
+    """A profile's spec plus its ``prompt.reading_<kind>`` overrides."""
+
+    __slots__ = ("spec", "prompt_overrides")
+
+    def __init__(self, spec: ReadingSpec | None, prompt_overrides: dict[str, str]):
+        self.spec = spec
+        self.prompt_overrides = prompt_overrides
+
+
+async def load_spec(redis=None, profile_id: str = "") -> LoadedSpec:
+    """The profile's reading spec (None when it has none or it no longer validates).
+    Redis-cached; never raises."""
+    key = _cache_key(profile_id)
+    if redis is not None:
+        try:
+            cached = await redis.get(key)
+            if cached is not None:
+                data = json.loads(_decode(cached))
+                spec = ReadingSpec.model_validate(data["spec"]) if data.get("spec") else None
+                return LoadedSpec(spec, dict(data.get("prompts") or {}))
+        except Exception as e:  # pragma: no cover - cache is best-effort
+            log.warning("reading_spec_cache_read_failed", error=str(e))
+
+    try:
+        raw, prompts = await _load_rows(profile_id)
+    except Exception as e:  # pragma: no cover - a config outage must not break a page
+        log.warning("reading_spec_load_failed", profile_id=profile_id, error=str(e))
+        return LoadedSpec(None, {})
+    spec = None
+    if raw:
+        try:
+            spec = parse_spec(raw)
+        except ReadingSpecError as e:
+            log.warning("reading_spec_invalid", profile_id=profile_id, error=str(e))
+    if redis is not None:
+        try:
+            payload = {"spec": spec.model_dump(mode="json") if spec else None, "prompts": prompts}
+            await redis.set(key, json.dumps(payload), ex=_CACHE_TTL_SECONDS)
+        except Exception as e:  # pragma: no cover
+            log.warning("reading_spec_cache_write_failed", error=str(e))
+    return LoadedSpec(spec, prompts)
+
+
+async def get_spec(redis=None, profile_id: str = "") -> ReadingSpec | None:
+    return (await load_spec(redis, profile_id)).spec
+
+
+async def save_spec(
+    data: Any, *, profile_id: str, updated_by: str | None = None, redis=None
+) -> ReadingSpec:
+    """Validate and store a profile's spec, then drop the cache. Raises ReadingSpecError."""
+    spec = parse_spec(data)
+    await upsert_setting_rows(
+        session_scope,
+        profile_id,
+        [(SETTING_KEY, json.dumps(spec.model_dump(mode="json"), ensure_ascii=False))],
+        updated_by,
+    )
+    await invalidate(redis, profile_id)
+    log.info("reading_spec_saved", profile_id=profile_id, kinds=list(spec.kind_ids))
+    return spec
+
+
+async def invalidate(redis, profile_id: str) -> None:
+    if redis is None:
+        return
+    try:
+        await redis.delete(_cache_key(profile_id))
+    except Exception as e:  # pragma: no cover - best-effort
+        log.warning("reading_spec_cache_invalidate_failed", error=str(e))
+
+
+def prompt_for(
+    loaded: LoadedSpec, kind: KindSpec, version_prompts: dict[str, str] | None = None
+) -> str:
+    """The kind's prompt template: the agent-editor version's, else the profile's
+    ``prompt.reading_<kind>`` row, else the spec's. An override that does not render
+    is skipped (logged), so a broken edit cannot cost a user their reading."""
+    for source, template in (
+        ("version", (version_prompts or {}).get(kind.id)),
+        ("setting", loaded.prompt_overrides.get(kind.id)),
+    ):
+        if not template:
+            continue
+        try:
+            check_prompt_template(template)
+            return template
+        except ValueError as e:
+            log.warning(
+                "reading_prompt_override_invalid", kind=kind.id, source=source, error=str(e)
+            )
+    return kind.prompt

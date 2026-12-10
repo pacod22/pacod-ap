@@ -17,6 +17,8 @@ from app.agent.prompts import GENERIC_PROMPTS
 from app.agent_editor.graph import SCHEMA_VERSION
 from app.agent_editor.layout import auto_layout, normalize_edges
 from app.agent_editor.registry import MCP_NODE_TYPE, NODE_TYPES, TEMPLATE_FOR_UI_KIND, TEMPLATES
+from app.readings import config as reading_config
+from app.readings import spec as reading_spec
 from app.services import agent_prompts, response_cache
 from app.services import agent_runtime_config as runtime_config
 from app.services.profiles import ProfileContext
@@ -37,6 +39,11 @@ _NODE_IDS = {
     "generate.verifier": "verify",
     "post.suggestions": "suggest",
     "output.chat_stream": "output",
+    "input.image_intake": "photos",
+    "guard.reading_quota": "quota",
+    "vision.interpret": "vision",
+    "audio.tts": "tts",
+    "output.reading": "reading",
 }
 
 
@@ -136,6 +143,16 @@ def blank_graph(template_id: str, *, name: str = "", legal_year: int | None = No
     )
 
 
+async def _reading_overrides(pid: str) -> dict:
+    """The reading settings a profile sets, plus its per-kind prompt rows
+    (``prompt.reading_<kind>``), which the vision node carries as ``prompts``."""
+    out = await reading_config._load_overrides(pid)
+    prompts = (await reading_spec.load_spec(None, pid)).prompt_overrides
+    if prompts:
+        out["prompts"] = dict(prompts)
+    return out
+
+
 async def build_graph_from_profile(profile: ProfileContext, description: str | None = None) -> dict:
     """The graph equivalent of the profile's current (legacy) configuration."""
     template_id = TEMPLATE_FOR_UI_KIND.get(profile.ui_kind, "rag_chat_v1")
@@ -146,6 +163,7 @@ async def build_graph_from_profile(profile: ProfileContext, description: str | N
     overrides = {
         "runtime": await runtime_config._load_overrides(pid),
         "respcache": await response_cache._load_overrides(pid),
+        "reading": await _reading_overrides(pid) if profile.is_reading else {},
         "prompt": {
             k: v
             for k, v in (await agent_prompts._load_overrides(pid)).items()
@@ -168,11 +186,17 @@ async def build_graph_from_profile(profile: ProfileContext, description: str | N
     # Current effective values for the node-presence switches.
     eff_runtime = await runtime_config.get_agent_runtime_config(None, profile_id=pid)
     eff_respcache = await response_cache.get_response_cache_config(None, profile_id=pid)
+    eff_reading = (
+        await reading_config.get_reading_config(None, profile_id=pid)
+        if profile.is_reading
+        else None
+    )
     switch_now = {
         "runtime.history_enabled": eff_runtime.history_enabled,
         "runtime.web_search_enabled": eff_runtime.web_search_enabled,
         "runtime.verification_enabled": eff_runtime.verification_enabled,
         "respcache.enabled": eff_respcache.enabled,
+        "reading.tts_enabled": eff_reading.tts_enabled if eff_reading else False,
     }
 
     nodes = []

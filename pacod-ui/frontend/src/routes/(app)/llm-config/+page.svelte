@@ -2,7 +2,16 @@
 	import ManagedNotice from '$lib/components/agent-editor/ManagedNotice.svelte';
 	import AssistantSettingsForm from '$lib/components/agent-editor/AssistantSettingsForm.svelte';
 	import { untrack } from 'svelte';
-	import { Cpu, ExternalLink, Globe, KeyRound, Layers, Save, Waypoints } from 'lucide-svelte';
+	import {
+		Camera,
+		Cpu,
+		ExternalLink,
+		Globe,
+		KeyRound,
+		Layers,
+		Save,
+		Waypoints
+	} from 'lucide-svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import UsageTab from '$lib/features/llm-config/UsageTab.svelte';
 	import TemplatesTab from '$lib/components/llm-templates/TemplatesTab.svelte';
@@ -22,6 +31,12 @@
 	} from '$lib/features/llm-config/queries';
 	import { createLlmModelsQuery } from '$lib/features/llm-models/queries';
 	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
+	import { profilesQuery } from '$lib/features/profiles/queries';
+	import {
+		createReadingConfigQuery,
+		updateReadingConfigMutation,
+		type ReadingConfig
+	} from '$lib/features/readings-admin/queries';
 	import { m } from '$lib/paraglide/messages';
 
 	let { data } = $props();
@@ -193,6 +208,58 @@
 			keyError = e instanceof Error ? e.message : m.common_unexpected_error();
 		}
 	}
+
+	// ----- Reading agent (vision reading) -----
+	// Its models live in `reading.*` (GET/PATCH /api/v1/reading-config), not in the
+	// agent runtime config above, so this section carries its own query, its own
+	// form and its own Save, and shows only for a reading agent. Like the agent
+	// form above, it re-seeds from the scoped query on every profile switch.
+	const allProfiles = profilesQuery();
+	const isReadingAgent = $derived(
+		($allProfiles.data ?? []).find((p) => p.id === selectedProfile.id)?.ui_kind === 'reading'
+	);
+	const readingCfg = $derived(createReadingConfigQuery(selectedProfile.id));
+	const saveReading = updateReadingConfigMutation();
+
+	let readingForm = $state<ReadingConfig | null>(null);
+	let readingSaved = $state(false);
+	let readingError = $state('');
+
+	$effect(() => {
+		const loaded = $readingCfg.data;
+		if (loaded && !readingForm) readingForm = { ...loaded.effective };
+	});
+	// A profile switch loads a different config — drop the in-progress edit.
+	$effect(() => {
+		void selectedProfile.id; // re-run on profile switch
+		readingForm = null;
+		readingSaved = false;
+		readingError = '';
+	});
+
+	async function saveReadingConfig() {
+		if (!readingForm || !selectedProfile.id) return;
+		readingError = '';
+		readingSaved = false;
+		try {
+			await $saveReading.mutateAsync({
+				profileId: selectedProfile.id,
+				// Only the model knobs this section owns: the storage and sharing ones
+				// belong to the Readings page and must not be written back from here.
+				patch: {
+					vision_template: readingForm.vision_template,
+					vision_model: readingForm.vision_model,
+					max_output_tokens: readingForm.max_output_tokens,
+					tts_enabled: readingForm.tts_enabled,
+					tts_model: readingForm.tts_model,
+					tts_voice: readingForm.tts_voice
+				}
+			});
+			readingSaved = true;
+		} catch (e: unknown) {
+			readingError = e instanceof Error ? e.message : m.common_unexpected_error();
+		}
+	}
 </script>
 
 <svelte:head><title>{m.llm_config_title()}</title></svelte:head>
@@ -205,7 +272,12 @@
 		</p>
 	</div>
 
-	<ManagedNotice fields={cfg.managed_fields} />
+	<ManagedNotice
+		fields={[
+			...cfg.managed_fields,
+			...(isReadingAgent ? ($readingCfg.data?.managed_fields ?? []) : [])
+		]}
+	/>
 
 	<!-- Tabs -->
 	<div class="flex gap-1 border-b" style="border-color: var(--color-border);">
@@ -495,6 +567,105 @@
 			{#if saveError}<span class="text-sm" style="color: var(--color-danger);">{saveError}</span
 				>{/if}
 		</div>
+
+		{#if isReadingAgent}
+			<!-- Reading agent (vision reading) — own endpoint, own save -->
+			<section class="rounded-xl border p-5" style="border-color: var(--color-border);">
+				<div class="mb-1 flex items-center gap-2">
+					<Camera size={16} />
+					<h2 class="text-base font-semibold">{m.llm_config_reading()}</h2>
+				</div>
+				<p class="mb-4 text-xs text-[var(--color-text-muted)]">{m.llm_config_reading_hint()}</p>
+
+				{#if !readingForm}
+					<p class="text-sm text-[var(--color-text-muted)]">{m.readings_loading()}</p>
+				{:else}
+					<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+						<TemplateSelect
+							id="fld-page-llm-config-vision-tpl"
+							label={roleLabel('vision')}
+							bind:value={readingForm.vision_template}
+							{templates}
+							params={$readingCfg.data?.vision_params ?? null}
+							managed={$readingCfg.data?.vision_managed ?? false}
+						/>
+						<div>
+							<label class="field-label" for="fld-page-llm-config-15"
+								>{m.readings_cfg_vision_model()}</label
+							>
+							<select
+								id="fld-page-llm-config-15"
+								bind:value={readingForm.vision_model}
+								class="field-input"
+							>
+								<option value="">{m.readings_cfg_inherit()}</option>
+								{#each options(readingForm.vision_model).filter(Boolean) as mdl}
+									<option value={mdl}>{mdl}</option>
+								{/each}
+							</select>
+							<p class="mt-1 text-xs text-[var(--color-text-muted)]">
+								{m.readings_cfg_vision_model_help()}
+							</p>
+						</div>
+						<div>
+							<label class="field-label" for="fld-page-llm-config-16"
+								>{m.llm_config_reading_max_tokens()}</label
+							>
+							<input
+								id="fld-page-llm-config-16"
+								type="number"
+								min="500"
+								max="16000"
+								bind:value={readingForm.max_output_tokens}
+								class="field-input"
+							/>
+						</div>
+						<div class="pb-2">
+							<label class="flex items-center gap-2 text-sm">
+								<input type="checkbox" bind:checked={readingForm.tts_enabled} />
+								{m.readings_cfg_tts_enabled()}
+							</label>
+						</div>
+						<div>
+							<label class="field-label" for="fld-page-llm-config-17"
+								>{m.readings_cfg_tts_model()}</label
+							>
+							<input
+								id="fld-page-llm-config-17"
+								bind:value={readingForm.tts_model}
+								class="field-input"
+							/>
+							<p class="mt-1 text-xs text-[var(--color-text-muted)]">{m.readings_cfg_tts_help()}</p>
+						</div>
+						<div>
+							<label class="field-label" for="fld-page-llm-config-18"
+								>{m.readings_cfg_tts_voice()}</label
+							>
+							<input
+								id="fld-page-llm-config-18"
+								bind:value={readingForm.tts_voice}
+								class="field-input"
+							/>
+						</div>
+					</div>
+
+					<div class="mt-4 flex items-center gap-3">
+						<Button size="sm" onclick={saveReadingConfig} disabled={$saveReading.isPending}>
+							<Save size={14} />
+							{m.readings_cfg_save()}
+						</Button>
+						{#if readingSaved}
+							<span class="text-sm" style="color: var(--color-brand);"
+								>{m.readings_cfg_saved()}</span
+							>
+						{/if}
+						{#if readingError}
+							<span class="text-sm" style="color: var(--color-danger);">{readingError}</span>
+						{/if}
+					</div>
+				{/if}
+			</section>
+		{/if}
 
 		<!-- Agent editor AI assistant — superusers only; GLOBAL, not per profile -->
 		{#if data.canManageAssistant}

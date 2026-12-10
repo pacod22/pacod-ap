@@ -42,7 +42,7 @@ none is named; ids follow the one-word `id == slug` convention), `GLOBAL_PROFILE
 
 **Anchor tables.** `profiles` (id, slug, name, `short_name_{en,bg,de,ru}`, description, topic_name,
 topic_description_bg/en, legal_year, languages CSV, `base_collection`/`curated_collection` stored
-Qdrant names, `ui_kind` (only `chat`), is_active, the agent-editor `release_state` /
+Qdrant names, `ui_kind` (`chat`, or `reading` — see Reading agents), is_active, the agent-editor `release_state` /
 `published_version_id` / `dev_version_id`) and `user_profiles` (user_id→users cascade, profile_id,
 unique `(user_id, profile_id)`). `app/services/profiles.py` is the single source of truth:
 `resolve_profile_id(requested, *, user_id, is_admin, redis, variant)` (authz + default resolution),
@@ -285,7 +285,7 @@ app/                    Main chat API (FastAPI)
   main.py               Lifespan: i18n check → _run_migrations (create_all + the `schema_migrations` ledger) →
                         seed the default profile → agent-editor backfill → ensure the curated collection →
                         analytics sinks → start pacod-id (catalogue push + deletion erasure). Mounts the auth (/me),
-                        chat, openai-compat, newsletter (+ public) and public-agents routers
+                        chat, openai-compat, readings, newsletter (+ public) and public-agents routers
   api/
     routes_auth.py      GET /api/v1/auth/me only (sign-in, passwords, sessions are pacod-id's)
     routes_chat.py      POST /chat (SSE), GET /my-profiles, POST /feedback[/response],
@@ -293,6 +293,8 @@ app/                    Main chat API (FastAPI)
                         GET /quota, GET /activity
     routes_openai_compat.py  GET /v1/models, POST /v1/chat/completions (OpenAI wire format)
     routes_newsletter.py     /api/v1/newsletter/subscription (signed in) + public subscribe/confirm/unsubscribe
+    routes_readings.py  Reading agents: /reading-spec, /readings (upload, interpret SSE, audio, share),
+                        /public/readings/{slug} (see "Reading agents")
     routes_public_agents.py  GET /api/v1/public/agents[/{slug}] (unauthenticated marketing listing)
     routes_mcp.py       POST /mcp: the offered agents' reference facts over MCP (pacod-broker)
     dependencies.py     Singleton factories (LLM, Redis, guards, agent runner) + require_auth/require_admin
@@ -1835,6 +1837,57 @@ writes the curated tier), `golden_tests` (regression set; `GET /golden-tests?pro
 `GET /api/v1/loop-run-requests[/queue]` (recent requests / is the worker draining). See
 `admin_api/routes/{loop_config,kb_candidates}.py`.
 
+## Reading agents (`ui_kind='reading'`) — `app/readings/`
+
+A reading agent is driven by a reading front end instead of chat: the user photographs something into
+the slots of one of the agent's **kinds**, optionally asks a question, and gets one structured reading
+back from ONE multimodal call (no tools, no KB, no planner). Flow: `POST /api/v1/readings` (multipart
+`kind`, `profile_id`, `language`, `question`, `files[]`; images normalised — EXIF stripped, orientation
+applied, longest edge `reading.max_image_px` — to `READING_STORAGE_DIR/<profile>/<reading>/<slot>.jpg`,
+a `draft` row) → `POST /readings/{id}/interpret` (SSE `stage{pct,line}` …, `result{id,result}`,
+`done`, or `error{code,message}`) → optional `POST /readings/{id}/audio` (speech through the gateway's
+`/v1/audio/speech`; 503 `tts_unavailable` = "let the browser speak") and `/share` (`/r/<slug>`).
+
+- **Content is data, not code** (`app/readings/spec.py`): one `pacod-reading/1` JSON document per agent
+  in `app_settings` row `reading.spec` (60 s Redis cache) — kinds (id, labels, prompt template with
+  `{photo_plan}`/`{question_block}`/`{language}` and doubled literal braces, photo plan, slots with
+  stored `label`, capture guide/auto, crop), guide, waiting-screen `stages`, themes (key/label/colour),
+  API `messages`, persona `texts`, `look` (palette = the base `--r-*` tokens of pacod-ui's
+  `src/lib/styles/reading.css`, e.g. `--r-dark`, `--r-paper`, `--r-ink`, `--r-accent`, `--r-ok` — the tints
+  follow; fonts, whose `css_url` must pass the CSP: Google Fonts only). Seed with
+  `scripts/seed_reading_spec.py --profile <id> --file reading.json [--replace]` (`seed_profile` does it
+  for a `reading.json` beside `profile.json`); replace from the admin Readings page
+  (`PUT /api/v1/reading-config/spec`, validated, 422 `invalid_reading_spec`). `public_view()` drops
+  the prompts and photo plans before anything reaches a browser (`GET /api/v1/reading-spec`).
+  Example: `tests/fixtures/reading/spec.json`.
+- **A kind's prompt**, most specific first: the agent-editor version's `vision.interpret.prompts[kind]`
+  → an `app_settings` row `prompt.reading_<kind>` → the spec's. A broken override is skipped (logged).
+  A stored graph with `reading_<kind>` fields on the vision node still loads: a before-validator folds
+  them into `prompts`.
+- **Knobs** (`app/readings/config.py`, group `reading.*`, env `READING_*` defaults, admin Readings page
+  or the editor's `vision_reading_v1` template — nodes `input.image_intake`, `guard.reading_quota`,
+  `vision.interpret`, `audio.tts`, `output.reading`): vision model (blank → the profile's primary; must
+  take images) via an LLM template (`reading.vision_template`), max output tokens, max photos/upload MB,
+  image px/JPEG quality, TTS on/model/voice, sharing, draft TTL, retention.
+- **One reading, one credit.** The upload takes `QuotaGuard.check_throttle` (per-minute window, refuses
+  a user already out of requests/tokens, spends nothing); only `/interpret` calls `check_and_reserve`.
+  A ready reading re-asked replays (`stage`/`result`/`done{cached}`) without spending.
+- **Wire contract** (`tests/unit/test_reading_wire_contract.py`): native apps ship separately and call
+  these routes behind the edge's `/native/` prefix — paths, multipart fields, response fields, SSE frames
+  and status codes change only additively. They find the agent in `/my-profiles` by `ui_kind`, which is
+  why `SERVED_UI_KINDS` lists `reading`; the chat front end filters to `chat` itself.
+- **Data and erasure.** Tables `readings` / `reading_photos` (both in `PROFILE_SCOPED_TABLES`);
+  `readings.user_id` has no FK, so account erasure (`identity._erase`, admin `DELETE /users/{id}`)
+  calls `purge.delete_user_readings` in its transaction and `delete_files` after commit. The
+  newsletter worker runs the daily reaper (`reaper.py`: drafts older than `draft_ttl_hours`, readings
+  past `retention_days`, orphaned owners and directories). Volume `ap-readings-data` at `/srv/readings`
+  (api, admin-api, newsletter-worker). `record_audit("reading_completed")` feeds the dashboards and
+  the Analytics page's `readings` count; activity action `reading`. Image payloads are redacted out of
+  `debug_interactions` and logs by `LLMClient`.
+- **Admin:** `admin_api/routes/readings.py` — `/api/v1/readings-admin` (list, detail, delete, unshare;
+  NOT `/api/v1/readings`, which the frontend proxy sends to the api) and `/api/v1/reading-config`
+  (`GET`/`PATCH` knobs, `GET`/`PUT /spec`).
+
 ## Newsletter (per-profile news digest)
 
 `newsletter_worker/` is a standalone always-on service (sibling of `improvement_loop/`) that turns a
@@ -2220,6 +2273,13 @@ Redis.
 | `GET` | `/api/v1/auth/me` | user | Who the caller is here: the local row + the roles derived from pacod-id's bindings (the only auth route left) |
 | `GET`/`POST` | `/api/v1/newsletter/subscription` | user | The caller's subscription toggle for a profile (assignment-gated) |
 | `POST` | `/api/v1/newsletter/subscribe` | none | Public double opt-in to the public profile's newsletter; `GET /confirm?token=`, `GET /unsubscribe?token=` |
+| `GET` | `/api/v1/reading-spec?profile_id=` | user | A reading agent's spec without its prompts, plus max photos/MB, TTS and share switches |
+| `POST`/`GET` | `/api/v1/readings[/{id}]`, `DELETE /readings/{id}` | user | Upload photos (multipart) → draft; the caller's readings; one reading; delete (rows + files) |
+| `POST` | `/api/v1/readings/{id}/interpret` | user | SSE `stage{pct,line}`…, `result{id,result}`, `done`, or `error{code,message}`; 429 when out of quota |
+| `GET` | `/api/v1/readings/{id}/photos/{slot}` | user | One of the caller's photos |
+| `POST`/`GET` | `/api/v1/readings/{id}/audio` | user | Speak the reading (503 `tts_unavailable` → browser speech) / the MP3 |
+| `POST`/`DELETE` | `/api/v1/readings/{id}/share` | user | Mint (`url_path` `/r/<slug>`) / revoke a public link |
+| `GET` | `/api/v1/public/readings/{slug}[/photo\|/audio]` | none | A shared reading (no question, cover photo only), with the kind's label, themes and look |
 | `GET` | `/api/v1/public/agents[/{slug}]` | none | Marketing copy of released `show_on_landing` agents (300 s cache) |
 | `GET`/`POST` | `/v1/models`, `/v1/chat/completions` | user / service | OpenAI-compat. `/v1/models` returns **one entry per assigned, released profile** (id = slug; `<slug>@dev` for admins with a dev deployment); `completions.model` selects the profile (legacy `pacod-agent` → default). Unauthenticated `/v1/models` returns just the legacy id. A service account's token is the service account's own call |
 | `GET` | `/health` | none | `{"status":"ok","service":"api"}` |

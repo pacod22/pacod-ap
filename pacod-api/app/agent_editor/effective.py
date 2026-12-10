@@ -22,10 +22,16 @@ from app.agent_editor.graph import parse_graph
 from app.core.db import session_scope
 from app.core.db_models import AgentVersion
 from app.core.logging import get_logger
+from app.readings.config import ReadingConfig, get_reading_config
 from app.services.agent_prompts import _SPEC_BY_KEY, _render_ok, get_effective_prompts
 from app.services.agent_runtime_config import AgentRuntimeConfig, get_agent_runtime_config
 from app.services.gateway_models import remap_model
-from app.services.llm_params import ROLE_FLAT_FIELDS
+from app.services.llm_params import (
+    ROLE_FLAT_FIELDS,
+    VISION_READING_FIELDS,
+    VISION_ROLE,
+    VISION_RUNTIME_FIELDS,
+)
 from app.services.profiles import ProfileContext
 from app.services.response_cache import ResponseCacheConfig, get_response_cache_config
 
@@ -45,6 +51,7 @@ _RUNTIME_MODEL_FIELDS = (
     "newsletter_model",
     "history_summary_model",
 )
+_READING_MODEL_FIELDS = ("vision_model", "tts_model")
 
 
 class NoDevDeployment(LookupError):
@@ -81,8 +88,9 @@ class EffectiveAgent:
     runtime: AgentRuntimeConfig
     prompts: dict[str, str]
     respcache: ResponseCacheConfig
+    reading: ReadingConfig | None
     pipeline: PipelineFlags
-    # None → no restriction (legacy).
+    # None → no restriction (legacy / reading agent).
     allowed_tools: frozenset[str] | None
 
     @property
@@ -123,7 +131,10 @@ def apply_overlay(
     runtime: AgentRuntimeConfig,
     prompts: dict[str, str],
     respcache: ResponseCacheConfig,
-) -> tuple[ProfileContext, AgentRuntimeConfig, dict[str, str], ResponseCacheConfig]:
+    reading: ReadingConfig | None,
+) -> tuple[
+    ProfileContext, AgentRuntimeConfig, dict[str, str], ResponseCacheConfig, ReadingConfig | None
+]:
     if overlay is not None:
         owned_runtime = _known(AgentRuntimeConfig, overlay.runtime)
         runtime = replace(runtime, **owned_runtime)
@@ -148,6 +159,16 @@ def apply_overlay(
                 log.warning("agent_editor_prompt_invalid_using_base", key=key)
         prompts = merged
         respcache = replace(respcache, **_known(ResponseCacheConfig, overlay.respcache))
+        if reading is not None:
+            owned_reading = _known(ReadingConfig, overlay.reading)
+            reading = replace(reading, **owned_reading)
+            if reading.roles and (
+                VISION_READING_FIELDS & owned_reading.keys()
+                or VISION_RUNTIME_FIELDS & owned_runtime.keys()
+            ):
+                reading = replace(
+                    reading, roles={k: v for k, v in reading.roles.items() if k != VISION_ROLE}
+                )
         prof = _known(ProfileContext, overlay.profile)
         if "languages" in prof:
             prof["languages"] = tuple(prof["languages"])
@@ -156,7 +177,11 @@ def apply_overlay(
     runtime = replace(
         runtime, **{f: remap_model(getattr(runtime, f)) for f in _RUNTIME_MODEL_FIELDS}
     )
-    return profile, runtime, prompts, respcache
+    if reading is not None:
+        reading = replace(
+            reading, **{f: remap_model(getattr(reading, f)) for f in _READING_MODEL_FIELDS}
+        )
+    return profile, runtime, prompts, respcache, reading
 
 
 # --------------------------------------------------------------------------- #
@@ -212,17 +237,19 @@ async def resolve_with_overlay(
 ) -> EffectiveAgent:
     """Base getters (concurrently) + the given overlay. Never raises on config
     outages — the getters degrade to env defaults."""
-    runtime, prompts, respcache = await asyncio.gather(
+    runtime, prompts, respcache, reading = await asyncio.gather(
         get_agent_runtime_config(redis, profile_id=profile.id),
         get_effective_prompts(redis, profile_id=profile.id),
         get_response_cache_config(redis, profile_id=profile.id),
+        _maybe_reading(profile, redis),
     )
-    prof, runtime, prompts, respcache = apply_overlay(
+    prof, runtime, prompts, respcache, reading = apply_overlay(
         overlay,
         profile=profile,
         runtime=runtime,
         prompts=prompts,
         respcache=respcache,
+        reading=reading,
     )
     return EffectiveAgent(
         profile=prof,
@@ -231,6 +258,7 @@ async def resolve_with_overlay(
         runtime=runtime,
         prompts=prompts,
         respcache=respcache,
+        reading=reading,
         pipeline=overlay.pipeline if overlay is not None else PipelineFlags(),
         allowed_tools=(
             frozenset(overlay.allowed_tools)
@@ -240,12 +268,34 @@ async def resolve_with_overlay(
     )
 
 
+async def _maybe_reading(profile: ProfileContext, redis) -> ReadingConfig | None:
+    if not profile.is_reading:
+        return None
+    return await get_reading_config(redis, profile_id=profile.id)
+
+
 async def resolve_effective_agent(
     profile: ProfileContext, variant: Variant = "prod", *, redis=None
 ) -> EffectiveAgent:
     """The agent configuration for one turn. Raises NoDevDeployment for
     ``variant='dev'`` without a dev deployment (authorization is the caller's job)."""
     version_id = version_id_for(profile, variant)
+    overlay = await load_compiled(version_id, redis) if version_id is not None else None
+    return await resolve_with_overlay(
+        profile, overlay, variant=variant, version_id=version_id, redis=redis
+    )
+
+
+async def resolve_for_version(
+    profile: ProfileContext,
+    version_id: int | None,
+    variant: Variant = "prod",
+    *,
+    redis=None,
+) -> EffectiveAgent:
+    """The config of a SPECIFIC version (None = legacy config) — for work that
+    must keep the configuration it started with, e.g. a reading interpreted (or
+    voiced) after its upload, even if a new version was deployed in between."""
     overlay = await load_compiled(version_id, redis) if version_id is not None else None
     return await resolve_with_overlay(
         profile, overlay, variant=variant, version_id=version_id, redis=redis

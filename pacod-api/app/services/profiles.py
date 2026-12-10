@@ -70,6 +70,10 @@ PROFILE_SCOPED_TABLES = (
     "agent_definitions",
     "agent_versions",
     "agent_deployments",
+    # Readings (app/readings). reading_photos FK-cascades from readings, but is listed
+    # so a profile teardown cleans it even if the rows were orphaned.
+    "readings",
+    "reading_photos",
 )
 # Every ORM table with a `profile_id` column must be listed above (profile delete
 # cascades by iterating this tuple). tests/unit/test_profile_scoped_tables.py
@@ -135,8 +139,9 @@ class ProfileContext:
     short_name_bg: str = ""
     short_name_de: str = ""
     short_name_ru: str = ""
-    # Which front-end drives this agent ("chat", the conversational RAG UI, is
-    # the only kind). Defaulted so old Redis-cached JSON still reconstructs.
+    # Which front-end drives this agent: "chat" (the conversational RAG UI, the
+    # default) or "reading" (the reading front end: photos in, a structured reading
+    # out). Defaulted so old Redis-cached JSON still reconstructs.
     ui_kind: str = "chat"
     # Visual agent editor (app/agent_editor). ``release_state``: prod | dev |
     # archived. The version pointers select the compiled config overlay per
@@ -152,6 +157,10 @@ class ProfileContext:
     @property
     def parents_collection(self) -> str:
         return parents_of(self.base_collection)
+
+    @property
+    def is_reading(self) -> bool:
+        return self.ui_kind == "reading"
 
     @property
     def is_user_visible(self) -> bool:

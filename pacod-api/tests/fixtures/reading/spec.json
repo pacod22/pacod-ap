@@ -1,0 +1,64 @@
+{
+  "format": "pacod-reading/1",
+  "languages": ["en", "de"],
+  "kinds": [
+    {
+      "id": "leaf",
+      "label": {"en": "A leaf", "de": "Ein Blatt"},
+      "subtitle": {"en": "Two photos: the top and the underside"},
+      "icon_svg": "<svg viewBox=\"0 0 24 24\"><path d=\"M4 20C4 9 12 4 20 4c0 8-5 16-16 16z\"/></svg>",
+      "prompt": "You read leaves for a garden journal. Answer in {language}.\n\n{photo_plan}\n{question_block}\nReturn JSON only: {{\"title\": \"…\", \"narrative\": [\"…\"], \"symbols\": [], \"themes\": [], \"timeline\": [], \"closing_line\": \"…\"}}",
+      "photo_plan": "Photo 0 — the top of the leaf. Photo 1 — its underside.",
+      "slots": [
+        {
+          "label": "top",
+          "title": {"en": "The top"},
+          "hint": {"en": "Lay the leaf flat, top up."},
+          "capture": {"guide": "circle", "auto": "none"},
+          "crop": "square"
+        },
+        {
+          "label": "underside",
+          "title": {"en": "The underside"},
+          "hint": {"en": "Turn it over."},
+          "capture": {"guide": "none", "auto": "none"},
+          "crop": "free"
+        }
+      ],
+      "guide": {
+        "svg": "<svg viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"4\"/></svg>",
+        "caption": {"en": "Good light, no shadow."},
+        "good": {"en": "Flat, in daylight"},
+        "bad": {"en": "Crumpled, in the dark"}
+      },
+      "question_placeholder": {"en": "What is on your mind?"},
+      "opening": {"en": "Let us see this leaf."},
+      "stages": [
+        [10, {"en": "Looking at the veins…", "de": "Die Adern…"}],
+        [60, {"en": "Reading the edges…"}]
+      ],
+      "texts": {"retake": {"en": "Try again"}}
+    },
+    {
+      "id": "stone",
+      "label": {"en": "A stone"},
+      "prompt": "You read stones. {language}. {photo_plan} {question_block}",
+      "photo_plan": "Photo 0 — the stone.",
+      "slots": [{"label": "face"}]
+    }
+  ],
+  "themes": [
+    {"key": "calm", "label": {"en": "Calm"}, "color": "#6b8f71"},
+    {"key": "growth", "label": {"en": "Growth"}, "color": "#a3b18a"},
+    {"key": "rest", "label": {"en": "Rest"}, "color": "#588157"}
+  ],
+  "messages": {
+    "reading_not_found": {"en": "No such leaf.", "de": "Kein solches Blatt."}
+  },
+  "already_read": {"en": "This leaf has been read."},
+  "texts": {"greeting": {"en": "Bring me a leaf."}},
+  "look": {
+    "palette": {"--r-ink": "#1f2a1f", "--r-paper": "#f4f1e8"},
+    "fonts": {"css_url": "https://fonts.example.com/css?family=Serif", "display": "Serif", "body": "Sans", "hand": ""}
+  }
+}
