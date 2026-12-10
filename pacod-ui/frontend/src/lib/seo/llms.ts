@@ -87,3 +87,41 @@ export function mainLlmsTxt({
 		''
 	].join('\n');
 }
+
+/** A reading site (site.json `kind: reading`), when its site.json has no `seo.llms_md`. */
+export function readingLlmsTxt({
+	origin,
+	siteName,
+	summary,
+	operator = PLACEHOLDER_OPERATOR,
+	legal = {}
+}: LlmsInput): string {
+	const where = operator.jurisdiction.en;
+	const has = (page: LegalLink) => Boolean(legal[page]);
+	const optional = (['privacy', 'terms', 'cookies'] as const).filter(has).map((page) =>
+		link(
+			{ privacy: 'Privacy Policy', terms: 'Terms and Conditions', cookies: 'Cookie Policy' }[page],
+			legal[page]!,
+			{
+				privacy: 'How personal data is processed.',
+				terms: 'Terms of use of the service.',
+				cookies: 'Cookies and consent categories.'
+			}[page]
+		)
+	);
+	return [
+		`# ${siteName}`,
+		'',
+		`> ${summary ?? `${siteName} reads photographs: you take the photos it asks for, ask a question if you like, and receive a written reading.`}`,
+		'',
+		`A reading needs an account. ${siteName} is operated by ${operator.name.en}, ${where.city}, ${where.country}. Contact: ${operator.email}.`,
+		'',
+		'## Start',
+		'',
+		link(siteName, localizedUrl(origin, '/read', 'en'), 'The entrance: choose a reading.'),
+		...(has('about') ? [link('About', legal.about!, `What ${siteName} is.`)] : []),
+		...(has('contact') ? [link('Contact', legal.contact!, 'How to reach us.')] : []),
+		...(optional.length ? ['', '## Optional', '', ...optional] : []),
+		''
+	].join('\n');
+}

@@ -8,7 +8,7 @@
 	 */
 	import { m } from '$lib/paraglide/messages';
 	import { X } from 'lucide-svelte';
-	import { ANALYTICS_SITES } from './queries';
+	import { ANALYTICS_SITES, createAnalyticsSitesQuery } from './queries';
 	import { RANGES, DEFAULT_RANGE, siteLabel } from './format';
 
 	let {
@@ -30,6 +30,9 @@
 	} = $props();
 
 	const hasFilters = $derived(rangeId !== DEFAULT_RANGE || !!site || !!profile);
+
+	const sitesQuery = createAnalyticsSitesQuery();
+	const sites = $derived<readonly string[]>($sitesQuery.data ?? ANALYTICS_SITES);
 
 	function clear() {
 		rangeId = DEFAULT_RANGE;
@@ -59,7 +62,7 @@
 		<label class="field-label" for="an-site">{m.analytics_filter_site()}</label>
 		<select id="an-site" class="field-input h-10" bind:value={site} onchange={() => onchange?.()}>
 			<option value="">{m.analytics_filter_all_sites()}</option>
-			{#each ANALYTICS_SITES as s (s)}
+			{#each sites as s (s)}
 				<option value={s}>{siteLabel(s)}{siteLabel(s) === s ? '' : ` (${s})`}</option>
 			{/each}
 		</select>

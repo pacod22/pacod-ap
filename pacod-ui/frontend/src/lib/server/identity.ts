@@ -121,7 +121,7 @@ function configure(): Identity {
 		logger.warn('identity.backchannel_logout_refused', {
 			issuer: issuerOrigin,
 			trusted_origins: __CSRF_TRUSTED_ORIGINS__,
-			fix: 'build the image with the build arg ID_ISSUER set to this issuer'
+			fix: 'build the image with this issuer in the build arg ID_ISSUERS (or ID_ISSUER)'
 		});
 	}
 

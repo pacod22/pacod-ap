@@ -288,8 +288,10 @@ removed at the callback). Without `REDIS_URL` the sessions live in process memor
 
 **`ID_ISSUER` is also a BUILD arg.** pacod-id's back-channel logout is a cross-site form POST carrying
 the issuer as `Origin`, and SvelteKit's CSRF check runs **before any hook** with the trusted origins
-baked in at build time. `svelte.config.js` reads `process.env.ID_ISSUER` into `csrf.trustedOrigins`;
-the Dockerfile takes `ARG ID_ISSUER`; compose passes `${PACOD_ID_ISSUER}`. `vite.config.ts` injects the
+baked in at build time. `svelte.config.js` reads `process.env.ID_ISSUERS` (CSV: every realm the
+image's sites sign in at — one image serves every site) and `ID_ISSUER` into `csrf.trustedOrigins`
+(`trustedOriginsFor`); the Dockerfile takes both build args; compose passes `${PACOD_ID_ISSUER}` and
+`${AP_ID_ISSUERS}`. `vite.config.ts` injects the
 list as `__CSRF_TRUSTED_ORIGINS__`, and at startup the server logs `identity.backchannel_logout_refused`
 when the issuer it runs with is not in it — otherwise every back-channel logout fails with a 403 that
 only pacod-id logs. Changing the issuer means **rebuilding** the image, not just restarting it.
@@ -571,13 +573,14 @@ The operator (the legal entity) and a site's legal documents are deployment data
   zod, caches by mtime, fills tokens (raw in text, escaped in HTML fields) and runs
   `checkSiteData()` at server start (hooks.server.ts): **fail closed** — with `SITES_DIR` set, a
   missing mount or a bad file stops the server, so the placeholder operator never shows on a live
-  site. `SITE_ID` is read only to find the site's folder (the analytics `X-Pacod-Site` is still
-  `currentSite()`).
+  site. The mtime cache itself is `lib/server/data-file.ts`.
 - `lib/server/legal.ts` decides each of /about, /contact, /privacy, /terms, /cookies: the site's set
-  → 302 to `LEGAL_PAGES_ORIGIN` (path + query kept) → the compiled document. The pages get their
-  document from a `+page.server.ts` load (`legalPage`/`contactPage`), which reads `url.search` so a
-  `?lang=` change re-runs it. The sitemap skips redirected pages (`redirectedLegalPaths`); llms.txt
-  links them where they live (`legalHref`).
+  → 302 to the site's `legal.origin` / `LEGAL_PAGES_ORIGIN` (path + query kept) → on an `app` site
+  the compiled document, on a `reading` site a 404. It also fills the tokens (`tokenValues`,
+  `siteLegalDoc`). The pages get their document from a `+page.server.ts` load
+  (`legalPage`/`contactPage`), which reads `url.search` so a `?lang=` change re-runs it. The sitemap
+  skips the pages not rendered here (`unservedLegalPaths`); llms.txt links them where they live
+  (`legalHref`, null where nowhere); the `(marketing)` footer links only `legalLinks`.
 - The compiled documents (`routes/(marketing)/<page>/content.ts`) are **functions of
   `LegalContext`** (the operator in the shape of the old constants: `COMPANY`, `legalName`, …), so
   their text is unchanged and shows the operator from `operator.json`. Server-only: the pages no
@@ -938,7 +941,8 @@ roles are the backend's, derived from the pacod-id token); use `userLabel`, `use
 
 There is no standalone compose here any more: the frontend is the `ap-frontend` service of
 `pacod-api/docker-compose.yml` (container `ap-frontend`, compose profile **`ui`**), built from this
-directory with the build arg `ID_ISSUER: ${PACOD_ID_ISSUER:-https://id.pacod.io}`.
+directory with the build args `ID_ISSUER: ${PACOD_ID_ISSUER:-https://id.pacod.io}` and
+`ID_ISSUERS: ${AP_ID_ISSUERS:-}` (a deployment's other realms, for its other sites).
 
 - **Server stack** (repo root): `make up-api` (the services, pacod-id, Caddy, Postgres, Redis, Qdrant),
   `make up-ui` (builds and starts `ap-frontend`), `make bootstrap` (first run: `init_db`,
@@ -1086,3 +1090,30 @@ Read the actual logs and trace the code path before proposing a root cause — d
 - `npm run check` is **0 errors / 0 warnings** and `npm run lint` (prettier + eslint) passes — keep it that
   way. (The old `$env/dynamic/private` "noise" was a `tsconfig.json` `include` override hiding
   SvelteKit's ambient types; it is gone.)
+
+---
+
+## Sites (`SITE_ID`, `site.json`)
+
+One image, one container per public site; see the README's "Sites" for the `site.json` format.
+
+- `lib/server/site.ts` is a **leaf** (zod, the env, `data-file.ts`): `siteId()`/`currentSite()`
+  (the analytics label and metrics `site`), `site()` (site.json over the defaults of its `kind`;
+  the default site `pacod` needs no file), `redirectFor()` and `isAllowedPath()`. `site-config.ts`
+  and `site-data.ts` build on it — never import those back into it: `metrics.ts` calls
+  `currentSite()` while modules are still loading, and a cycle there breaks the server's start.
+  `SITE_ID`/`SITES_DIR` are not site-env keys (no `PACOD_` mapping): they differ per container.
+- `hooks.server.ts` `handleSite` runs right after the request logger: the IndexNow key file, the
+  site's redirects, `/` → `home`, then the allow-list (plain-text 404). The infrastructure list
+  (`/_app/`, `/auth/`, `/api/`, `/t/pv`, `/site-assets/`, the crawler files, `/login`, …) is code,
+  so a site.json can never lock out the sign-in. Allow-list entries match themselves and what lies
+  beneath (`/me` ≠ `/metrics`); entries ending in `/` are prefixes.
+- Per site: `publicSiteConfig()` (name per locale, icons, OG image, `kind`, `theme`), the manifest,
+  `robots.txt` (`READING_DISALLOWED_PREFIXES` for a reading site), `sitemap.xml` (a reading site's
+  `READING_ROUTES`; never a path it does not serve), `llms.txt` (`readingLlmsTxt`, or the site's
+  `llms_md`), theme-color, the `(marketing)` chrome (the site's brand on a reading site), the
+  `(reading)` layout's default agent (`reading_agent`), the sign-in landing (`site().landing`), the
+  Redis session prefix (`sessionPrefix`). Nothing changes for the default site without a file
+  (`site-routes.test.ts` pins that).
+- The admin analytics/crawler site filters ask the API (`GET /api/v1/analytics/sites`) instead of
+  hard-coding `pacod`.

@@ -16,8 +16,15 @@
  * **Neutral names only.** The container sees neutral names (`GTM_ID`, …). `.env`
  * holds them as `PACOD_*`, and `pacod-api/docker-compose.yml` maps that prefix
  * onto the neutral names (see `site-env.ts`). Do not add prefixed reads here.
+ *
+ * **The site's file wins.** Where the site's `site.json` (`site.ts`) says the same
+ * thing as an env key — the name, the OG image, the legal pages' origin — the file
+ * wins; the env key is the default for a site whose file is silent (and for the
+ * built-in default site, which has none).
  */
 import { env } from '$env/dynamic/private';
+import { baseLocale, getLocale } from '$lib/paraglide/runtime';
+import { site, type SiteIcons, type SiteKind } from './site';
 import {
 	CONVERSION_EVENTS,
 	type ConversionEvent,
@@ -108,6 +115,10 @@ export interface PublicSiteConfig {
 	indexingEnabled: boolean;
 	/** The brand's favicon / app icons. */
 	icons: BrandIcons;
+	/** The site's kind (`app` | `reading`, site.ts). */
+	kind: SiteKind;
+	/** `color`: theme-color and the manifest's; `background`: the manifest's. */
+	theme: { color: string; background: string };
 	/**
 	 * Whether to open `frame-src` for youtube-nocookie.com.
 	 *
@@ -140,20 +151,41 @@ export function absoluteUrl(path: string, url?: URL): string {
 	return `${siteUrl(url)}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
-/** Brand name for `og:site_name` and the `<title>` suffix. */
-export function siteName(): string {
+/** The request's language, else the base one (outside a request). */
+function requestLocale(): string {
+	try {
+		return getLocale();
+	} catch {
+		return baseLocale;
+	}
+}
+
+/**
+ * Brand name for `og:site_name` and the `<title>` suffix, in `locale` (default: the
+ * request's): the site's `name` (else English, else any), else `SITE_NAME`, else PACOD.
+ */
+export function siteName(locale: string = requestLocale()): string {
+	const names = site().name;
+	if (names) return names[locale] ?? names.en ?? Object.values(names)[0];
 	return str(env.SITE_NAME) || 'PACOD';
 }
 
 /**
- * `LEGAL_PAGES_ORIGIN`: the operator's own website, where /about, /contact,
- * /privacy, /terms and /cookies are sent (302, path and query kept) when this
- * site has no legal set of its own (`$lib/server/legal.ts`). '' = render the
- * compiled documents. Throws on a value that is not a bare http(s) origin —
- * `checkSiteData()` calls it at server start, so a typo stops the server
- * instead of breaking the legal pages.
+ * Where /about, /contact, /privacy, /terms and /cookies are sent (302, path and
+ * query kept) when this site has no legal set of its own (`$lib/server/legal.ts`):
+ * the site's `legal.origin`, else `LEGAL_PAGES_ORIGIN`. '' = render the compiled
+ * documents.
  */
 export function legalPagesOrigin(): string {
+	return site().legalOrigin ?? envLegalPagesOrigin();
+}
+
+/**
+ * `LEGAL_PAGES_ORIGIN`: the operator's own website. Throws on a value that is not a
+ * bare http(s) origin — hooks.server.ts calls it at server start, so a typo stops
+ * the server instead of breaking the legal pages.
+ */
+export function envLegalPagesOrigin(): string {
 	const raw = str(env.LEGAL_PAGES_ORIGIN);
 	if (!raw) return '';
 	let parsed: URL;
@@ -250,20 +282,18 @@ export function indexNowKey(): string {
 }
 
 /** The brand's icon set (favicon, PWA icons, Apple touch icon). */
-export interface BrandIcons {
-	favicon: string;
-	icon192: string;
-	icon512: string;
-	appleTouch: string;
-}
+export type BrandIcons = SiteIcons;
 
+/** The site's icons (`site.json` `icons`), else the platform's own (`static/`). */
 export function brandIcons(): BrandIcons {
-	return {
-		favicon: '/favicon.svg',
-		icon192: '/icon-192.png',
-		icon512: '/icon-512.png',
-		appleTouch: '/apple-touch-icon.png'
-	};
+	return (
+		site().icons ?? {
+			favicon: '/favicon.svg',
+			icon192: '/icon-192.png',
+			icon512: '/icon-512.png',
+			appleTouch: '/apple-touch-icon.png'
+		}
+	);
 }
 
 /** True when the deployment invites indexing at all. Defaults to on. */
@@ -278,17 +308,20 @@ export function indexingEnabled(): boolean {
  * `<Seo>` component and the consent-gated tag loader reach it — a `.svelte` file
  * cannot import `$env/dynamic/private`.
  */
-export function publicSiteConfig(url?: URL): PublicSiteConfig {
-	const ogPath = str(env.SITE_OG_IMAGE) || '/og-pacod.png';
+export function publicSiteConfig(url?: URL, locale?: string): PublicSiteConfig {
+	const s = site();
+	const ogPath = s.ogImage ?? (str(env.SITE_OG_IMAGE) || '/og-pacod.png');
 	return {
 		siteUrl: siteUrl(url),
-		siteName: siteName(),
+		siteName: siteName(locale),
 		defaultOgImage: absoluteUrl(ogPath, url),
 		social: socialProfiles(),
 		verification: verificationTokens(),
 		tags: tagIds(),
 		indexingEnabled: indexingEnabled(),
 		icons: brandIcons(),
+		kind: s.kind,
+		theme: s.theme,
 		youtubeEmbedEnabled: bool(env.YOUTUBE_EMBED_ENABLED, false)
 	};
 }

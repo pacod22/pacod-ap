@@ -4,20 +4,29 @@
  * `SITE_INDEXING_ENABLED=false` turns this into a blanket `Disallow: /`. That is
  * the guard for the local stack and any staging host — an accidentally indexed
  * staging copy competes with production for the same content.
+ *
+ * Per site: an app site keeps the platform's private prefixes away from crawlers,
+ * a reading site its own (`$lib/seo/routes`); a site.json `seo.robots_disallow`
+ * adds to either.
  */
 import { indexingEnabled, siteUrl } from '$lib/server/site-config';
-import { DISALLOWED_PREFIXES } from '$lib/seo/routes';
+import { site } from '$lib/server/site';
+import { DISALLOWED_PREFIXES, READING_DISALLOWED_PREFIXES } from '$lib/seo/routes';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = ({ url, setHeaders }) => {
 	const origin = siteUrl(url);
+	const s = site();
 
 	const lines: string[] = ['User-agent: *'];
 
 	if (!indexingEnabled()) {
 		lines.push('Disallow: /');
 	} else {
-		for (const prefix of DISALLOWED_PREFIXES) lines.push(`Disallow: ${prefix}`);
+		const base = s.kind === 'reading' ? READING_DISALLOWED_PREFIXES : DISALLOWED_PREFIXES;
+		for (const prefix of new Set([...base, ...s.robotsDisallow])) {
+			lines.push(`Disallow: ${prefix}`);
+		}
 		lines.push('', `Sitemap: ${origin}/sitemap.xml`, `# LLM summary: ${origin}/llms.txt`);
 	}
 

@@ -140,15 +140,71 @@ contracting party in the Terms. Its facts show in every footer, the landing page
 - **The HTML in a legal set is trusted.** It is rendered as is (`{@html}`), like the compiled
   documents: deployment configuration, as trusted as the CSP hosts, never user content. Token
   values are escaped in HTML fields.
-- **Which content a page shows:** the site's own document; else, with `LEGAL_PAGES_ORIGIN`, a 302
-  to the operator's website (path and `?lang=` kept; the sitemap leaves those pages out); else the
-  compiled document (`routes/(marketing)/<page>/content.ts`) with the operator's facts.
+- **Which content a page shows:** the site's own document; else, with the site's `legal.origin` (else
+  `LEGAL_PAGES_ORIGIN`), a 302 to the operator's website (path and `?lang=` kept; the sitemap leaves
+  those pages out); else, on an `app` site, the compiled document
+  (`routes/(marketing)/<page>/content.ts`) with the operator's facts. The compiled documents describe
+  the platform, so a `reading` site never shows them: a page it has no document for is a 404, and
+  neither its footer, sitemap nor `llms.txt` links it.
 - **Checked at start:** with `SITES_DIR` set, an unmounted directory, a missing or invalid
   `operator.json`, an invalid legal file, a file for a language the app does not have, or files
   that disagree on `terms_version` stop the server with a message naming the file. Files are re-read
   when they change; one that turns invalid later keeps its last good version (logged).
 - **Without `SITES_DIR`** nothing changes: the placeholders in `src/lib/legal/company.ts` and the
   compiled documents, as before. An example directory is in `frontend/tests/fixtures/sites/`.
+
+### Sites: more than one public site from one image
+
+One image serves every public site of a deployment, one container each. A container's `SITE_ID`
+picks its folder in `SITES_DIR`, and the folder's `site.json` (format `pacod-site/1`) says what the
+site is. The default site, `pacod`, needs no file: without one it is the platform's web app, as
+before. Any other `SITE_ID` must have its `site.json`, or the server does not start.
+
+```
+<SITES_DIR>/<SITE_ID>/site.json     the site (format pacod-site/1)
+<SITES_DIR>/<SITE_ID>/static/       files served at /site-assets/ (icons, the social image)
+```
+
+| Key                 | Default (`app` · `reading`)                | Meaning                                                                                                                                                |
+| ------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kind`              | `app`                                      | `app`: the platform (landing page, chat, admin). `reading`: a reading agent's site — the reading app (`/read`, `/readings`, `/me`, `/r/`) and its legal pages |
+| `name{lang}`        | `SITE_NAME`, else PACOD                    | The brand: titles, `og:site_name`, the manifest, `{site.name}` in the legal set                                                                        |
+| `home`              | none · `/read`                             | Where `/` goes (307); none: `/` is the landing page                                                                                                    |
+| `landing`           | `/chat` · `home`                           | Where sign-in lands when nothing else was asked for                                                                                                    |
+| `reading_agent`     | none                                       | The reading app's agent when a link names none (a profile id)                                                                                          |
+| `icons`, `og_image` | the platform's · `SITE_OG_IMAGE`           | Paths (`/site-assets/…` for the site's own files) or https URLs; `icons` has `favicon`, `icon_192`, `icon_512`, `apple_touch`                          |
+| `theme`             | `#0e6e57` / `#ffffff`                      | `color` (theme-color, the manifest) and `background` (the manifest)                                                                                    |
+| `legal.origin`      | `LEGAL_PAGES_ORIGIN`                       | Where the legal pages live when the site has no document of its own                                                                                    |
+| `paths.allowed`     | every page · the reading app + legal pages | Pages served besides the infrastructure every site needs (sign-in, `/api/`, the crawler files, `/site-assets/`); anything else is a 404                |
+| `paths.redirects`   | none                                       | `{from, to, status}` (301 by default; 302, 307, 308) for old addresses, checked first; `from` may end in `/*`, and then `to` too (the rest of the path carried over); `to` may be another origin; the query is kept |
+| `seo.sitemap`       | the kind's list                            | `[{path, priority, changefreq}]`, replacing the built-in sitemap                                                                                       |
+| `seo.robots_disallow` | none                                     | Prefixes added to the kind's `Disallow` list                                                                                                           |
+| `seo.llms_md`       | the kind's summary                         | The whole `llms.txt` (`{origin}` and `{site.name}` filled in)                                                                                          |
+
+Where `site.json` and an env key say the same thing (the name, the social image, the legal origin),
+`site.json` wins. The site's origin is `SITE_URL` and its languages `ENABLED_LOCALES`: per container
+already, and the sign-in needs `SITE_URL` anyway.
+
+- **Checked at start:** an invalid `site.json`, a missing one for a site other than the default, or
+  a `/site-assets/` file it names that is not in `static/` stop the server.
+- **`/site-assets/<file>`** serves `static/` (images, `.json`, `.txt`, `.woff2`); a path that leaves
+  the folder is a 404, and an SVG goes out with a policy that forbids scripts.
+- **Analytics and metrics:** `SITE_ID` is the `X-Pacod-Site` value the backend receives and the
+  `site` label of every metric. Add it to the API's `ANALYTICS_TRUSTED_SITES`, or its calls count as
+  `unknown` and its page rows are refused. Scrape each extra container as a Prometheus job named
+  `frontend-<site>` (`FrontendDown` watches `frontend.*`).
+- **Sessions:** a site other than the default keeps its sign-in sessions under its own Redis prefix
+  and cookie name (`app_session-<site>`), apart from the default's `app_session`.
+- **Sign-in at another realm:** each container sets its own `ID_ISSUER`, `ID_CLIENT_ID`,
+  `ID_CLIENT_SECRET`, `SITE_URL` and `SESSION_SECRET`. The image's CSRF list is built from the build
+  args `ID_ISSUERS` (comma-separated: every realm the image's sites sign in at) and `ID_ISSUER`, so
+  each realm's back-channel logout is accepted; the server warns at start when its issuer is not in
+  it. The API accepts every issuer in its `ID_ISSUERS` (compose: `AP_ID_ISSUERS`), with the one
+  audience `pacod-api`. `CORS_EXTRA_ORIGINS` lists the extra sites' origins for the API.
+- **The edge:** `platform/caddy/ap.caddy` defines the snippets a deployment's other site imports:
+  `import ap_frontend <container>:3000` (health, `/api/*` streaming, `/internal/*` 404, the pages)
+  and, for a site with a native app, `import ap_native <label> <dir>` (`/native/api/*` to ap-api with
+  `X-Pacod-Site <label>`, `/.well-known/assetlinks.json` and `/native/oidc/callback` from `<dir>`).
 
 ## Features
 
@@ -215,8 +271,8 @@ Read at run time via `$env/dynamic/private`. In Docker they are set on the `ap-f
 | `ADMIN_API_INTERNAL_URL`                     | `http://localhost:3001`        | Server → `ap-admin-api` (all admin resources)                                                                |
 | `ENABLED_LOCALES`                            | all four                       | CSV of the UI languages the switchers offer                                                               |
 | `BODY_SIZE_LIMIT`                            | adapter default (512 KB)       | adapter-node max body — compose sets 50 MB to cover the largest upload                                    |
-| `SITES_DIR`                                  | _(unset)_                      | A mounted directory with the deployment's data: the operator and per-site legal documents (below). Set → it must exist and hold a valid `operator.json`, or the server does not start |
-| `SITE_ID`                                    | `pacod`                        | This frontend's site in `SITES_DIR` (`<SITES_DIR>/<SITE_ID>/legal/`); lowercase, ≤ 16 characters            |
+| `SITES_DIR`                                  | _(unset)_                      | A mounted directory with the deployment's data: the operator, the sites and their legal documents (above). Set → it must exist and hold a valid `operator.json`, or the server does not start |
+| `SITE_ID`                                    | `pacod`                        | This frontend's site: its folder in `SITES_DIR`, its analytics label (`X-Pacod-Site`) and metrics `site`; lowercase, ≤ 16 characters. Any but `pacod` needs `<SITES_DIR>/<SITE_ID>/site.json` |
 | `LEGAL_PAGES_ORIGIN`                         | _(unset)_                      | The operator's website: /about, /contact, /privacy, /terms and /cookies go there (302) unless the site has its own legal set. Compose maps it from `PACOD_LEGAL_PAGES_ORIGIN` |
 | `LOG_LEVEL`                                  | `debug` (dev) / `info` (prod)  | `debug \| info \| warn \| error`                                                                          |
 | `VITE_API_PROXY_TARGET`                      | `http://localhost:8000`        | Vite dev-server proxy target only                                                                         |
@@ -262,7 +318,8 @@ npm run build      # production build → build/
   (`safeExternalUrl`).
 - Tracking waits for consent: `hasAnalyticsConsent()` / `hasMarketingConsent()`.
 - The legal sets in `SITES_DIR` are trusted HTML (deployment configuration); the operator's values
-  may not contain markup characters.
+  may not contain markup characters. A `site.json`'s redirects never produce a protocol-relative
+  target (`/old//evil.example` cannot become `//evil.example`).
 
 ## Adding a feature
 

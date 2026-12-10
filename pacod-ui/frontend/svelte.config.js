@@ -7,23 +7,34 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
  * issuer as its Origin; `@pacod/id-sveltekit` documents this).
  *
  * Read at BUILD time — SvelteKit bakes the list into the server and checks it
- * before any hook runs — from `ID_ISSUER`, the same variable the server reads at
- * run time (the Dockerfile takes it as a build arg). The server warns at startup
- * when the issuer it runs with is not in this list (lib/server/identity.ts).
+ * before any hook runs. One image serves every site of a deployment, and each site
+ * may sign in at its own pacod-id realm (its own issuer), so the list is
+ * `ID_ISSUERS` (comma-separated) together with `ID_ISSUER`, the variable the server
+ * reads at run time (the Dockerfile takes both as build args). The server warns at
+ * startup when the issuer it runs with is not in this list (lib/server/identity.ts).
  *
- * @param {string | undefined} issuer
+ * @param {string[]} issuers
  * @returns {string[]}
  */
-function trustedOriginsFor(issuer) {
-	if (!issuer) return [];
-	try {
-		return [new URL(issuer).origin];
-	} catch {
-		throw new Error(`ID_ISSUER is not a URL: ${issuer}`);
-	}
+export function trustedOriginsFor(issuers) {
+	const origins = issuers
+		.flatMap((value) => value.split(','))
+		.map((issuer) => issuer.trim())
+		.filter(Boolean)
+		.map((issuer) => {
+			try {
+				return new URL(issuer).origin;
+			} catch {
+				throw new Error(`ID_ISSUERS / ID_ISSUER: not a URL: ${issuer}`);
+			}
+		});
+	return [...new Set(origins)];
 }
 
-export const csrfTrustedOrigins = trustedOriginsFor(process.env.ID_ISSUER);
+export const csrfTrustedOrigins = trustedOriginsFor([
+	process.env.ID_ISSUERS ?? '',
+	process.env.ID_ISSUER ?? ''
+]);
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -44,7 +55,7 @@ const config = {
 
 		// CSRF protection is built into SvelteKit form actions. Keep it on:
 		// `checkOrigin` is deprecated in favour of `trustedOrigins`; the request's
-		// own origin is always trusted, plus pacod-id's (see `csrfTrustedOrigins`).
+		// own origin is always trusted, plus pacod-id's issuers (see `csrfTrustedOrigins`).
 		csrf: {
 			trustedOrigins: csrfTrustedOrigins
 		},

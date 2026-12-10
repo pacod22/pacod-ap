@@ -25,6 +25,7 @@
 		VERIFICATION_STATES,
 		type CrawlerFilters
 	} from '$lib/features/crawlers/queries';
+	import { BACKEND_SITES, createAnalyticsSitesQuery } from '$lib/features/analytics/queries';
 
 	const PAGE_SIZE = 50;
 	/** Bots worth calling out by name when they go quiet. */
@@ -37,6 +38,11 @@
 	let categoryFilter = $state('');
 	let verifiedFilter = $state('');
 	let siteFilter = $state('');
+	// The frontends' sites (`ANALYTICS_TRUSTED_SITES`): crawlers reach only those.
+	const sitesQuery = createAnalyticsSitesQuery();
+	const siteChoices = $derived(
+		($sitesQuery.data ?? ['pacod']).filter((s) => !BACKEND_SITES.includes(s))
+	);
 	let errorsOnly = $state(false);
 	let windowHours = $state(24);
 	let offset = $state(0);
@@ -269,7 +275,7 @@
 
 		<select class="field-input h-10" bind:value={siteFilter} onchange={resetPage}>
 			<option value="">{m.crawlers_filter_all_sites()}</option>
-			<option value="pacod">pacod</option>
+			{#each siteChoices as s (s)}<option value={s}>{s}</option>{/each}
 		</select>
 
 		<select class="field-input h-10" bind:value={windowHours} onchange={resetPage}>

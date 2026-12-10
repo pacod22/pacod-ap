@@ -12,13 +12,17 @@ import { z } from 'zod';
 import { api } from '$lib/api/client';
 
 /**
- * Where a request came in. Mirrors the site values the backend emits today:
- * `pacod` (the web app), `internal` (background jobs), `unknown` (legacy rows
- * from before analytics, or direct calls). Rows are parsed as plain strings, so
- * historical rows carrying a retired site still load and display raw.
+ * Where a request came in: `pacod` (the web app), a deployment's other sites
+ * (`ANALYTICS_TRUSTED_SITES`), `internal` (background jobs), `unknown` (legacy rows
+ * from before analytics, or direct calls). The filters offer what
+ * `GET /analytics/sites` says; this is their choice until it answers. Rows are
+ * parsed as plain strings, so historical rows carrying a retired site still load
+ * and display raw.
  */
 export const ANALYTICS_SITES = ['pacod', 'internal', 'unknown'] as const;
 export type AnalyticsSite = (typeof ANALYTICS_SITES)[number];
+/** The backend's own sites: no frontend (and no crawler visit) carries them. */
+export const BACKEND_SITES: readonly string[] = ['internal', 'unknown'];
 
 export type AnalyticsBucket = 'hour' | 'day';
 
@@ -224,6 +228,7 @@ export interface UserListFilters {
 
 export const analyticsKeys = {
 	all: ['analytics'] as const,
+	sites: () => [...analyticsKeys.all, 'sites'] as const,
 	overview: (f: AnalyticsFilters) => [...analyticsKeys.all, 'overview', f] as const,
 	users: (f: UserListFilters) => [...analyticsKeys.all, 'users', f] as const,
 	user: (id: string, f: AnalyticsFilters) => [...analyticsKeys.all, 'user', id, f] as const,
@@ -248,6 +253,18 @@ function baseParams(f: { since_hours: number; site?: string; profile_id?: string
 // ----- Queries -----------------------------------------------------------
 // Wrap each call in `$derived(...)` at the call site — createQuery with plain
 // options never re-fires when the filters change.
+
+const SitesSchema = z.object({ sites: z.array(z.string()) });
+
+/** The site values rows carry (`ANALYTICS_TRUSTED_SITES`, then internal and unknown). */
+export function createAnalyticsSitesQuery() {
+	return createQuery({
+		queryKey: analyticsKeys.sites(),
+		queryFn: async () =>
+			SitesSchema.parse(await api.get<unknown>('/v1/analytics/sites')).sites as string[],
+		staleTime: 5 * 60_000
+	});
+}
 
 export function createAnalyticsOverviewQuery(f: AnalyticsFilters) {
 	const p = baseParams(f);

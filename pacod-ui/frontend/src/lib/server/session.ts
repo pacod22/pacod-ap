@@ -7,7 +7,7 @@
  * gauge. The browser holds only an opaque session id in an HttpOnly cookie;
  * the tokens never leave the server.
  *
- * Keys (prefix `app_session`):
+ * Keys (prefix `app_session`; `app_session-<site>` on any site but the default):
  *   - `app_session:{id}`        the session (tokens, `sub`, `sid`, expiry)
  *   - `app_session_sid:{sid}`   its id, for pacod-id's back-channel logout
  *   - `app_session_lock:{id}`   one token refresh at a time
@@ -19,11 +19,21 @@ import { Redis } from 'ioredis';
 import type { RedisLike } from '@pacod/id-sveltekit';
 import { env } from '$env/dynamic/private';
 import { createLogger } from '$lib/server/logger';
+import { DEFAULT_SITE_ID, siteId } from '$lib/server/site';
 
 const logger = createLogger('session');
 
-/** The Redis key prefix of the sessions (and the store's cookie name). */
-export const SESSION_PREFIX = 'app_session';
+/**
+ * The Redis key prefix of the sessions (and the store's cookie name): `app_session`
+ * for the default site, `app_session-<SITE_ID>` for any other, so two sites sharing
+ * one Redis keep their sessions (and the sessions gauge) apart. The `-` keeps a
+ * site's keys clear of the default's `app_session_sid:` and `app_session_lock:`.
+ */
+export const SESSION_PREFIX = sessionPrefix(siteId());
+
+export function sessionPrefix(site: string): string {
+	return site === DEFAULT_SITE_ID ? 'app_session' : `app_session-${site}`;
+}
 
 /** The store could not answer — distinct from "no such session". */
 export class SessionStoreUnavailableError extends Error {

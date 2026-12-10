@@ -7,11 +7,17 @@
  * Russian content discoverable at all, since locale is otherwise a cookie.
  *
  * Emits nothing but the root when indexing is disabled, matching `robots.txt`.
+ *
+ * Per site: an app site lists the platform's public pages and released agents, a
+ * reading site its door and legal pages; a site.json `seo.sitemap` replaces either.
+ * A page the site does not render — a legal page redirected to the operator's
+ * website or missing, a path outside its allow-list — is never listed.
  */
 import { indexingEnabled, siteUrl } from '$lib/server/site-config';
-import { sitemapRoutes } from '$lib/seo/routes';
+import { READING_ROUTES, sitemapRoutes, type SitemapEntry } from '$lib/seo/routes';
 import { fetchPublicAgents } from '$lib/server/public-agents';
-import { redirectedLegalPaths } from '$lib/server/legal';
+import { unservedLegalPaths } from '$lib/server/legal';
+import { isAllowedPath, site, type Site } from '$lib/server/site';
 import { defaultUrl, localizedUrl } from '$lib/seo/types';
 import { locales, type Locale } from '$lib/paraglide/runtime';
 import type { RequestHandler } from './$types';
@@ -26,12 +32,21 @@ function xml(value: string): string {
 		.replace(/'/g, '&apos;');
 }
 
+/** The site's pages for the sitemap (before leaving out what it does not render). */
+async function siteRoutes(s: Site, fetch: typeof globalThis.fetch): Promise<SitemapEntry[]> {
+	if (s.sitemap) return s.sitemap.map((e) => ({ ...e, localized: true }));
+	if (s.kind === 'reading') return READING_ROUTES;
+	// Released agents' pages (Agent editor); built-in slugs if the API is down.
+	const listed = await fetchPublicAgents(fetch);
+	return sitemapRoutes(listed ? listed.map((a) => a.slug) : undefined);
+}
+
 export const GET: RequestHandler = async ({ url, setHeaders, fetch }) => {
 	const origin = siteUrl(url);
-	// Released agents' pages (Agent editor); built-in slugs if the API is down.
-	const listed = indexingEnabled() ? await fetchPublicAgents(fetch) : null;
+	const s = site();
+	const skip = unservedLegalPaths();
 	const routes = indexingEnabled()
-		? sitemapRoutes(listed ? listed.map((a) => a.slug) : undefined, redirectedLegalPaths())
+		? (await siteRoutes(s, fetch)).filter((r) => !skip.has(r.path) && isAllowedPath(s, r.path))
 		: [];
 
 	const entries = routes.map((route) => {

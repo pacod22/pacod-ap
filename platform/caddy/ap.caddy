@@ -18,14 +18,130 @@
 # Upstreams are service names on pacod-net. Everything goes through the SvelteKit frontend
 # (ap-frontend), whose auth proxy turns the session cookie into a Bearer token and routes to
 # ap-api / ap-admin-api; only /health reaches ap-api directly.
+#
+# A deployment's other sites (one more frontend container each, from the same image with its
+# own SITE_ID; pacod-ui/README.md, "Sites") import the snippets below in their own site block,
+# from a file the edge imports after this one (pacod-stack: /etc/caddy/deployment/*.caddy):
+#
+#   example.org {
+#       import ap_frontend ap-frontend-example:3000
+#   }
+#
+# and, for a site with a native app, before that import:
+#
+#       import ap_native example-app /srv/deployment/example
 
-{$AP_SITE:www.pacod.io:443} {
-	{$AP_SITE_OPTIONS}
-
+# The routes of a site served by an ap frontend container. {args[0]}: that container, e.g.
+# ap-frontend:3000.
+(ap_frontend) {
 	# Health check passthrough — hit the main API directly (no auth needed).
 	handle /health {
 		reverse_proxy ap-api:8000
 	}
+
+	# /api/* — all browser API calls go through SvelteKit so the handleApiProxy
+	# hook can convert session cookies to Bearer tokens before forwarding to the
+	# Python backends. `flush_interval -1` and the 10-minute timeouts are what make
+	# SSE chat tokens arrive one at a time and keep long agent turns from being cut
+	# off — do not trim them.
+	handle /api/* {
+		reverse_proxy {args[0]} {
+			flush_interval -1
+			transport http {
+				read_timeout 10m
+				write_timeout 10m
+				response_header_timeout 10m
+			}
+			header_up Host {host}
+			header_up X-Forwarded-Host {hostport}
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	# Block /internal/* from the public edge. These SvelteKit routes
+	# (monitoring-auth, metrics) are meant only for internal callers:
+	# Caddy forward_auth subrequests and Prometheus scrape both hit the frontend
+	# DIRECTLY over pacod-net, bypassing this site — so a 404 here does not affect
+	# them. Without this, the catch-all below would proxy /internal/metrics (the
+	# Prometheus endpoint) to any public visitor. `handle` is path-specific, so this
+	# is evaluated before the terminal catch-all regardless of source order.
+	handle /internal/* {
+		respond 404
+	}
+
+	# SvelteKit frontend shell — pages and static assets (JS, CSS, fonts).
+	# No streaming needed here; regular buffered proxy avoids chunked-encoding
+	# conflicts that cause NS_ERROR_CORRUPTED_CONTENT on static files.
+	# X-Forwarded-Host lets adapter-node reconstruct the public origin for
+	# SvelteKit's CSRF check (HOST_HEADER=x-forwarded-host in env). {hostport}, not
+	# {host}: on a non-default port ("app.localhost:8800") {host} drops the port; on
+	# 443 the browser sends none, so both are the same.
+	handle {
+		reverse_proxy {args[0]} {
+			header_up Host {host}
+			header_up X-Forwarded-Host {hostport}
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+}
+
+# A native app's routes on a site (import it before ap_frontend). {args[0]}: the app's analytics
+# label (the X-Pacod-Site value; it must be in ANALYTICS_TRUSTED_SITES). {args[1]}: a folder
+# holding .well-known/assetlinks.json and native/oidc/callback.html.
+(ap_native) {
+	# The app's API: /native/api/v1/… → ap-api's /api/v1/…, the caller's Bearer kept. The
+	# frontend's proxy (/api/*) would refuse a request without a session cookie and replace
+	# Authorization with the session's, so this is the one route to ap-api that leaves the
+	# caller's header intact. Matched on /native/api/* rather than /native/*, so nothing else
+	# of ap-api is on the public edge. `handle` + `uri strip_prefix`, NOT `handle_path`:
+	# handle_path strips the whole matched prefix (/native/api) and every route 404s.
+	handle /native/api/* {
+		uri strip_prefix /native
+		reverse_proxy ap-api:8000 {
+			flush_interval -1
+			transport http {
+				read_timeout 10m
+				write_timeout 10m
+				response_header_timeout 10m
+			}
+			header_up Host {host}
+			header_up X-Forwarded-Host {hostport}
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			# Usage analytics: the api attributes this traffic to the app. Set (overwrite),
+			# and strip the SSR opt-out, so a client can neither relabel nor hide its calls.
+			header_up X-Pacod-Site {args[0]}
+			header_up -X-Pacod-Internal
+		}
+	}
+
+	# Android App Links: proves the app owns this origin, which is what lets the OS hand
+	# /native/oidc/callback to the app rather than to a browser. A file, not `respond`:
+	# Caddy substitutes {…} placeholders in respond bodies, and a JSON literal starts with one.
+	handle /.well-known/assetlinks.json {
+		root * {args[1]}
+		header Content-Type application/json
+		file_server
+	}
+
+	# The app's OIDC redirect URI. With a verified App Link the OS hands it to the app;
+	# otherwise this page renders and offers a tap. Its query carries the authorization
+	# code: no Referer leaves it.
+	handle /native/oidc/callback {
+		root * {args[1]}
+		rewrite * /native/oidc/callback.html
+		header Referrer-Policy no-referrer
+		file_server
+	}
+}
+
+{$AP_SITE:www.pacod.io:443} {
+	{$AP_SITE_OPTIONS}
 
 	# Monitoring UI (Grafana) served under /monitoring. The prefix is NOT stripped —
 	# Grafana is configured to serve from this sub-path (GF_SERVER_ROOT_URL +
@@ -62,52 +178,5 @@
 		}
 	}
 
-	# /api/* — all browser API calls go through SvelteKit so the handleApiProxy
-	# hook can convert session cookies to Bearer tokens before forwarding to the
-	# Python backends. `flush_interval -1` and the 10-minute timeouts are what make
-	# SSE chat tokens arrive one at a time and keep long agent turns from being cut
-	# off — do not trim them.
-	handle /api/* {
-		reverse_proxy ap-frontend:3000 {
-			flush_interval -1
-			transport http {
-				read_timeout 10m
-				write_timeout 10m
-				response_header_timeout 10m
-			}
-			header_up Host {host}
-			header_up X-Forwarded-Host {hostport}
-			header_up X-Real-IP {remote_host}
-			header_up X-Forwarded-For {remote_host}
-			header_up X-Forwarded-Proto {scheme}
-		}
-	}
-
-	# Block /internal/* from the public edge. These SvelteKit routes
-	# (monitoring-auth, metrics) are meant only for internal callers:
-	# Caddy forward_auth subrequests and Prometheus scrape both hit ap-frontend:3000
-	# DIRECTLY over pacod-net, bypassing this site — so a 404 here does not affect
-	# them. Without this, the catch-all below would proxy /internal/metrics (the
-	# Prometheus endpoint) to any public visitor. `handle` is path-specific, so this
-	# is evaluated before the terminal catch-all regardless of source order.
-	handle /internal/* {
-		respond 404
-	}
-
-	# SvelteKit frontend shell — pages and static assets (JS, CSS, fonts).
-	# No streaming needed here; regular buffered proxy avoids chunked-encoding
-	# conflicts that cause NS_ERROR_CORRUPTED_CONTENT on static files.
-	# X-Forwarded-Host lets adapter-node reconstruct the public origin for
-	# SvelteKit's CSRF check (HOST_HEADER=x-forwarded-host in env). {hostport}, not
-	# {host}: on a non-default port ("app.localhost:8800") {host} drops the port; on
-	# 443 the browser sends none, so both are the same.
-	handle {
-		reverse_proxy ap-frontend:3000 {
-			header_up Host {host}
-			header_up X-Forwarded-Host {hostport}
-			header_up X-Real-IP {remote_host}
-			header_up X-Forwarded-For {remote_host}
-			header_up X-Forwarded-Proto {scheme}
-		}
-	}
+	import ap_frontend ap-frontend:3000
 }

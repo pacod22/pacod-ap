@@ -159,7 +159,9 @@ connects to Postgres directly, not via PgBouncer).
   `registered|anonymous|bot` — the split Caddy can't derive from an opaque session cookie),
   `pacod_frontend_active_sessions` gauge (live server-side sign-in sessions in Redis),
   `pacod_frontend_crawler_requests_total{bot,category,verified,status}`, + default Node process
-  metrics. Every `pacod_frontend_*` series carries `site="pacod"` (a prom-client default label).
+  metrics. Every `pacod_frontend_*` series carries `site="<SITE_ID>"` (a prom-client default
+  label; `pacod` unless set). A deployment's other sites run more frontend containers from the
+  same image (pacod-ui/README.md, "Sites"); scrape each as a job named `frontend-<site>`.
 - **Native**: `pacod-qdrant` (`:6333/metrics`).
 - **Exporters**: postgres (`pacod-postgres-exporter`), pgbouncer (`ap-pgbouncer-exporter`), redis
   (`ap-redis-exporter`), node (host, `pacod-node-exporter`), cadvisor (containers, `pacod-cadvisor`).
@@ -193,7 +195,7 @@ Starter rules in `prometheus/alerts/` (service down, 5xx rate, p95 latency, guar
 spikes, Postgres/Redis down, pool/disk/memory pressure, container restart loops).
 `web.rules.yml` adds the edge/web layer: `FrontendDown`, `CaddyEdgeDown`,
 `HighEdge5xxRate`, `EdgeTrafficDropToZero` (an app-wide outage signal); `FrontendDown` watches
-`up{job="frontend"}`, and the crawler rules aggregate `by (site)` (the Googlebot/Bingbot
+`up{job=~"frontend.*"}` (every site's frontend), and the crawler rules aggregate `by (site)` (the Googlebot/Bingbot
 *absence* arm stays global so a site that isn't crawled can't page forever). `gw.rules.yml` holds
 the gateway's own rules (see *What gets scraped*). `app.rules.yml` group
 `pacod-llm`: `LlmErrorRateHigh` (>10% error/timeout per site+model over 15m, min 10 calls),

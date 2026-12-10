@@ -11,7 +11,6 @@
  */
 import { env } from '$env/dynamic/private';
 import { logger } from './logger';
-import type { FrontendSite } from './site';
 
 const FLUSH_INTERVAL_MS = 10_000;
 const FLUSH_AT_ROWS = 100;
@@ -99,7 +98,8 @@ export function createBatchSink<T>(opts: { name: string; path: string }): BatchS
 /** Wire shape of `POST /api/v1/analytics/ingest/web-requests` (kind is always 'page'). */
 export interface WebRequestRow {
 	occurred_at: string;
-	site: FrontendSite;
+	/** The frontend's `SITE_ID` (site.ts `currentSite`). */
+	site: string;
 	user_id: string | null;
 	user_type: 'registered' | 'anonymous';
 	method: string;
@@ -112,7 +112,8 @@ export interface WebRequestRow {
 export interface PageViewRow {
 	occurred_at: string;
 	pageview_id: string;
-	site: FrontendSite;
+	/** The frontend's `SITE_ID` (site.ts `currentSite`). */
+	site: string;
 	user_id: string | null;
 	route: string;
 	locale: string | null;

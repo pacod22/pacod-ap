@@ -1,5 +1,6 @@
 """Usage analytics: requests + LLM usage by site (domain), profile and user.
 
+GET  /api/v1/analytics/sites                 — the site values rows carry (admin)
 GET  /api/v1/analytics/overview              — totals, series, site×profile, models (admin)
 GET  /api/v1/analytics/users                 — per-user usage table (admin)
 GET  /api/v1/analytics/users/{user_id}       — one user's drill-down (admin)
@@ -25,6 +26,7 @@ from admin_api.dependencies import require_admin
 from admin_api.ingest_auth import require_ingest_token
 from admin_api.schemas import (
     AnalyticsOverview,
+    AnalyticsSites,
     AnalyticsUserDetail,
     AnalyticsUserList,
     PageViewIngest,
@@ -36,6 +38,7 @@ from app.core.config import get_settings
 from app.core.db import get_db
 from app.core.db_models import ACTIVITY_ACTIONS, PageView, WebRequest
 from app.core.logging import get_logger
+from app.core.request_context import known_sites
 from app.guards.auth import AuthenticatedUser
 from app.services import analytics_queries as aq
 
@@ -49,8 +52,15 @@ MAX_DWELL_DELTA_MS = 30 * 60 * 1000
 Bucket = Literal["hour", "day"]
 
 
-# NOTE: literal paths (/overview, /users, /ingest/*) are declared before
+# NOTE: literal paths (/sites, /overview, /users, /ingest/*) are declared before
 # /users/{user_id}.
+
+
+@router.get("/sites", response_model=AnalyticsSites)
+async def analytics_sites(_: AuthenticatedUser = Depends(require_admin)):
+    """The sites ``ANALYTICS_TRUSTED_SITES`` allows, then ``internal`` and ``unknown``:
+    what the filters offer (rows of a retired site still show under "all sites")."""
+    return AnalyticsSites(sites=known_sites())
 
 
 @router.get("/overview", response_model=AnalyticsOverview)

@@ -1,28 +1,31 @@
 /**
  * GET /manifest.webmanifest
  *
- * A route rather than a file in `static/`, because the name follows each
- * deployment's `SITE_NAME`, so a new deployment needs no new asset.
+ * A route rather than a file in `static/`, because the name, the icons, the
+ * colours and the start page follow each site (`SITE_NAME`, site.json), so a new
+ * deployment needs no new asset.
  */
 import { publicSiteConfig } from '$lib/server/site-config';
+import { site } from '$lib/server/site';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = ({ url, setHeaders }) => {
-	const site = publicSiteConfig(url);
+	const config = publicSiteConfig(url);
+	const start = site().home ?? '/';
 
 	const manifest = {
-		name: site.siteName,
-		short_name: site.siteName,
-		start_url: '/',
+		name: config.siteName,
+		short_name: config.siteName,
+		start_url: start,
 		scope: '/',
 		display: 'standalone',
-		// Matches the theme-color meta in the root layout (the brand teal, --teal).
-		theme_color: '#0e6e57',
-		background_color: '#ffffff',
+		// Matches the theme-color meta in the root layout.
+		theme_color: config.theme.color,
+		background_color: config.theme.background,
 		icons: [
-			{ src: site.icons.icon192, sizes: '192x192', type: 'image/png' },
-			{ src: site.icons.icon512, sizes: '512x512', type: 'image/png' },
-			{ src: site.icons.icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+			{ src: config.icons.icon192, sizes: '192x192', type: 'image/png' },
+			{ src: config.icons.icon512, sizes: '512x512', type: 'image/png' },
+			{ src: config.icons.icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
 		]
 	};
 

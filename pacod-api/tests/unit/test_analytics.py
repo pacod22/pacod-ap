@@ -401,8 +401,28 @@ class TestIngest:
             WebRequestIngest(rows=[row] * 501)
         with pytest.raises(ValidationError):  # api-only sites are not ingestable
             WebRequestIngest(rows=[{**row, "site": "unknown"}])
+        with pytest.raises(ValidationError):  # nor a site the setting does not trust
+            WebRequestIngest(rows=[{**row, "site": "example"}])
         with pytest.raises(ValidationError):
             PageViewIngest(rows=[{"pageview_id": "not-a-uuid", "site": "pacod", "route": "/"}])
+
+    def test_ingest_takes_every_trusted_site(self, monkeypatch):
+        monkeypatch.setattr(get_settings(), "analytics_trusted_sites", "pacod,example")
+        row = {"site": "Example", "user_type": "anonymous", "route": "/"}
+        assert WebRequestIngest(rows=[row]).rows[0].site == "example"
+        pv = {"pageview_id": str(uuid.uuid4()), "site": "example", "route": "/"}
+        assert PageViewIngest(rows=[pv]).rows[0].site == "example"
+        with pytest.raises(ValidationError):
+            WebRequestIngest(rows=[{**row, "site": "internal"}])
+
+    async def test_sites_follow_the_setting(self, monkeypatch):
+        monkeypatch.setattr(get_settings(), "analytics_trusted_sites", "pacod,example")
+        assert (await routes.analytics_sites(_=None)).sites == [
+            "example",
+            "pacod",
+            "internal",
+            "unknown",
+        ]
 
     async def test_page_views_clamped_and_persisted(self, db):
         pv = str(uuid.uuid4())

@@ -5,6 +5,8 @@ process, so the Host header alone can't tell them apart:
 
   ================  =====================================================
   ``pacod``         the platform's web app — SvelteKit ``frontend`` proxies /api/*
+  ``<site>``        a deployment's other sites: one frontend container each, its
+                    ``SITE_ID`` (and a native app's label, set by the edge)
   ``internal``      no request at all (workers)
   ``unknown``       a direct call without the header (dev, curl, an OpenAI
                     client on ``/v1/*``)
@@ -14,9 +16,10 @@ Rows written before Open-WebUI was retired may still carry ``openwebui``; they
 are kept as they are and only no longer produced.
 
 The site travels in an explicit ``X-Pacod-Site`` header that every trusted hop
-*overwrites* (never appends): the SvelteKit proxy and SSR fetch. A spoofed value
-can at worst mislabel an analytics row — it is never used for authorization —
-and only allow-listed values are accepted.
+*overwrites* (never appends): the SvelteKit proxy and SSR fetch, and the edge for a
+native app's routes. A spoofed value can at worst mislabel an analytics row — it is
+never used for authorization — and only the values in ``ANALYTICS_TRUSTED_SITES``
+are accepted (``trusted_sites()``).
 
 ``RequestContextMiddleware`` opens a ``RequestContext`` per HTTP request. Code
 deeper in the request (the auth guard, ``debug_scope``) fills in ``user_id`` /
@@ -51,7 +54,6 @@ INTERNAL_HEADER = "x-pacod-internal"
 
 SITE_INTERNAL = "internal"
 SITE_UNKNOWN = "unknown"
-KNOWN_SITES = frozenset({"pacod", SITE_INTERNAL, SITE_UNKNOWN})
 
 # Never recorded as api requests: health/metrics probes and the OpenAI model
 # list, which OpenAI clients poll on their own schedule (it would dominate the
@@ -116,17 +118,30 @@ def site_scope(site: str) -> Iterator[RequestContext]:
         _request_ctx.reset(token)
 
 
-def _trusted_sites() -> frozenset[str]:
+def trusted_sites() -> frozenset[str]:
+    """The sites a request may claim (``ANALYTICS_TRUSTED_SITES``), lower-case.
+
+    ``internal`` and ``unknown`` are never among them: no request can claim to be a
+    worker, and ``unknown`` is what an unclaimed request becomes.
+    """
     from app.core.config import get_settings
 
     raw = get_settings().analytics_trusted_sites or ""
-    return frozenset(s.strip() for s in raw.split(",") if s.strip())
+    return frozenset(s.strip().lower() for s in raw.split(",") if s.strip()) - {
+        SITE_INTERNAL,
+        SITE_UNKNOWN,
+    }
+
+
+def known_sites() -> list[str]:
+    """Every site value rows can carry today: the trusted ones, then internal and unknown."""
+    return [*sorted(trusted_sites()), SITE_INTERNAL, SITE_UNKNOWN]
 
 
 def resolve_site(headers: dict[str, str]) -> str:
     """Map a request to its site. ``headers`` keys are lower-case."""
     claimed = (headers.get(SITE_HEADER) or "").strip().lower()
-    if claimed and claimed in _trusted_sites():
+    if claimed and claimed in trusted_sites():
         return claimed
     return SITE_UNKNOWN
 
