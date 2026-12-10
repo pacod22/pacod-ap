@@ -411,7 +411,7 @@
 				{#each NOTE_LANGUAGES as lang (lang)}
 					<label class="field">
 						<span>{LANGUAGE_LABELS[lang]}</span>
-						<textarea class="field-input" rows="2" bind:value={uploadNotes[lang]}></textarea>
+						<textarea class="field-textarea" rows="2" bind:value={uploadNotes[lang]}></textarea>
 					</label>
 				{/each}
 			</fieldset>
@@ -476,7 +476,7 @@
 		{#each NOTE_LANGUAGES as lang (lang)}
 			<label class="field">
 				<span>{LANGUAGE_LABELS[lang]}</span>
-				<textarea class="field-input" rows="3" bind:value={editNotes[lang]}></textarea>
+				<textarea class="field-textarea" rows="3" bind:value={editNotes[lang]}></textarea>
 			</label>
 		{/each}
 		{#if notesError}<p class="err">{notesError}</p>{/if}

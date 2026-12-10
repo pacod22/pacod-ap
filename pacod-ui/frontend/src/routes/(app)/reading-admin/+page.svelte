@@ -255,7 +255,7 @@
 				</p>
 			{/if}
 			<textarea
-				class="field-input spec-text"
+				class="field-textarea spec-text"
 				rows="18"
 				spellcheck="false"
 				bind:value={specText}
