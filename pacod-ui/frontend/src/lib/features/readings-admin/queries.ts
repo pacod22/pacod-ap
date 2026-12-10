@@ -156,21 +156,39 @@ export function createReadingDetailQuery(id: string | null) {
 	});
 }
 
-export function createReadingConfigQuery(profileId: string | null) {
+/**
+ * The reading agent the admin Readings page's settings and spec belong to: the
+ * top-bar scope when that is a reading agent. `null` under "All profiles", or
+ * when the scope is another kind of agent: the page then asks which reading agent
+ * rather than showing (and saving) a chat agent's reading settings.
+ */
+export function scopedReadingAgent<T extends { id: string; ui_kind?: string }>(
+	profiles: readonly T[],
+	scope: string | null
+): T | null {
+	if (!scope) return null;
+	return profiles.find((p) => p.id === scope && p.ui_kind === 'reading') ?? null;
+}
+
+/** `enabled: false` sends nothing (the spec route refuses an agent that is not a
+ *  reading agent). */
+export function createReadingConfigQuery(profileId: string | null, enabled = true) {
 	const qs = `?profile_id=${encodeURIComponent(profileId ?? DEFAULT_PROFILE_ID)}`;
 	return createQuery({
 		queryKey: readingKeys.config(profileId),
 		queryFn: async () =>
-			ReadingConfigStateSchema.parse(await api.get<unknown>(`/v1/reading-config${qs}`))
+			ReadingConfigStateSchema.parse(await api.get<unknown>(`/v1/reading-config${qs}`)),
+		enabled
 	});
 }
 
-export function createReadingSpecQuery(profileId: string | null) {
+export function createReadingSpecQuery(profileId: string | null, enabled = true) {
 	const qs = `?profile_id=${encodeURIComponent(profileId ?? DEFAULT_PROFILE_ID)}`;
 	return createQuery({
 		queryKey: readingKeys.spec(profileId),
 		queryFn: async () =>
-			ReadingSpecReadSchema.parse(await api.get<unknown>(`/v1/reading-config/spec${qs}`))
+			ReadingSpecReadSchema.parse(await api.get<unknown>(`/v1/reading-config/spec${qs}`)),
+		enabled
 	});
 }
 
