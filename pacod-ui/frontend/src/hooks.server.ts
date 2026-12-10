@@ -39,6 +39,7 @@ import { LANG_PARAM_STRATEGY, localeFromSearch } from '$lib/i18n/lang-param';
 import { publicSiteConfig, indexNowKey, indexingEnabled } from '$lib/server/site-config';
 import { cspAdditions } from '$lib/server/csp';
 import { isReadingAppPath, wantsCamera } from '$lib/server/reading-paths';
+import { checkSiteData } from '$lib/server/site-data';
 import { indexNowResponse } from '$lib/server/indexnow';
 
 // Configure the sign-in now, at server start: a missing or invalid setting
@@ -47,6 +48,11 @@ import { indexNowResponse } from '$lib/server/indexnow';
 if (!building) identity();
 
 const logger = createLogger('hooks');
+
+// The deployment's data (SITES_DIR: operator, legal documents; SITE_ID;
+// LEGAL_PAGES_ORIGIN), checked the same way: an unmounted volume or a bad file
+// stops the server instead of showing the placeholder operator.
+if (!building) logger.info('site_data.loaded', { ...checkSiteData() });
 
 // -----------------------------------------------------------------
 // 1. Request / response logger (outermost — sees final status + ms)

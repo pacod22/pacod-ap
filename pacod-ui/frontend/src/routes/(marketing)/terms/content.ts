@@ -1,9 +1,12 @@
-import type { LocalizedDoc } from '$lib/legal/types';
-import { COMPANY, legalName, jurisdiction, lastUpdated } from '$lib/legal/company';
+import type { LocalizedDoc, LegalContext } from '$lib/legal/types';
 
-const email = COMPANY.email;
-
-export const terms: LocalizedDoc = {
+export const terms = ({
+	COMPANY,
+	legalName,
+	jurisdiction,
+	lastUpdated,
+	email
+}: LegalContext): LocalizedDoc => ({
 	en: {
 		eyebrow: 'Legal',
 		title: 'Terms of Service',
@@ -559,4 +562,4 @@ export const terms: LocalizedDoc = {
 			}
 		]
 	}
-};
+});

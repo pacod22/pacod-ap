@@ -932,7 +932,8 @@ drops the field only for the adaptive-thinking Claude models (`llm_capabilities`
 `ID_INTERNAL_URL`, `ID_CLIENT_SECRET` (client `pacod-web`), `SESSION_SECRET`, `REDIS_URL`, `SITE_URL`,
 `API_INTERNAL_URL` (`http://ap-api:8000`), `ADMIN_API_INTERNAL_URL` (`http://ap-admin-api:8000`),
 `ENABLED_LOCALES`, `BODY_SIZE_LIMIT`, `PROTOCOL_HEADER`, `HOST_HEADER`, plus the site/SEO/analytics
-ids (see pacod-ui).
+ids and `LEGAL_PAGES_ORIGIN` (see pacod-ui). A deployment adds `SITES_DIR` (a mount: the operator and
+per-site legal documents) and `SITE_ID` itself.
 
 ## Logging
 

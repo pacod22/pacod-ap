@@ -1,12 +1,11 @@
 <script lang="ts">
-	// About — content lives in ./content.ts (per-locale), rendered by the shared
-	// <LegalDocument>. Entity facts come from $lib/legal/company.ts.
-	import { getLocale } from '$lib/paraglide/runtime';
+	// About — the document comes from the load (+page.server.ts, $lib/server/legal.ts):
+	// the site's own legal set, or the compiled one with the operator's facts.
 	import LegalDocument from '$lib/legal/LegalDocument.svelte';
 	import Seo from '$lib/seo/Seo.svelte';
-	import { about } from './content';
 
-	let doc = $derived(about[getLocale()]);
+	let { data } = $props();
+	let doc = $derived(data.doc);
 </script>
 
 <Seo title={doc.title} description={doc.metaDescription} canonicalPath="/about" localized />

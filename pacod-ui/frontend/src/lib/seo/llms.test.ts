@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mainLlmsTxt } from './llms';
 import { AGENT_PAGES } from '$lib/marketing/agents';
+import { PLACEHOLDER_OPERATOR } from '$lib/legal/operator';
 
 const main = { origin: 'https://www.pacod.io', siteName: 'PACOD' };
 
@@ -18,5 +19,19 @@ describe('llms.txt', () => {
 		for (const [, url] of mainLlmsTxt(main).matchAll(/\]\(([^)]+)\)/g)) {
 			expect(url).toMatch(/^https:\/\//);
 		}
+	});
+
+	it('names the operator and links the legal pages where they live', () => {
+		const op = { ...PLACEHOLDER_OPERATOR, email: 'legal@example.org' };
+		const body = mainLlmsTxt({
+			...main,
+			operator: op,
+			legal: { privacy: 'https://www.example.com/privacy?lang=en' }
+		});
+		expect(body).toContain(
+			`is operated by ${op.name.en}, Sofia, Bulgaria. Contact: legal@example.org.`
+		);
+		expect(body).toContain('](https://www.example.com/privacy?lang=en): ');
+		expect(body).toContain('](https://www.pacod.io/terms?lang=en): ');
 	});
 });

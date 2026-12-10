@@ -1,0 +1,112 @@
+{
+	"format": "pacod-legal/1",
+	"terms_version": "example-2026-01-01",
+	"updated": {
+		"privacy": "1 January 2026",
+		"terms": "1 January 2026",
+		"cookies": "1 January 2026"
+	},
+	"site": {
+		"name": "Example Readings",
+		"service": "Example Readings (example.org)"
+	},
+	"docs": {
+		"privacy": {
+			"eyebrow": "Legal",
+			"title": "Privacy Policy",
+			"lead": "How {site.name} handles your data, by {operator.name}.",
+			"metaDescription": "Privacy Policy of {site.name}.",
+			"sections": [
+				{
+					"heading": "1. Who we are",
+					"blocks": [
+						{
+							"k": "p",
+							"html": "{operator.name}, {operator.address}, {operator.eik_label} {operator.eik}, is the controller. Write to <a href=\"mailto:{operator.email}\">{operator.email}</a>."
+						},
+						{
+							"k": "ul",
+							"items": ["Account activity is kept for {retention.activity}."]
+						}
+					]
+				}
+			],
+			"updatedLine": "Last updated: {updated.privacy}"
+		},
+		"terms": {
+			"eyebrow": "Legal",
+			"title": "Terms of Use",
+			"lead": "The agreement between you and {operator.name}.",
+			"metaDescription": "Terms of Use of {site.name}.",
+			"sections": [
+				{
+					"heading": "1. Who we are",
+					"blocks": [
+						{
+							"k": "p",
+							"html": "These terms are between you and {operator.name} for {site.service}."
+						},
+						{
+							"k": "table",
+							"kind": "keyval",
+							"rows": [["Courts", "{operator.city}, {operator.country}"]]
+						}
+					]
+				}
+			],
+			"updatedLine": "Last updated: {updated.terms}"
+		},
+		"cookies": {
+			"eyebrow": "Legal",
+			"title": "Cookie Policy",
+			"lead": "The cookies {site.name} uses.",
+			"metaDescription": "Cookie Policy of {site.name}.",
+			"sections": [
+				{
+					"heading": "1. Who we are",
+					"blocks": [
+						{
+							"k": "manage"
+						}
+					]
+				}
+			],
+			"updatedLine": "Last updated: {updated.cookies}"
+		},
+		"contact": {
+			"eyebrow": "Legal",
+			"title": "Contact",
+			"lead": "How to reach {operator.name}.",
+			"metaDescription": "Contact of {site.name}.",
+			"sections": [
+				{
+					"heading": "1. Who we are",
+					"blocks": [
+						{
+							"k": "table",
+							"kind": "keyval",
+							"rows": [
+								["Email", "<a href=\"mailto:{operator.email}\">{operator.email}</a>"],
+								["Phone", "<a href=\"tel:{operator.tel}\">{operator.phone}</a>"],
+								["Hours", "{operator.hours}"]
+							]
+						}
+					]
+				}
+			]
+		},
+		"contactForm": {
+			"heading": "Write to us",
+			"nameLabel": "Name",
+			"namePlaceholder": "",
+			"emailLabel": "Email",
+			"emailPlaceholder": "",
+			"messageLabel": "Message",
+			"messagePlaceholder": "",
+			"submit": "Send",
+			"hint": "Or write to <a href=\"mailto:{operator.email}\">{operator.email}</a>.",
+			"subjectPrefix": "Message from",
+			"visitorFallback": "a visitor"
+		}
+	}
+}

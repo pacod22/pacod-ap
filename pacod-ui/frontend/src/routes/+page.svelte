@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { AGENT_ICONS } from '$lib/marketing/agent-icons';
 	// PACOD public landing page. Ported from the Claude Design "PACOD Landing Page"
 	// onto the app's Fiscus tokens + Paraglide i18n. Theme-aware: colours map to
@@ -6,7 +7,7 @@
 	// literal teal so their white text stays readable in dark mode.
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale, setLocale, type Locale } from '$lib/paraglide/runtime';
-	import { companyLine } from '$lib/legal/company';
+	import { companyLine, operatorOf } from '$lib/legal/operator';
 	import LanguageSwitcher from '$lib/components/layout/LanguageSwitcher.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import { userLabel, userInitial, hasAnyRole } from '$lib/types/auth';
@@ -568,7 +569,7 @@
 					{/each}
 				</div>
 			</div>
-			<p class="footer-company">{companyLine(current)}</p>
+			<p class="footer-company">{companyLine(operatorOf(page.data), current)}</p>
 		</div>
 	</footer>
 </div>

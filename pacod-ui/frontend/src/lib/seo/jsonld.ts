@@ -2,14 +2,14 @@
  * JSON-LD builders.
  *
  * Each returns a plain object; `<Seo>` / the page serializes it. Entity facts
- * come from `$lib/legal/company.ts` (the existing single source of truth for the
- * legal entity) and the social profile URLs come from env via `site.social`, so
- * `sameAs` stays correct per deployment without a second place to edit.
+ * come from the deployment's operator (`data.operator`: `<SITES_DIR>/operator.json`,
+ * else the compiled placeholders) and the social profile URLs come from env via
+ * `site.social`, so both stay correct per deployment without a second place to edit.
  *
  * `@id` anchors let the graph reference itself: the WebSite points its publisher
  * at the Organization instead of duplicating it on every page.
  */
-import { COMPANY, legalName, jurisdiction } from '$lib/legal/company';
+import { PLACEHOLDER_OPERATOR, type Operator } from '$lib/legal/operator';
 import type { Locale } from '$lib/paraglide/runtime';
 import type { PublicSiteConfig } from '$lib/server/site-config';
 
@@ -23,25 +23,29 @@ function sameAs(site: PublicSiteConfig): string[] {
 	return [facebook, instagram, youtube, tiktok, x, linkedin, pinterest].filter(Boolean);
 }
 
-export function organization(site: PublicSiteConfig, locale: Locale) {
+export function organization(
+	site: PublicSiteConfig,
+	locale: Locale,
+	op: Operator = PLACEHOLDER_OPERATOR
+) {
 	const profiles = sameAs(site);
 	return {
 		'@type': 'Organization',
 		'@id': organizationId(site.siteUrl),
 		name: site.siteName,
-		legalName: legalName[locale],
+		legalName: op.name[locale],
 		url: site.siteUrl,
 		logo: `${site.siteUrl}${site.icons.icon512}`,
 		image: site.defaultOgImage,
-		email: COMPANY.email,
-		telephone: COMPANY.phone,
+		email: op.email,
+		...(op.phone ? { telephone: op.phone } : {}),
 		address: {
 			'@type': 'PostalAddress',
-			addressLocality: jurisdiction[locale].city,
-			addressCountry: 'BG'
+			addressLocality: op.jurisdiction[locale].city,
+			...(op.countryCode ? { addressCountry: op.countryCode } : {})
 		},
-		// Bulgarian Unified Identification Code — the entity's registration number.
-		identifier: COMPANY.eik,
+		// The entity's registration number (Bulgaria: the ЕИК).
+		identifier: op.eik,
 		...(profiles.length ? { sameAs: profiles } : {})
 	};
 }
@@ -58,10 +62,14 @@ export function website(site: PublicSiteConfig, locale: Locale) {
 }
 
 /** One `@graph` document carrying the site-wide entities. */
-export function siteGraph(site: PublicSiteConfig, locale: Locale) {
+export function siteGraph(
+	site: PublicSiteConfig,
+	locale: Locale,
+	op: Operator = PLACEHOLDER_OPERATOR
+) {
 	return {
 		'@context': 'https://schema.org',
-		'@graph': [organization(site, locale), website(site, locale)]
+		'@graph': [organization(site, locale, op), website(site, locale)]
 	};
 }
 

@@ -1,16 +1,18 @@
 <script lang="ts">
-	// Contact page. The intro + "how to reach us" table come from ./content.ts via
-	// <LegalDocument>; the message form below is interactive so it stays here. The
-	// form is intentionally inert — there is no contact backend (the only public
-	// POST is newsletter/subscribe) — so it composes a mailto: link.
-	import { getLocale } from '$lib/paraglide/runtime';
+	// Contact page. The intro, the "how to reach us" table and the form's labels
+	// come from the load (+page.server.ts, $lib/server/legal.ts); the form itself
+	// is interactive so it stays here. It is intentionally inert — there is no
+	// contact backend (the only public POST is newsletter/subscribe) — so it
+	// composes a mailto: link to the operator.
+	import { page } from '$app/state';
 	import LegalDocument from '$lib/legal/LegalDocument.svelte';
+	import { operatorOf } from '$lib/legal/operator';
 	import Seo from '$lib/seo/Seo.svelte';
-	import { COMPANY } from '$lib/legal/company';
-	import { contact, contactForm } from './content';
 
-	let doc = $derived(contact[getLocale()]);
-	let f = $derived(contactForm[getLocale()]);
+	let { data } = $props();
+	let doc = $derived(data.doc);
+	let f = $derived(data.form);
+	const operatorEmail = $derived(operatorOf(page.data).email);
 
 	let name = $state('');
 	let email = $state('');
@@ -20,7 +22,7 @@
 	function mailtoHref() {
 		const subject = encodeURIComponent(`${f.subjectPrefix} ${name || f.visitorFallback}`);
 		const body = encodeURIComponent(`${message}\n\n— ${name}\n${email}`);
-		return `mailto:${COMPANY.email}?subject=${subject}&body=${body}`;
+		return `mailto:${operatorEmail}?subject=${subject}&body=${body}`;
 	}
 </script>
 

@@ -113,6 +113,43 @@ page-view analytics wait for the matching consent; `src/lib/analytics/Analytics.
 place a tag loads, and `hasAnalyticsConsent()` / `hasMarketingConsent()` from `src/lib/consent.ts` are
 the gates. Blank integration ids load nothing.
 
+### The operator and the legal pages, as data
+
+Whoever runs a deployment is its **operator**: the data controller in the Privacy Policy and the
+contracting party in the Terms. Its facts show in every footer, the landing page, the JSON-LD,
+`llms.txt` and the legal pages. They are data, not code, in a mounted directory (`SITES_DIR`):
+
+```
+<SITES_DIR>/operator.json               the operator (format pacod-operator/1), installation-wide
+<SITES_DIR>/<SITE_ID>/legal/<lang>.json  this site's own legal documents (format pacod-legal/1), optional
+```
+
+- **`operator.json`:** `name`, `address` and `jurisdiction` (`{city, country}`) per language, `hours`
+  per language (optional), `eik`, `vat` (or null), `email`, `phone`, `country_code` (ISO, for the
+  JSON-LD) and `domain`. A missing language falls back to English. Values may not contain `<`, `>`,
+  `"` or a backtick: they go into the legal documents' HTML.
+- **A legal set** (`legal/<lang>.json`, one file per app language): `terms_version` (the same in every
+  file; pacod-id's realm must record the same value), `updated{privacy,terms,cookies}` (the dates as
+  shown), optional `site{name,service}`, and `docs{privacy,terms,cookies,contact,contactForm,about?}`.
+  The documents have the blocks of `src/lib/legal/types.ts` (`p`, `note`, `ul`, `ol`, `table`,
+  `manage`). Texts may use tokens, filled in on the server in the file's language:
+  `{operator.name|eik|eik_label|vat|email|phone|tel|address|city|country|hours|domain}`,
+  `{site.name|service}`, `{updated.privacy|terms|cookies}` and
+  `{retention.account|logs|analytics|activity}`. An unknown token is an error. A language without a
+  file gets English.
+- **The HTML in a legal set is trusted.** It is rendered as is (`{@html}`), like the compiled
+  documents: deployment configuration, as trusted as the CSP hosts, never user content. Token
+  values are escaped in HTML fields.
+- **Which content a page shows:** the site's own document; else, with `LEGAL_PAGES_ORIGIN`, a 302
+  to the operator's website (path and `?lang=` kept; the sitemap leaves those pages out); else the
+  compiled document (`routes/(marketing)/<page>/content.ts`) with the operator's facts.
+- **Checked at start:** with `SITES_DIR` set, an unmounted directory, a missing or invalid
+  `operator.json`, an invalid legal file, a file for a language the app does not have, or files
+  that disagree on `terms_version` stop the server with a message naming the file. Files are re-read
+  when they change; one that turns invalid later keeps its last good version (logged).
+- **Without `SITES_DIR`** nothing changes: the placeholders in `src/lib/legal/company.ts` and the
+  compiled documents, as before. An example directory is in `frontend/tests/fixtures/sites/`.
+
 ## Features
 
 Guarded by the `(app)` layout (signed out → pacod-id's sign-in) plus per-route role guards (403) on
@@ -178,6 +215,9 @@ Read at run time via `$env/dynamic/private`. In Docker they are set on the `ap-f
 | `ADMIN_API_INTERNAL_URL`                     | `http://localhost:3001`        | Server → `ap-admin-api` (all admin resources)                                                                |
 | `ENABLED_LOCALES`                            | all four                       | CSV of the UI languages the switchers offer                                                               |
 | `BODY_SIZE_LIMIT`                            | adapter default (512 KB)       | adapter-node max body — compose sets 50 MB to cover the largest upload                                    |
+| `SITES_DIR`                                  | _(unset)_                      | A mounted directory with the deployment's data: the operator and per-site legal documents (below). Set → it must exist and hold a valid `operator.json`, or the server does not start |
+| `SITE_ID`                                    | `pacod`                        | This frontend's site in `SITES_DIR` (`<SITES_DIR>/<SITE_ID>/legal/`); lowercase, ≤ 16 characters            |
+| `LEGAL_PAGES_ORIGIN`                         | _(unset)_                      | The operator's website: /about, /contact, /privacy, /terms and /cookies go there (302) unless the site has its own legal set. Compose maps it from `PACOD_LEGAL_PAGES_ORIGIN` |
 | `LOG_LEVEL`                                  | `debug` (dev) / `info` (prod)  | `debug \| info \| warn \| error`                                                                          |
 | `VITE_API_PROXY_TARGET`                      | `http://localhost:8000`        | Vite dev-server proxy target only                                                                         |
 
@@ -221,6 +261,8 @@ npm run build      # production build → build/
 - Backend-supplied URLs (gateway console links) are rendered only if they are http(s)
   (`safeExternalUrl`).
 - Tracking waits for consent: `hasAnalyticsConsent()` / `hasMarketingConsent()`.
+- The legal sets in `SITES_DIR` are trusted HTML (deployment configuration); the operator's values
+  may not contain markup characters.
 
 ## Adding a feature
 

@@ -1,10 +1,6 @@
-import type { LocalizedDoc, Locale, ContactFormLabels } from '$lib/legal/types';
-import { COMPANY, legalName, address, businessHours, eikLabel } from '$lib/legal/company';
+import type { LocalizedDoc, Locale, ContactFormLabels, LegalContext } from '$lib/legal/types';
 
-const email = COMPANY.email;
-const tel = COMPANY.phone.replace(/\s/g, ''); // tel: href needs no spaces
-
-export const contactForm: Record<Locale, ContactFormLabels> = {
+export const contactForm = ({ email }: LegalContext): Record<Locale, ContactFormLabels> => ({
 	en: {
 		heading: 'Send us a message',
 		nameLabel: 'Your name',
@@ -57,14 +53,18 @@ export const contactForm: Record<Locale, ContactFormLabels> = {
 		subjectPrefix: 'Запрос с сайта от',
 		visitorFallback: 'посетителя'
 	}
-};
+});
 
-/** Address cell shown in the "How to reach us" table (entity + address + ЕИК). */
-function addressCell(l: Locale): string {
-	return `${legalName[l]}<br>${address[l]}<br>${eikLabel[l]} ${COMPANY.eik}`;
-}
-
-export const contact: LocalizedDoc = {
+/** The "How to reach us" table's address cell is entity + address + ЕИК. */
+export const contact = ({
+	COMPANY,
+	legalName,
+	address,
+	businessHours,
+	eikLabel,
+	email,
+	tel
+}: LegalContext): LocalizedDoc => ({
 	en: {
 		eyebrow: 'Contact',
 		title: 'Get in touch',
@@ -80,7 +80,7 @@ export const contact: LocalizedDoc = {
 						rows: [
 							['Email', `<a href="mailto:${email}">${email}</a>`],
 							['Phone', `<a href="tel:${tel}">${COMPANY.phone}</a> — ${businessHours.en}`],
-							['Address', addressCell('en')]
+							['Address', `${legalName.en}<br>${address.en}<br>${eikLabel.en} ${COMPANY.eik}`]
 						]
 					}
 				]
@@ -102,7 +102,7 @@ export const contact: LocalizedDoc = {
 						rows: [
 							['Имейл', `<a href="mailto:${email}">${email}</a>`],
 							['Телефон', `<a href="tel:${tel}">${COMPANY.phone}</a> — ${businessHours.bg}`],
-							['Адрес', addressCell('bg')]
+							['Адрес', `${legalName.bg}<br>${address.bg}<br>${eikLabel.bg} ${COMPANY.eik}`]
 						]
 					}
 				]
@@ -124,7 +124,7 @@ export const contact: LocalizedDoc = {
 						rows: [
 							['E-Mail', `<a href="mailto:${email}">${email}</a>`],
 							['Telefon', `<a href="tel:${tel}">${COMPANY.phone}</a> — ${businessHours.de}`],
-							['Adresse', addressCell('de')]
+							['Adresse', `${legalName.de}<br>${address.de}<br>${eikLabel.de} ${COMPANY.eik}`]
 						]
 					}
 				]
@@ -146,11 +146,11 @@ export const contact: LocalizedDoc = {
 						rows: [
 							['Эл. почта', `<a href="mailto:${email}">${email}</a>`],
 							['Телефон', `<a href="tel:${tel}">${COMPANY.phone}</a> — ${businessHours.ru}`],
-							['Адрес', addressCell('ru')]
+							['Адрес', `${legalName.ru}<br>${address.ru}<br>${eikLabel.ru} ${COMPANY.eik}`]
 						]
 					}
 				]
 			}
 		]
 	}
-};
+});

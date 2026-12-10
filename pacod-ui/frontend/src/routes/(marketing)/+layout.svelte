@@ -6,7 +6,7 @@
 	// menu / user state and no reveal-on-scroll — none of it earns its keep here.
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale, setLocale, type Locale } from '$lib/paraglide/runtime';
-	import { companyLine } from '$lib/legal/company';
+	import { companyLine, operatorOf } from '$lib/legal/operator';
 	import LanguageSwitcher from '$lib/components/layout/LanguageSwitcher.svelte';
 	import SocialLinks from '$lib/components/social/SocialLinks.svelte';
 	import WhatsAppButton from '$lib/components/social/WhatsAppButton.svelte';
@@ -116,7 +116,7 @@
 					{/each}
 				</div>
 			</div>
-			<p class="footer-company">{companyLine(current)}</p>
+			<p class="footer-company">{companyLine(operatorOf(page.data), current)}</p>
 		</div>
 	</footer>
 </div>

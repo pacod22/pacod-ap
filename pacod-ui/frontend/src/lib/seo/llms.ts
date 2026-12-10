@@ -5,13 +5,15 @@
  * `## Section` lists of `- [Title](absolute URL): note`. An `## Optional`
  * section marks what a model may skip when its context is short.
  *
- * Built from the same sources as the pages themselves (`AGENT_PAGES`,
- * `COMPANY`) so a new agent module appears here without touching this file.
+ * Built from the same sources as the pages themselves (`AGENT_PAGES`, the
+ * deployment's operator) so a new agent module appears here without touching
+ * this file. The info & legal pages are linked where they live (`legal`): here,
+ * or on the operator's website (`LEGAL_PAGES_ORIGIN`).
  * English only: the `?lang=en` URLs are linked so a fetcher sending no
  * `Accept-Language` still lands on the text described here.
  */
 import { AGENT_PAGES } from '$lib/marketing/agents';
-import { COMPANY, legalName } from '$lib/legal/company';
+import { PLACEHOLDER_OPERATOR, type Operator } from '$lib/legal/operator';
 import { localizedUrl } from './types';
 
 export interface LlmsInput {
@@ -20,7 +22,13 @@ export interface LlmsInput {
 	siteName: string;
 	/** One-sentence summary for the `>` line (main site only). */
 	summary?: string;
+	/** The deployment's operator (default: the compiled placeholders). */
+	operator?: Operator;
+	/** Absolute URLs of the info & legal pages (default: this origin's, `?lang=en`). */
+	legal?: Partial<Record<LegalLink, string>>;
 }
+
+export type LegalLink = 'about' | 'contact' | 'privacy' | 'terms' | 'cookies';
 
 const LANGUAGES = 'Bulgarian, English, German and Russian';
 
@@ -29,26 +37,26 @@ function link(title: string, url: string, note: string): string {
 }
 
 /** The site's legal documents. */
-function legalSection(origin: string): string[] {
+function legalSection(href: (page: LegalLink) => string): string[] {
 	return [
 		'## Optional',
 		'',
-		link(
-			'Privacy Policy',
-			localizedUrl(origin, '/privacy', 'en'),
-			'How personal data is processed.'
-		),
-		link(
-			'Terms and Conditions',
-			localizedUrl(origin, '/terms', 'en'),
-			'Terms of use of the service.'
-		),
-		link('Cookie Policy', localizedUrl(origin, '/cookies', 'en'), 'Cookies and consent categories.')
+		link('Privacy Policy', href('privacy'), 'How personal data is processed.'),
+		link('Terms and Conditions', href('terms'), 'Terms of use of the service.'),
+		link('Cookie Policy', href('cookies'), 'Cookies and consent categories.')
 	];
 }
 
 /** www.pacod.io */
-export function mainLlmsTxt({ origin, siteName, summary }: LlmsInput): string {
+export function mainLlmsTxt({
+	origin,
+	siteName,
+	summary,
+	operator = PLACEHOLDER_OPERATOR,
+	legal = {}
+}: LlmsInput): string {
+	const href = (page: LegalLink) => legal[page] ?? localizedUrl(origin, `/${page}`, 'en');
+	const where = operator.jurisdiction.en;
 	const agents = Object.values(AGENT_PAGES).map((agent) =>
 		link(
 			agent.doc.en.title,
@@ -64,7 +72,7 @@ export function mainLlmsTxt({ origin, siteName, summary }: LlmsInput): string {
 		'',
 		`${siteName} is a platform for building and running specialist AI agents. Each agent is grounded in its own curated knowledge base and a table of exact reference facts; answers are retrieved from source documents and cite what they rest on. Agents are configured in a visual editor and improve through a review loop. They are an information service, not professional advice. The interface is available in ${LANGUAGES}; every public page also exists at \`?lang=bg\`, \`?lang=de\` and \`?lang=ru\`. Using an agent requires an account.`,
 		'',
-		`${siteName} is operated by ${legalName.en}, Sofia, Bulgaria. Contact: ${COMPANY.email}.`,
+		`${siteName} is operated by ${operator.name.en}, ${where.city}, ${where.country}. Contact: ${operator.email}.`,
 		'',
 		'## Agents',
 		'',
@@ -72,14 +80,10 @@ export function mainLlmsTxt({ origin, siteName, summary }: LlmsInput): string {
 		'',
 		'## Company',
 		'',
-		link(
-			'About',
-			localizedUrl(origin, '/about', 'en'),
-			`Mission, approach and the company behind ${siteName}.`
-		),
-		link('Contact', localizedUrl(origin, '/contact', 'en'), 'How to reach the team.'),
+		link('About', href('about'), `Mission, approach and the company behind ${siteName}.`),
+		link('Contact', href('contact'), 'How to reach the team.'),
 		'',
-		...legalSection(origin),
+		...legalSection(href),
 		''
 	].join('\n');
 }

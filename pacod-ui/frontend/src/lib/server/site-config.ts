@@ -141,8 +141,37 @@ export function absoluteUrl(path: string, url?: URL): string {
 }
 
 /** Brand name for `og:site_name` and the `<title>` suffix. */
-function siteName(): string {
+export function siteName(): string {
 	return str(env.SITE_NAME) || 'PACOD';
+}
+
+/**
+ * `LEGAL_PAGES_ORIGIN`: the operator's own website, where /about, /contact,
+ * /privacy, /terms and /cookies are sent (302, path and query kept) when this
+ * site has no legal set of its own (`$lib/server/legal.ts`). '' = render the
+ * compiled documents. Throws on a value that is not a bare http(s) origin —
+ * `checkSiteData()` calls it at server start, so a typo stops the server
+ * instead of breaking the legal pages.
+ */
+export function legalPagesOrigin(): string {
+	const raw = str(env.LEGAL_PAGES_ORIGIN);
+	if (!raw) return '';
+	let parsed: URL;
+	try {
+		parsed = new URL(raw);
+	} catch {
+		throw new Error(`LEGAL_PAGES_ORIGIN "${raw}": not a URL`);
+	}
+	if (
+		!/^https?:$/.test(parsed.protocol) ||
+		parsed.pathname !== '/' ||
+		parsed.search ||
+		parsed.hash ||
+		parsed.username
+	) {
+		throw new Error(`LEGAL_PAGES_ORIGIN "${raw}": an origin such as https://www.example.com`);
+	}
+	return parsed.origin;
 }
 
 function socialProfiles(): SocialProfiles {

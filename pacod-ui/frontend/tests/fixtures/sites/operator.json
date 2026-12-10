@@ -1,0 +1,16 @@
+{
+	"format": "pacod-operator/1",
+	"name": { "en": "Example & Fixture Ltd", "bg": "Пример и Фикстура ЕООД" },
+	"eik": "000000001",
+	"vat": null,
+	"email": "legal@example.org",
+	"phone": "+359 000 000 001",
+	"address": { "en": "Example Street 1, Sofia", "bg": "ул. Примерна 1, София" },
+	"jurisdiction": {
+		"en": { "city": "Sofia", "country": "Bulgaria" },
+		"bg": { "city": "София", "country": "България" }
+	},
+	"country_code": "BG",
+	"domain": "example.org",
+	"hours": { "en": "Mon–Fri, 9:00–17:00" }
+}

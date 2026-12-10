@@ -1,13 +1,14 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	// Minimal footer for the pages that don't carry the landing page's big one:
 	// the signed-in AppShell (a slim bar pinned under the content).
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
-	import { companyLine } from '$lib/legal/company';
+	import { companyLine, operatorOf } from '$lib/legal/operator';
 	import { cookieConsent } from '$lib/stores/cookie-consent.svelte';
 
 	const year = String(new Date().getFullYear());
-	const imprint = $derived(companyLine(getLocale()));
+	const imprint = $derived(companyLine(operatorOf(page.data), getLocale()));
 </script>
 
 <footer
