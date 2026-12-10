@@ -960,7 +960,7 @@
 	"landing_footer_privacy": "Поверителност",
 	"landing_footer_terms": "Условия",
 	"landing_footer_cookies": "Бисквитки",
-	"landing_footer_rights": "© 2026 PACOD. Всички права запазени.",
+	"landing_footer_rights": "© 2026 {name}. Всички права запазени.",
 	"footer_rights": "© {year} {brand}",
 	"footer_cookie_settings": "Настройки за бисквитки",
 	"cookie_consent_aria": "Съгласие за бисквитки",

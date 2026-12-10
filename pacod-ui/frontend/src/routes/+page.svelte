@@ -560,7 +560,7 @@
 				</div>
 			</div>
 			<div class="footer-bottom">
-				<span class="copy">{m.landing_footer_rights()}</span>
+				<span class="copy">{m.landing_footer_rights({ name: data.site.siteName })}</span>
 				<div class="footer-langs">
 					{#each onlyEnabled(FOOTER_LANGS, data.enabledLocales) as loc (loc.code)}
 						<button class:active={loc.code === current} onclick={() => pickLang(loc.code)}

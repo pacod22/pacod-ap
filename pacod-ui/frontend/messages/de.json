@@ -960,7 +960,7 @@
 	"landing_footer_privacy": "Datenschutz",
 	"landing_footer_terms": "AGB",
 	"landing_footer_cookies": "Cookies",
-	"landing_footer_rights": "© 2026 PACOD. Alle Rechte vorbehalten.",
+	"landing_footer_rights": "© 2026 {name}. Alle Rechte vorbehalten.",
 	"footer_rights": "© {year} {brand}",
 	"footer_cookie_settings": "Cookie-Einstellungen",
 	"cookie_consent_aria": "Cookie-Einwilligung",
