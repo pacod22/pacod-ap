@@ -17,6 +17,9 @@ Rules it keeps:
 - **Definitions are pinned by the agent too**: a binding names the hash of the definition it
   was released with (``definition_hash``, the gateway's own algorithm over what the gateway
   exposes); a tool whose listed definition no longer matches is not called.
+- **The person a turn is for** goes with a tool's call and nothing else, where that is
+  switched on: their access token in ``x-gw-user-token`` (``acting_for.py``). Their token being
+  over, a call is not made for nobody instead: it fails.
 - ``tools/list`` is cached per agent for ``LIST_TTL_SECONDS``.
 """
 
@@ -34,13 +37,14 @@ import httpx
 from app.core.config import get_settings
 from app.core.exceptions import AgentDisabledError
 from app.core.logging import get_logger
-from app.services import gateway_agents
+from app.services import acting_for, gateway_agents
 from app.services.debug_audit import current_turn_context, debug_active, record_debug_interaction
 
 log = get_logger(__name__)
 
 PROTOCOL = "2026-07-28"
 LIST_TTL_SECONDS = 60.0
+USER_TOKEN_HEADER = "x-gw-user-token"
 CALL_TIMEOUT_SECONDS = 30.0
 # The members of a definition an approval covers (pacod-gw's tools/pin.rs).
 PINNED_FIELDS = ("name", "title", "description", "inputSchema", "outputSchema", "annotations")
@@ -88,7 +92,8 @@ def _disabled(status: int, body: Any) -> bool:
         return False
     err = body.get("error")
     err = err if isinstance(err, dict) else {}
-    code, message = err.get("code"), str(err.get("message") or "")
+    # The gateway's own errors on /mcp have a type; its answers to LLM calls a code.
+    code, message = err.get("code") or err.get("type"), str(err.get("message") or "")
     return code == "agent_disabled" or (
         code == "not_allowed" and bool(_DISABLED_TEXT.search(message))
     )
@@ -106,7 +111,14 @@ class GatewayMcpClient:
         await self._client.aclose()
 
     async def _rpc(
-        self, agent: str | None, method: str, params: dict, *, name: str | None, timeout: float
+        self,
+        agent: str | None,
+        method: str,
+        params: dict,
+        *,
+        name: str | None,
+        timeout: float,
+        user_token: str | None = None,
     ) -> dict:
         params = {
             **params,
@@ -127,6 +139,8 @@ class GatewayMcpClient:
         turn_id, _session, _user = current_turn_context()
         if turn_id:
             headers["x-gw-trace"] = turn_id
+        if user_token:
+            headers[USER_TOKEN_HEADER] = user_token
         body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
         try:
             r = await self._client.post(self.url, json=body, headers=headers, timeout=timeout)
@@ -144,7 +158,8 @@ class GatewayMcpClient:
             raise GatewayToolError("bad_answer", f"{method} answered {r.status_code}, not JSON")
         if isinstance(data.get("error"), dict):
             err = data["error"]
-            code = str(err.get("code") or r.status_code)
+            # The MCP server's own errors have a code, the gateway's a type.
+            code = str(err.get("code") or err.get("type") or r.status_code)
             raise GatewayToolError(f"refused:{code}", str(err.get("message") or "refused"))
         result = data.get("result")
         if r.status_code != 200 or not isinstance(result, dict):
@@ -190,12 +205,8 @@ class GatewayMcpClient:
         started = time.monotonic()
         error = None
         try:
-            result = await self._rpc(
-                agent,
-                "tools/call",
-                {"name": name, "arguments": arguments},
-                name=name,
-                timeout=timeout,
+            result = await self._call(
+                agent, {"name": name, "arguments": arguments}, name=name, timeout=timeout
             )
         except Exception as e:  # recorded, then raised as it is (AgentDisabledError among them)
             error = f"{getattr(e, 'code', type(e).__name__)}: {e}"
@@ -220,6 +231,28 @@ class GatewayMcpClient:
             text="\n".join(texts),
             is_error=bool(result.get("isError")),
         )
+
+    async def _call(self, agent: str | None, params: dict, *, name: str, timeout: float) -> dict:
+        person = acting_for.current()
+        if person is None:
+            return await self._rpc(agent, "tools/call", params, name=name, timeout=timeout)
+
+        async def _once(*, anew: bool) -> dict:
+            try:
+                token = await person.token(anew=anew)
+            except acting_for.NoToken as e:
+                raise GatewayToolError("signed_out", f"{name}: the person's sign-in is over") from e
+            return await self._rpc(
+                agent, "tools/call", params, name=name, timeout=timeout, user_token=token
+            )
+
+        try:
+            return await _once(anew=False)
+        except GatewayToolError as e:
+            # Refused before the tool was called: once more, with a token that is not over.
+            if e.code != "refused:user_token_expired":
+                raise
+            return await _once(anew=True)
 
 
 _client: GatewayMcpClient | None = None

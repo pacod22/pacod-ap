@@ -67,7 +67,7 @@ class FakeGateway:
         if self.disabled:
             return httpx.Response(
                 403,
-                json={"error": {"code": "agent_disabled", "message": "the agent x is disabled"}},
+                json={"error": {"type": "agent_disabled", "message": "the agent x is disabled"}},
             )
         if body["method"] == "tools/list":
             return httpx.Response(

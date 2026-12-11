@@ -65,6 +65,7 @@ from app.guards.auth import AuthGuard
 from app.guards.language import LanguageGuard
 from app.guards.quota import QuotaGuard
 from app.guards.topic import TopicGuard
+from app.services.acting_for import acting_for
 from app.services.audit import record_usage_events
 from app.services.debug_audit import debug_scope, is_debug_audit_enabled, record_debug_interaction
 from app.services.llm_client import usage_scope
@@ -566,6 +567,7 @@ async def _stream_sse(
     with (
         debug_scope(turn_id, user.user_id, session_id, debug_enabled, profile_id=profile.id),
         usage_scope() as turn_usage,
+        acting_for(user),
     ):
         try:
             if classification.needs_clarification:
@@ -719,6 +721,7 @@ async def _collect(
     with (
         debug_scope(turn_id, user.user_id, session_id, debug_enabled, profile_id=profile.id),
         usage_scope() as turn_usage,
+        acting_for(user),
     ):
         try:
             if _classification.needs_clarification:

@@ -740,7 +740,8 @@ lists both, one audience), `ID_AUDIENCE`
 the management API: reports + limits), `GATEWAY_CONSOLE_URL` (deep links; blank hides them),
 `GATEWAY_ORG_ID` / `GATEWAY_WORKSPACE_ID`, admin-api only `GATEWAY_REPORT_TOKEN` (viewer) and
 `GATEWAY_ADMIN_TOKEN` (workspace_admin), `GATEWAY_FALLBACK_AGENT` (`pacod-ap`: the registered agent a
-call names when it is no profile's own) and, admin-api only, `GATEWAY_AGENT_SYNC_SECONDS` (60; how
+call names when it is no profile's own), ap-api only `GATEWAY_USER_TOKENS` (`false`: whether gateway
+tools are called in the person's name) and, admin-api only, `GATEWAY_AGENT_SYNC_SECONDS` (60; how
 often it registers the profiles as agents, 0 = never). `gw_bootstrap.py` writes the per-service keys
 (`GATEWAY_KEY_API|ADMIN_API|LOOP|NEWSLETTER`, which compose maps to each service's `GATEWAY_API_KEY`), the
 report/admin tokens, the org/workspace ids and its own `GW_ADMIN_TOKEN` into `.env.gateway`; the URLs
@@ -1265,9 +1266,19 @@ registered and approved at the gateway) when its editor graph binds them in a **
 - **Client** (`GatewayMcpClient`, `get_gateway_mcp()`): the 2026-07-28 revision (stateless; `_meta`
   plus `MCP-Protocol-Version`/`Mcp-Method`/`Mcp-Name` headers), the service's own `GATEWAY_API_KEY`,
   `x-gw-agent-id` = `gateway_agents.agent_for(profile)`, `x-gw-trace` = the turn. `tools/list` is
-  cached per agent 60 s. A 403 `agent_disabled` raises `AgentDisabledError` (the executor lets it
+  cached per agent 60 s. The gateway's own errors there have a `type`, not a `code`. A 403 `agent_disabled` raises `AgentDisabledError` (the executor lets it
   through: the turn stops); a timeout is never retried; everything else is a `GatewayToolError`
   whose code the answer reports ("no answer this turn").
+- **The person a turn is for** (`app/services/acting_for.py`, `GATEWAY_USER_TOKENS`, off by default).
+  A chat turn (native or OpenAI-compatible) runs inside `acting_for(user)`; a `tools/call` in it
+  carries the person's own access token in `x-gw-user-token`, which the gateway checks and turns into
+  a statement for the tool servers set to be told (its runbook, section 21.5). Nothing else carries
+  it: no `tools/list`, no LLM call, nothing outside a person's turn (release check, loop, readings,
+  service accounts, dev tokens). Half a minute before the token ends a turn that still runs exchanges
+  it for a `DelegatedGrant`, closed with the turn; a 401 `user_token_expired` is retried once with a
+  new one, and a person who signed out meanwhile gets `signed_out`, never an anonymous call. The
+  token stays in a ContextVar: never put it in `AgentState`, a log line or a debug record. The
+  gateway's key `pacod-api` needs `user_token_audiences: ["pacod-api"]` **before** this is on.
 - **Binding** (`registry.McpToolsConfig`): `tools`, `planner_hint`, `result_budget`, `internal`,
   `injected_args` (argument → `profile_id|legal_year|language|user_id`, set by code, never by the
   planner, and left out of its catalogue line), `pinned` (hidden; written at release). `tool.mcp` is
@@ -1287,7 +1298,8 @@ registered and approved at the gateway) when its editor graph binds them in a **
 - **Grants.** The gateway grants a tool when the call's key holds a bundle allowing it and the
   agent's `tool_bundles` (if any) name that bundle. Every key a profile's turns use needs it:
   `pacod-api` (chat), `pacod-admin-api` (the release check), `pacod-loop` (fix verification).
-- Tests: `test_gateway_tools.py` (client on MockTransport, compile/validate/pin, runtime).
+- Tests: `test_gateway_tools.py` (client on MockTransport, compile/validate/pin, runtime),
+  `test_acting_for.py` (whose token goes where, and how it is kept good).
 
 ## pacod-broker (the platform's catalogue)
 

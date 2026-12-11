@@ -61,6 +61,7 @@ from app.guards.language import LanguageGuard
 from app.guards.quota import QuotaGuard
 from app.guards.topic import TopicGuard
 from app.services import conversation_memory, response_cache
+from app.services.acting_for import acting_for
 from app.services.audit import (
     record_audit,
     record_response_feedback,
@@ -399,6 +400,7 @@ async def chat(
                 turn_id, user.user_id, req.session_id, debug_enabled, profile_id=profile_id
             ),
             usage_scope() as turn_usage,
+            acting_for(user),
         ):
             try:
                 if classification.needs_clarification:
