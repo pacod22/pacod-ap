@@ -128,6 +128,19 @@ agent. ap-api's `POST /mcp` is real MCP and is registered as a gateway tool serv
 (its bootstrap), not in pacod-ap's own stack; ap-mcp (the internal REST facts server) is not MCP
 and is never registered. No family service is an A2A agent this round.
 
+**Whom a tool is called for.** Some tool servers keep things for people. With
+`GATEWAY_USER_TOKENS=true`, ap-api sends the person's own pacod-id access token with each tool call
+of their turn, in `x-gw-user-token`. The gateway checks it and gives the tool servers that are set
+to be told a signed statement of its own, never the token (pacod-gw's runbook, section 21.5).
+Two things at the gateway come first:
+
+1. The key `pacod-api` gets `user_token_audiences: ["pacod-api"]`. Without it the gateway refuses
+   every tool call of a signed-in person. `make gw-bootstrap` keeps this setting, also when it
+   issues the key again.
+2. The tool server gets `identify_users`. Without it the server is not told.
+
+Turns nobody is signed in for (the improvement loop, scheduled work) send nothing.
+
 ## Plugins
 
 The gateway can run plugins on a call before it picks the model. So far there is one, the intent
