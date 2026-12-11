@@ -87,6 +87,11 @@ class Settings(BaseSettings):
     # those keys too, every GATEWAY_AGENT_SYNC_SECONDS (0 turns that off).
     gateway_fallback_agent: str = "pacod-ap"
     gateway_agent_sync_seconds: float = 60.0
+    # Whether a person's turn says whom it is for: their pacod-id access token goes to the
+    # gateway with its tools' calls (x-gw-user-token; app/services/acting_for.py). The service's
+    # key has to be allowed that at the gateway (user_token_audiences: ID_AUDIENCE): otherwise
+    # the gateway refuses every such call.
+    gateway_user_tokens: bool = False
     # Client-side timeout for ONE LLM request (seconds). A request that times
     # out is NEVER retried: the provider keeps generating after the client hangs
     # up and bills the result, so a retry pays twice for one answer. Size it for

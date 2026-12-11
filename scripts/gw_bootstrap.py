@@ -141,6 +141,7 @@ KEY_SETTINGS = (
     "max_concurrency",
     "tool_bundles",
     "agents",
+    "user_token_audiences",
 )
 AGENT_HEADER = "x-gw-agent-id"
 
