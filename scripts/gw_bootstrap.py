@@ -490,6 +490,9 @@ MODELS = [
 # cached ones included) the whole call takes the second input/output price, and the cache rates
 # follow it. Claude Haiku 5.5: up to 100K tokens $0.10/$0.50, above them $0.50/$2.50.
 LONG_PROMPT_PRICES = {"anthropic/claude-haiku-5-5": (100_000, 0.5, 2.5)}
+# The models whose cache reads cost another share of the input price than a tenth. Claude Sonnet
+# 5.5: $0.10 per million tokens, half Claude Sonnet 5's.
+CACHE_READ_SHARE = {"anthropic/claude-sonnet-5-5": 0.05}
 # The scripted provider of pacod-gw's development stack (gw-mock), one face per family: the
 # Anthropic and OpenAI APIs and its emulations of Gemini, DeepSeek and GLM. Each mock provider
 # is made from the family's own preset, and every model keeps its live capability preset, so
@@ -532,12 +535,13 @@ def provider_body(presets: dict, family: str, name: str, base_url: str | None = 
     return body
 
 
-def rates(family: str, inp: float, out: float) -> dict:
+def rates(family: str, inp: float, out: float, cache_read_share: float = 0.1) -> dict:
     """A model's rates in USD per million tokens: input and output, and the cache's as the
-    family charges them (reads a tenth of the input, Anthropic's five-minute writes 1.25 times)."""
+    family charges them (reads a tenth of the input unless the model's share is another,
+    Anthropic's five-minute writes 1.25 times)."""
     r = {"input": inp, "output": out}
     if family in ("anthropic", "openai"):
-        r["cache_read"] = round(inp * 0.1, 4)
+        r["cache_read"] = round(inp * cache_read_share, 4)
     if family == "anthropic":
         r["cache_write_5m"] = round(inp * 1.25, 4)
     return r
@@ -561,10 +565,13 @@ def converge_models(api: Api, org_id: str, provider_ids: dict[str, str], upstrea
         else:
             # A replace keeps the id; the preset is applied again (it is not echoed back).
             model = api.call("PUT", f"/models/{model['id']}", {**want, "version": model["version"]})
-        price = {"currency": "USD", **rates(family, inp, out)}
+        share = CACHE_READ_SHARE.get(name, 0.1)
+        price = {"currency": "USD", **rates(family, inp, out, share)}
         if name in LONG_PROMPT_PRICES:
             above, long_inp, long_out = LONG_PROMPT_PRICES[name]
-            price["tiers"] = [{"above_input_tokens": above, **rates(family, long_inp, long_out)}]
+            price["tiers"] = [
+                {"above_input_tokens": above, **rates(family, long_inp, long_out, share)}
+            ]
         current = api.try_call("GET", f"/models/{model['id']}/prices")[1]
         latest = (current or [{}])[-1] if isinstance(current, list) else {}
         # A tier comes back with every rate the gateway knows, null where it has none.
