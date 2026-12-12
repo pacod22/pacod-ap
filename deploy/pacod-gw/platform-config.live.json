@@ -922,6 +922,54 @@
    }
   },
   {
+   "id": "mdl_01a26abff7be78c4acf51b1085b388fa",
+   "kind": "model",
+   "name": "anthropic/claude-haiku-5-5",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "anthropic/claude-haiku-5-5",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1441aa1ff74549afaccca669cbc4c",
+    "upstream_id": "claude-haiku-5-5",
+    "capabilities": {
+     "tools": true,
+     "top_k": "rejected",
+     "top_p": "rejected",
+     "vision": true,
+     "documents": true,
+     "penalties": "rejected",
+     "reasoning": "adaptive",
+     "temperature": "rejected",
+     "prompt_cache": "explicit",
+     "server_tools": true,
+     "thinking_off": "disabled",
+     "max_tokens_field": "max_tokens",
+     "tool_choice_none": true,
+     "assistant_prefill": false,
+     "reasoning_efforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ],
+     "structured_output": true,
+     "tool_choice_forced": true,
+     "reasoning_min_budget": null
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
    "id": "prc_01a1440b65d57521b6ff02489de05a92",
    "kind": "price",
    "parent": "mdl_01a1440b65d277dc879da653fcb29edb",
@@ -1260,6 +1308,41 @@
    }
   },
   {
+   "id": "prc_01a26abff7bf7349ba3fd2f2a8a363b3",
+   "kind": "price",
+   "parent": "mdl_01a26abff7be78c4acf51b1085b388fa",
+   "name": "1",
+   "doc": {
+    "input": 0.1,
+    "tiers": [
+     {
+      "input": 0.5,
+      "output": 2.5,
+      "cache_read": 0.05,
+      "cache_write_5m": 0.625,
+      "above_input_tokens": 100000
+     }
+    ],
+    "output": 0.5,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a26abff7be78c4acf51b1085b388fa",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": 0.01,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": 0.125,
+    "effective_from": "2026-12-12T14:54:55.423203000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
    "id": "org_01a1440b65cc73db8af5e6c66204ce66",
    "kind": "organisation",
    "name": "pacod",
@@ -1409,6 +1492,17 @@
    "name": "mdl_01a1440b671276fdb8ae471a240056a2",
    "doc": {
     "model_id": "mdl_01a1440b671276fdb8ae471a240056a2",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a26abff7c075a2a28022cf61e85cfb",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a26abff7be78c4acf51b1085b388fa",
+   "doc": {
+    "model_id": "mdl_01a26abff7be78c4acf51b1085b388fa",
     "follow_successor": true,
     "max_output_tokens": null
    }

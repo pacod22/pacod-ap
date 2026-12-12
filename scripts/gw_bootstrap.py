@@ -474,6 +474,7 @@ MODELS = [
     ),
     ("anthropic/claude-opus-5", "anthropic", "claude-opus-5", "anthropic-adaptive", 5.0, 25.0),
     ("anthropic/claude-haiku-4-5", "anthropic", "claude-haiku-4-5", "anthropic-budget", 1.0, 5.0),
+    ("anthropic/claude-haiku-5-5", "anthropic", "claude-haiku-5-5", "anthropic-adaptive", 0.1, 0.5),
     ("openai/gpt-5.6-sol", "openai", "gpt-5.6-sol", "openai-reasoning", 4.0, 20.0),
     ("openai/gpt-5.6-luna", "openai", "gpt-5.6-luna", "openai-reasoning", 0.2, 1.2),
     ("gemini-3.1-pro-preview", "gemini", "gemini-3.1-pro-preview", "gemini-3-pro", 2.0, 12.0),
@@ -485,6 +486,10 @@ MODELS = [
     ("glm/glm-4.7", "glm", "glm-4.7", "glm-4", 0.6, 2.2),
     ("glm/glm-4.5-air", "glm", "glm-4.5-air", "glm-4", 0.2, 1.1),
 ]
+# The models whose provider charges more for a long prompt: above this many input tokens (the
+# cached ones included) the whole call takes the second input/output price, and the cache rates
+# follow it. Claude Haiku 5.5: up to 100K tokens $0.10/$0.50, above them $0.50/$2.50.
+LONG_PROMPT_PRICES = {"anthropic/claude-haiku-5-5": (100_000, 0.5, 2.5)}
 # The scripted provider of pacod-gw's development stack (gw-mock), one face per family: the
 # Anthropic and OpenAI APIs and its emulations of Gemini, DeepSeek and GLM. Each mock provider
 # is made from the family's own preset, and every model keeps its live capability preset, so
@@ -527,6 +532,17 @@ def provider_body(presets: dict, family: str, name: str, base_url: str | None = 
     return body
 
 
+def rates(family: str, inp: float, out: float) -> dict:
+    """A model's rates in USD per million tokens: input and output, and the cache's as the
+    family charges them (reads a tenth of the input, Anthropic's five-minute writes 1.25 times)."""
+    r = {"input": inp, "output": out}
+    if family in ("anthropic", "openai"):
+        r["cache_read"] = round(inp * 0.1, 4)
+    if family == "anthropic":
+        r["cache_write_5m"] = round(inp * 1.25, 4)
+    return r
+
+
 def converge_models(api: Api, org_id: str, provider_ids: dict[str, str], upstream_for) -> None:
     """Every model of MODELS on its family's provider, with its price and live preset, active
     and granted to the organisation. Existing models are changed in place (same id)."""
@@ -545,13 +561,16 @@ def converge_models(api: Api, org_id: str, provider_ids: dict[str, str], upstrea
         else:
             # A replace keeps the id; the preset is applied again (it is not echoed back).
             model = api.call("PUT", f"/models/{model['id']}", {**want, "version": model["version"]})
-        price = {"currency": "USD", "input": inp, "output": out}
-        if family in ("anthropic", "openai"):
-            price["cache_read"] = round(inp * 0.1, 4)
-        if family == "anthropic":
-            price["cache_write_5m"] = round(inp * 1.25, 4)
+        price = {"currency": "USD", **rates(family, inp, out)}
+        if name in LONG_PROMPT_PRICES:
+            above, long_inp, long_out = LONG_PROMPT_PRICES[name]
+            price["tiers"] = [{"above_input_tokens": above, **rates(family, long_inp, long_out)}]
         current = api.try_call("GET", f"/models/{model['id']}/prices")[1]
         latest = (current or [{}])[-1] if isinstance(current, list) else {}
+        # A tier comes back with every rate the gateway knows, null where it has none.
+        latest["tiers"] = [
+            {k: v for k, v in tier.items() if v is not None} for tier in latest.get("tiers") or []
+        ]
         if any(latest.get(k) != v for k, v in price.items()):
             api.call("PUT", f"/models/{model['id']}/price", price)
         if api.call("GET", f"/models/{model['id']}").get("state") != "active":
