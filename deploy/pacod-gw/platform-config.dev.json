@@ -978,7 +978,7 @@
     "input": 2.0,
     "output": 10.0,
     "source": "manual",
-    "status": "active",
+    "status": "superseded",
     "version": 1,
     "currency": "USD",
     "model_id": "mdl_01a1440b65d277dc879da653fcb29edb",
@@ -1339,6 +1339,32 @@
     "cache_write_1h": null,
     "cache_write_5m": 0.125,
     "effective_from": "2026-12-12T14:54:55.423203000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
+   "id": "prc_01a26aed03ea77699bcef880cc3726f7",
+   "kind": "price",
+   "parent": "mdl_01a1440b65d277dc879da653fcb29edb",
+   "name": "2",
+   "doc": {
+    "input": 2.0,
+    "output": 10.0,
+    "source": "manual",
+    "status": "active",
+    "version": 2,
+    "currency": "USD",
+    "model_id": "mdl_01a1440b65d277dc879da653fcb29edb",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": 0.1,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": 2.5,
+    "effective_from": "2026-12-12T15:44:07.658581000Z",
     "per_server_tool_call": null
    }
   },
