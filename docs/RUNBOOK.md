@@ -106,7 +106,7 @@ All secret files are gitignored and mode 0600. The scripts print **names, never 
 | `pacod-api/.env.gateway` | compose interpolation only (no service's `env_file`): one gateway key (`pgw_…`) per service, admin-api's report and admin tokens, the platform workspace's ids, the pacod-id client secrets of the API and the frontend (copied from `id.env`) | `make gw-bootstrap`, `make secrets-init` |
 | `deploy/secrets/id.env` | pacod-id: database password, `PID_KEK` (seals its signing keys), token pepper, bootstrap admin, client secrets | `make secrets-init` |
 | `deploy/secrets/gw.env` | the gateway's stores, KEK, pepper, internal token, console session secret + the client secrets shared with `id.env` | `make secrets-init` |
-| `deploy/secrets/providers.env` | LLM provider keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`, `GLM_API_KEY`) — read only by `scripts/gw_bootstrap.py` | you, with `make secret-set` |
+| `deploy/secrets/providers.env` | LLM provider keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`, `GLM_API_KEY`), and Azure OpenAI's resource (`AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENTS`, `AZURE_OPENAI_API_KEY`) — read only by `scripts/gw_bootstrap.py` | you, with `make secret-set` |
 
 `make secrets-init` fills only what is missing. `make secret-set NAME=<VAR> [FILE=<file>]` reads
 one value from stdin without echoing it, e.g.
@@ -232,6 +232,29 @@ Status: the switch to real providers has been prepared but **not yet run** with 
 
 Every provider's timeout in the gateway must stay at least the app's `LLM_TIMEOUT_SECONDS` (180)
 and `LOOP_LLM_TIMEOUT_SECONDS` (600): the configs carry 600 s.
+
+### Azure OpenAI
+
+Optional, beside either configuration: neither file holds it, and setting it does not switch the
+mock to the live one. Put into `deploy/secrets/providers.env` (`make secret-set`):
+
+| Name | Value |
+|---|---|
+| `AZURE_OPENAI_ENDPOINT` | The resource's endpoint as the Azure portal shows it, `https://<resource>.openai.azure.com` (an AI Foundry resource's `https://<name>.services.ai.azure.com` works too), or `mock` for the development gateway's emulation |
+| `AZURE_OPENAI_DEPLOYMENTS` | The resource's deployments to offer, comma-separated (`gpt-5.6-luna,gpt-5.6-sol`); with `mock` it defaults to `gpt-5.6-luna` |
+| `AZURE_OPENAI_API_KEY` | One of the resource's two keys; not needed with `mock` |
+
+`make gw-bootstrap` then creates the provider `azure` from the gateway's preset (Azure's v1 API at
+`<endpoint>/openai/v1`, the key sent as `api-key`), gives it the key, and adds a model
+`azure/<deployment>` for each deployment, activated and granted to the organisation. Name each
+deployment after its model, as the Azure portal does: the gateway suggests the capabilities and
+the catalogue finds the price from that name, and the app recognises the model's family from it
+(`azure/gpt-5.6-sol` is a reasoning model; `azure/prod-chat` is not recognised). A deployment the
+resource lacks fails the gateway's probe, and one without a catalogue price cannot be activated:
+both stay drafts, named in the output; price the second in the console and run the bootstrap
+again. Nothing is deleted: a deployment dropped from the list keeps its model. Point a profile or
+`AGENT_PRIMARY_MODEL` at `azure/<deployment>` to use it. A key is rotated like any provider's
+(`--rotate-credentials`); a changed endpoint moves the provider on the next run.
 
 ## Identity (pacod-id)
 

@@ -24,6 +24,10 @@ from app.services.llm_client import _sampling_params, _thinking_request_params
         ("anthropic/claude-sonnet-4-6", "legacy_claude"),
         ("openai/gpt-5.6-sol", "openai_reasoning"),
         ("openai/gpt-5.6-luna", "openai_reasoning"),
+        # Azure OpenAI's models go by their deployment's name: one named after its model is
+        # that model's, any other name is not recognised.
+        ("azure/gpt-5.6-sol", "openai_reasoning"),
+        ("azure/prod-chat", "other"),
         ("gemini-3.8-flash", "other"),
         ("deepseek/deepseek-v4-pro", "other"),
         ("glm/glm-5.3", "other"),

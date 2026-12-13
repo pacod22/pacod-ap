@@ -145,6 +145,8 @@ if [ ! -s "$PROVIDERS" ]; then
 # LLM provider API keys, imported into the gateway by `make gw-bootstrap` (scripts/gw_bootstrap.py).
 # Set each with: make secret-set FILE=deploy/secrets/providers.env NAME=<NAME>
 # Names read: OPENAI_API_KEY ANTHROPIC_API_KEY GEMINI_API_KEY DEEPSEEK_API_KEY GLM_API_KEY
+# Azure OpenAI (optional): AZURE_OPENAI_ENDPOINT (https://<resource>.openai.azure.com, or mock),
+# AZURE_OPENAI_DEPLOYMENTS (comma-separated deployment names) and AZURE_OPENAI_API_KEY
 EOF
 	chmod 600 "$PROVIDERS"
 fi
