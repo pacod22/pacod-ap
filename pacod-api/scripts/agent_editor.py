@@ -45,6 +45,15 @@ async def _main(args: argparse.Namespace) -> None:
         print(f"{r['profile_id']}: {what} on pacod-broker, {done}{note}")
 
 
+async def _run(args: argparse.Namespace) -> None:
+    try:
+        await _main(args)
+    finally:
+        # Close the shared Redis client inside the loop (otherwise its connection is
+        # garbage-collected after asyncio.run and logs "Event loop is closed").
+        await get_redis().aclose()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -58,7 +67,7 @@ def main() -> None:
     off.add_argument("profile_id")
     off.add_argument("--offer", choices=("platform", "public", "none"), required=True)
     off.add_argument("--summary", default="", help="one line for consumers (300 characters)")
-    asyncio.run(_main(parser.parse_args()))
+    asyncio.run(_run(parser.parse_args()))
 
 
 if __name__ == "__main__":
