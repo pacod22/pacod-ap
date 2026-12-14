@@ -23,11 +23,16 @@ What it does, in order:
    platform_admin) and store it: make secret-set FILE=pacod-api/.env.gateway NAME=GW_ADMIN_TOKEN
 2. The configuration: deploy/pacod-gw/platform-config.<env>.json through
    POST /system/config-import, as a dry run first; nothing is applied if anything is refused.
-   Objects keep their ids, so a second import updates in place and never deletes.
+   Objects keep their ids, so a second import updates in place and never deletes. Then Azure
+   OpenAI, when deploy/secrets/providers.env names a resource (AZURE_OPENAI_ENDPOINT, or `mock`
+   for gw-mock's emulation; AZURE_OPENAI_DEPLOYMENTS; AZURE_OPENAI_API_KEY): the provider azure
+   from the gateway's preset, its key, and a model azure/<deployment> for each deployment,
+   active and granted. A deployment the probe does not find, or without a price, stays a draft.
 3. Provider credentials, which an export never holds: the mock's fixed development secret, or
    each provider's key from deploy/secrets/providers.env (OPENAI_API_KEY, ANTHROPIC_API_KEY,
-   GEMINI_API_KEY, DEEPSEEK_API_KEY, GLM_API_KEY). A provider that already has a current
-   credential keeps it unless --rotate-credentials.
+   GEMINI_API_KEY, DEEPSEEK_API_KEY, GLM_API_KEY; AZURE_OPENAI_API_KEY for azure). A provider
+   of another name takes its family's key only at that family's own address. A provider that
+   already has a current credential keeps it unless --rotate-credentials.
 4. The registered agents of AGENTS (runbook §21.3): the fallback agent pacod-ap, which every
    call of pacod-ap's services names (x-gw-agent-id) when it is no profile's own. A missing one
    is created; one that exists is never changed (an operator's kill switch and narrowing stay).
@@ -769,8 +774,21 @@ def import_config(api: Api, path: Path) -> None:
     say(f"config: imported {path.relative_to(ROOT)}")
 
 
+def _host(url: str | None) -> str | None:
+    return urllib.parse.urlsplit(url or "").hostname
+
+
+def family_key(provider: dict, presets: dict) -> str | None:
+    """The variable of the provider's family's key, for a provider at that family's own address
+    only: OpenAI's key is not sent to another service that speaks OpenAI's API (Azure OpenAI)."""
+    family = provider.get("family", "")
+    at = _host((presets.get(family) or {}).get("base_url"))
+    return PROVIDER_KEYS.get(family) if at and _host(provider.get("base_url")) == at else None
+
+
 def ensure_credentials(api: Api, rotate: bool) -> None:
     keys = read_env(PROVIDERS_ENV)
+    presets = {p["name"]: p for p in api.items("/provider-presets")}
     for provider in api.items("/providers"):
         name, pid = provider["name"], provider["id"]
         have = [c for c in api.items(f"/providers/{pid}/credentials") if c.get("current", True)]
@@ -779,8 +797,17 @@ def ensure_credentials(api: Api, rotate: bool) -> None:
             continue
         if name in MOCK_PROVIDERS:
             secret = MOCK_SECRET
+        elif name == AZURE_PROVIDER:
+            var = "AZURE_OPENAI_API_KEY"
+            mock = keys.get("AZURE_OPENAI_ENDPOINT", "").strip() == "mock"
+            secret = MOCK_SECRET if mock else keys.get(var)
+            if not secret:
+                say(
+                    f"credentials: {name} has none and {var} is not in providers.env; its calls fail until it has one"
+                )
+                continue
         else:
-            var = PROVIDER_KEYS.get(name) or PROVIDER_KEYS.get(provider.get("family", ""))
+            var = PROVIDER_KEYS.get(name) or family_key(provider, presets)
             secret = keys.get(var or "")
             if not secret:
                 say(
@@ -793,6 +820,106 @@ def ensure_credentials(api: Api, rotate: bool) -> None:
             {"label": "pacod-ap", "secret": secret, "make_current": True},
         )
         say(f"credentials: {name} set")
+
+
+# Azure OpenAI, opt-in: a resource of the operator's, named in providers.env by
+# AZURE_OPENAI_ENDPOINT (or `mock`, gw-mock's emulation of one), its deployments by
+# AZURE_OPENAI_DEPLOYMENTS (comma-separated) and one of its two keys by AZURE_OPENAI_API_KEY. Each
+# deployment is the model azure/<deployment>. Nothing here switches the mock and live
+# configurations: Azure is added to whichever was imported.
+AZURE_PROVIDER = "azure"
+AZURE_MOCK_PATH = "/emulate/azure/openai/v1"
+AZURE_MOCK_DEPLOYMENT = "gpt-5.6-luna"
+
+
+def azure_base_url(endpoint: str) -> str:
+    """The v1 API's address of a resource given by its endpoint as the Azure portal shows it
+    (https://<resource>.openai.azure.com/) or by that address itself; `mock` is gw-mock's."""
+    if endpoint == "mock":
+        return MOCK_BASE + AZURE_MOCK_PATH
+    u = urllib.parse.urlsplit(endpoint)
+    if u.scheme != "https" or not u.hostname:
+        fail(f"AZURE_OPENAI_ENDPOINT: {endpoint!r} is not https://<resource>.openai.azure.com")
+    if u.query or u.fragment or "/deployments" in u.path:
+        fail(
+            "AZURE_OPENAI_ENDPOINT: give the resource's address, https://<resource>.openai.azure.com, "
+            "without a deployment or an api-version (the gateway speaks Azure's v1 API, which takes neither)"
+        )
+    path = u.path.rstrip("/")
+    if not path.endswith("/openai/v1"):
+        path = path.removesuffix("/openai") + "/openai/v1"
+    return f"https://{u.netloc}{path}"
+
+
+def ensure_azure(api: Api) -> None:
+    """The provider azure from the gateway's preset, its key, and a model for each deployment,
+    active and granted to the organisation, when providers.env names a resource. Safe to run
+    again. Nothing is deleted: a deployment dropped from the list keeps its model."""
+    env = read_env(PROVIDERS_ENV)
+    endpoint = env.get("AZURE_OPENAI_ENDPOINT", "").strip()
+    found = api.find("/providers", AZURE_PROVIDER)
+    if not endpoint:
+        if found:
+            say("azure: AZURE_OPENAI_ENDPOINT is not set; the provider azure is left as it is")
+        return
+    mock = endpoint == "mock"
+    deployments = [
+        d.strip() for d in env.get("AZURE_OPENAI_DEPLOYMENTS", "").split(",") if d.strip()
+    ]
+    if mock and not deployments:
+        deployments = [AZURE_MOCK_DEPLOYMENT]
+    if not deployments:
+        fail(
+            "azure: AZURE_OPENAI_DEPLOYMENTS names no deployment (comma-separated, e.g. gpt-5.6-luna)"
+        )
+    secret = MOCK_SECRET if mock else env.get("AZURE_OPENAI_API_KEY", "").strip()
+    if not secret:
+        fail("azure: AZURE_OPENAI_API_KEY is not in providers.env")
+    presets = {p["name"]: p for p in api.items("/provider-presets")}
+    if "azure" not in presets:
+        fail(
+            "azure: the gateway has no Azure OpenAI preset; it is older than the release that brought it"
+        )
+    body = provider_body(presets, "azure", AZURE_PROVIDER, azure_base_url(endpoint))
+    if found is None:
+        found = api.call("POST", "/providers", body)
+        say(f"azure: provider at {body['base_url']}")
+    elif found.get("base_url") != body["base_url"]:
+        found = api.call("PUT", f"/providers/{found['id']}", {**body, "version": found["version"]})
+        say(f"azure: provider moved to {body['base_url']}")
+    pid = found["id"]
+    # The key before any model: activation probes each deployment with it.
+    if not [c for c in api.items(f"/providers/{pid}/credentials") if c.get("current", True)]:
+        api.call(
+            "POST",
+            f"/providers/{pid}/credentials",
+            {"label": "pacod-ap", "secret": secret, "make_current": True},
+        )
+        say("azure: credential set")
+    org_id, _ = platform_ids(api)
+    by_name = {m["name"]: m for m in api.items("/models")}
+    granted = {g.get("model_id") for g in api.items(f"/orgs/{org_id}/grants")}
+    for deployment in deployments:
+        name = f"{AZURE_PROVIDER}/{deployment}"
+        model = by_name.get(name)
+        if model is None:
+            # No capability preset: the gateway suggests one from the deployment's name.
+            want = {"name": name, "provider_id": pid, "upstream_id": deployment}
+            model = api.call("POST", "/models", {**want, "free": True} if mock else want)
+        if api.call("GET", f"/models/{model['id']}").get("state") != "active":
+            status, data = api.try_call(
+                "POST", f"/models/{model['id']}/transition", {"to": "active"}
+            )
+            if status != 200:
+                say(
+                    f"azure: {name} stays a draft ({status}: {short(data)}). A deployment the resource "
+                    "lacks fails the probe; one without a catalogue price needs one in the console. "
+                    "Then run the bootstrap again"
+                )
+                continue
+        if model["id"] not in granted:
+            api.call("POST", f"/orgs/{org_id}/grants", {"model_id": model["id"]})
+        say(f"models: {name} -> azure ({deployment})")
 
 
 def platform_ids(api: Api) -> tuple[str, str]:
@@ -1053,6 +1180,7 @@ def main(argv: list[str] | None = None) -> None:
         export(api, path)
         return
     import_config(api, path)
+    ensure_azure(api)
     ensure_credentials(api, a.rotate_credentials)
     agents_ok = ensure_agents(api)
     ensure_keys(api, data_url, agents_ok)
