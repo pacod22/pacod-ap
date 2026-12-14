@@ -252,9 +252,12 @@ the catalogue finds the price from that name, and the app recognises the model's
 (`azure/gpt-5.6-sol` is a reasoning model; `azure/prod-chat` is not recognised). A deployment the
 resource lacks fails the gateway's probe, and one without a catalogue price cannot be activated:
 both stay drafts, named in the output; price the second in the console and run the bootstrap
-again. Nothing is deleted: a deployment dropped from the list keeps its model. Point a profile or
-`AGENT_PRIMARY_MODEL` at `azure/<deployment>` to use it. A key is rotated like any provider's
-(`--rotate-credentials`); a changed endpoint moves the provider on the next run.
+again. Nothing is deleted: a deployment dropped from the list keeps its model. The bootstrap
+activates drafts only: a model retired or disabled in the console stays so until the console
+takes it back. A model made with `mock` is free; once the endpoint is a real resource, the
+bootstrap turns that off, as its calls cost money. Point a profile or `AGENT_PRIMARY_MODEL` at
+`azure/<deployment>` to use it. A key is rotated like any provider's (`--rotate-credentials`); a
+changed endpoint moves the provider on the next run.
 
 ## Identity (pacod-id)
 

@@ -906,7 +906,17 @@ def ensure_azure(api: Api) -> None:
             # No capability preset: the gateway suggests one from the deployment's name.
             want = {"name": name, "provider_id": pid, "upstream_id": deployment}
             model = api.call("POST", "/models", {**want, "free": True} if mock else want)
-        if api.call("GET", f"/models/{model['id']}").get("state") != "active":
+        model = api.call("GET", f"/models/{model['id']}")
+        if model.get("free") and not mock:
+            # Only a run with the mock makes these models free: a real resource's calls cost money,
+            # and a free model's are never counted against a budget.
+            model = api.call("PUT", f"/models/{model['id']}", {**model, "free": False})
+            say(
+                f"azure: {name} is no longer free (a run with the mock made it so); without a "
+                "catalogue price, price it in the console"
+            )
+        state = model.get("state")
+        if state == "draft":
             status, data = api.try_call(
                 "POST", f"/models/{model['id']}/transition", {"to": "active"}
             )
@@ -917,6 +927,15 @@ def ensure_azure(api: Api) -> None:
                     "Then run the bootstrap again"
                 )
                 continue
+        elif state != "active":
+            # Only a draft's activation probes the deployment and needs a price: a retired or
+            # disabled model taken back here would skip both. That, like retiring it, is the
+            # console's.
+            say(
+                f"azure: {name} is {state} and stays so: the bootstrap activates drafts only "
+                "(the console takes a model back)"
+            )
+            continue
         if model["id"] not in granted:
             api.call("POST", f"/orgs/{org_id}/grants", {"model_id": model["id"]})
         say(f"models: {name} -> azure ({deployment})")
