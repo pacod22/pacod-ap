@@ -39,7 +39,7 @@ import {
 } from '$lib/server/site';
 import { CONSENT_COOKIE, hasAnalyticsConsent } from '$lib/consent';
 import { clientContextFrom } from '$lib/server/auth';
-import { signInHref } from '$lib/auth-links';
+import { signInHref, withLanding } from '$lib/auth-links';
 import type { User } from '$lib/types/auth';
 import { paraglideMiddleware } from '$lib/paraglide/server';
 import { defineCustomServerStrategy, getLocale } from '$lib/paraglide/runtime';
@@ -217,8 +217,11 @@ function isServerToServer(path: string): boolean {
 const handleIdentity: Handle = async ({ event, resolve }) => {
 	const id = identity();
 	const path = event.url.pathname;
-	const input =
-		isServerToServer(path) && event.url.origin !== id.origin
+	// A sign-in without a destination lands on the site's landing, not on `/`.
+	const landed = withLanding(event.url, event.request.method, site().landing);
+	const input = landed
+		? { ...event, url: landed }
+		: isServerToServer(path) && event.url.origin !== id.origin
 			? { ...event, url: new URL(path + event.url.search, id.origin) }
 			: event;
 

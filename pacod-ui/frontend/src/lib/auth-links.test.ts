@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LANDING, SIGN_IN_PATH, signInHref } from './auth-links';
+import { SIGN_IN_PATH, signInHref, withLanding } from './auth-links';
 
 function params(href: string): URLSearchParams {
 	const u = new URL(href, 'http://app.invalid');
@@ -8,10 +8,11 @@ function params(href: string): URLSearchParams {
 }
 
 describe('signInHref', () => {
-	it('comes back to the default landing page when no destination is given', () => {
-		expect(params(signInHref()).get('next')).toBe(DEFAULT_LANDING);
-		expect(params(signInHref(null)).get('next')).toBe(DEFAULT_LANDING);
-		expect(params(signInHref('')).get('next')).toBe(DEFAULT_LANDING);
+	it('leaves the destination to the site when none is given', () => {
+		expect(params(signInHref()).has('next')).toBe(false);
+		expect(params(signInHref(null)).has('next')).toBe(false);
+		expect(params(signInHref('')).has('next')).toBe(false);
+		expect(params(signInHref(undefined, { locale: 'bg' })).get('ui_locales')).toBe('bg');
 	});
 
 	it('carries the destination with its query string', () => {
@@ -33,5 +34,29 @@ describe('signInHref', () => {
 	it('passes the UI language as ui_locales', () => {
 		expect(params(signInHref('/chat', { locale: 'bg' })).get('ui_locales')).toBe('bg');
 		expect(params(signInHref('/chat')).has('ui_locales')).toBe(false);
+	});
+});
+
+describe('withLanding', () => {
+	const at = (path: string) => new URL(path, 'https://app.example');
+
+	it("sends a sign-in without a destination to the site's landing", () => {
+		expect(withLanding(at('/auth/login'), 'GET', '/chat')?.searchParams.get('next')).toBe('/chat');
+		expect(withLanding(at('/auth/login?next='), 'GET', '/read')?.searchParams.get('next')).toBe(
+			'/read'
+		);
+	});
+
+	it('keeps the rest of the query', () => {
+		const to = withLanding(at('/auth/login?prompt=create&ui_locales=de'), 'GET', '/chat');
+		expect(to?.searchParams.get('prompt')).toBe('create');
+		expect(to?.searchParams.get('ui_locales')).toBe('de');
+	});
+
+	it('leaves alone a sign-in with a destination, and every other request', () => {
+		expect(withLanding(at('/auth/login?next=/app'), 'GET', '/chat')).toBeNull();
+		expect(withLanding(at('/auth/callback'), 'GET', '/chat')).toBeNull();
+		expect(withLanding(at('/auth/login'), 'POST', '/chat')).toBeNull();
+		expect(withLanding(at('/chat'), 'GET', '/chat')).toBeNull();
 	});
 });

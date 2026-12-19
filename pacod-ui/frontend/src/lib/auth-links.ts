@@ -10,9 +10,6 @@
 export const SIGN_IN_PATH = '/auth/login';
 export const SIGN_OUT_PATH = '/auth/logout';
 
-/** Where a visitor lands after signing in when nothing else was asked for. */
-export const DEFAULT_LANDING = '/chat';
-
 export interface SignInOptions {
 	/** Open pacod-id's sign-up instead of its sign-in (`prompt=create`). */
 	create?: boolean;
@@ -27,12 +24,29 @@ export interface SignInOptions {
 
 /**
  * The sign-in address that comes back to `next`, a path of this application
- * (anything else is replaced with `/` by the handle).
+ * (anything else is replaced with `/` by the handle). Without one, sign-in lands
+ * on the site's `landing` (lib/server/site.ts): {@link withLanding} fills it in.
  */
 export function signInHref(next?: string | null, opts: SignInOptions = {}): string {
-	const q = new URLSearchParams({ next: next || DEFAULT_LANDING });
+	const q = new URLSearchParams();
+	if (next) q.set('next', next);
 	if (opts.create) q.set('prompt', 'create');
 	else if (opts.reauth) q.set('prompt', 'login');
 	if (opts.locale) q.set('ui_locales', opts.locale);
 	return `${SIGN_IN_PATH}?${q}`;
+}
+
+/**
+ * A sign-in started without a destination, given the site's `landing`: the
+ * landing page's buttons, a bare /auth/login, and pacod-id's own start at the
+ * client's `initiate_login_uri` (after someone accepts an invitation). Without
+ * `next` the handle would land it on `/`, the public landing page. Null: `url`
+ * is no such sign-in.
+ */
+export function withLanding(url: URL, method: string, landing: string): URL | null {
+	if (method !== 'GET' || url.pathname !== SIGN_IN_PATH || url.searchParams.get('next'))
+		return null;
+	const to = new URL(url);
+	to.searchParams.set('next', landing);
+	return to;
 }
