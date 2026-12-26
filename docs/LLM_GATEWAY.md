@@ -205,8 +205,9 @@ Rules of the facade:
 
 The model ids the app uses are the platform's, unchanged: `anthropic/claude-sonnet-5-6`,
 `gemini-3.1-pro-preview`, …. The gateway grants them to the workspace. GPT-6.2 Sol and GPT-6.3
-Astra take function tools only on the Responses API, so the gateway refuses a chat call that
-offers them tools; the app's roles send none to OpenAI models (native search is Anthropic's). The admin model pickers
+Astra take function tools only on the Responses API: the gateway sends a chat call that offers
+them tools there and translates the answer back, because both configurations' OpenAI provider has
+the quirk `responses_api` (without it such a call is refused). The admin model pickers
 offer exactly what `GET /v1/models` lists: the granted models, then the workspace's templates
 (`@name`). A role or an app LLM template may name a gateway template; the call then sends `@name`,
 and the app shapes its parameters (thinking dialect, sampling, native web search) for the model
