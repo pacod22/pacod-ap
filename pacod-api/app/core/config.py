@@ -162,8 +162,8 @@ class Settings(BaseSettings):
     agent_legal_year: int = 2026
 
     # ---------- LLM configuration ----------
-    # Code defaults; `.env` ships the Anthropic pair (claude-sonnet-5-5 /
-    # claude-haiku-4-5). Ids must be models the gateway grants this platform.
+    # Code defaults; `.env` ships the Anthropic pair (claude-sonnet-5-6 /
+    # claude-haiku-5-5). Ids must be models the gateway grants this platform.
     agent_primary_model: str = "gemini-3.1-pro-preview"
     agent_classifier_model: str = "gemini-3.8-flash"
     agent_temperature: float = 0.2

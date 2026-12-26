@@ -480,24 +480,75 @@ MODELS = [
     ("anthropic/claude-opus-5", "anthropic", "claude-opus-5", "anthropic-adaptive", 5.0, 25.0),
     ("anthropic/claude-haiku-4-5", "anthropic", "claude-haiku-4-5", "anthropic-budget", 1.0, 5.0),
     ("anthropic/claude-haiku-5-5", "anthropic", "claude-haiku-5-5", "anthropic-adaptive", 0.1, 0.5),
-    ("openai/gpt-5.6-sol", "openai", "gpt-5.6-sol", "openai-reasoning", 4.0, 20.0),
-    ("openai/gpt-5.6-luna", "openai", "gpt-5.6-luna", "openai-reasoning", 0.2, 1.2),
+    ("openai/gpt-5.6-sol", "openai", "gpt-5.6-sol", "openai-gpt-5-6", 4.0, 20.0),
+    ("openai/gpt-5.6-luna", "openai", "gpt-5.6-luna", "openai-gpt-5-6", 0.2, 1.2),
     ("gemini-3.1-pro-preview", "gemini", "gemini-3.1-pro-preview", "gemini-3-pro", 2.0, 12.0),
     ("gemini-3.8-flash", "gemini", "gemini-3.8-flash", "gemini-3-flash", 0.75, 3.75),
     ("gemini-3.5-flash-lite", "gemini", "gemini-3.5-flash-lite", "gemini-3-flash-lite", 0.3, 2.5),
-    ("deepseek/deepseek-flash", "deepseek", "deepseek-flash", "deepseek", 0.3, 1.2),
+    ("deepseek/deepseek-flash", "deepseek", "deepseek-flash", "deepseek-vision", 0.3, 1.2),
     ("deepseek/deepseek-v4-pro", "deepseek", "deepseek-v4-pro", "deepseek", 1.32, 3.96),
     ("glm/glm-5.3", "glm", "glm-5.3", "glm-5", 1.4, 4.4),
     ("glm/glm-4.7", "glm", "glm-4.7", "glm-4", 0.6, 2.2),
     ("glm/glm-4.5-air", "glm", "glm-4.5-air", "glm-4", 0.2, 1.1),
+    # The models of 2026-12, as their vendors' documentation gives them on 2026-12-26.
+    (
+        "anthropic/claude-opus-5-6",
+        "anthropic",
+        "claude-opus-5-6",
+        "anthropic-always-thinking",
+        4.0,
+        20.0,
+    ),
+    (
+        "anthropic/claude-sonnet-5-6",
+        "anthropic",
+        "claude-sonnet-5-6",
+        "anthropic-always-thinking",
+        2.0,
+        10.0,
+    ),
+    (
+        "anthropic/claude-fable-5-2",
+        "anthropic",
+        "claude-fable-5-2",
+        "anthropic-always-thinking",
+        8.0,
+        40.0,
+    ),
+    ("openai/gpt-6.3-astra", "openai", "gpt-6.3-astra", "openai-responses-tools", 8.0, 40.0),
+    ("openai/gpt-6.2-sol", "openai", "gpt-6.2-sol", "openai-responses-tools", 2.0, 10.0),
+    ("openai/gpt-6.1-terra", "openai", "gpt-6.1-terra", "openai-gpt-5-6", 1.0, 5.0),
+    ("openai/gpt-6-luna", "openai", "gpt-6-luna", "openai-gpt-5-6", 0.1, 0.5),
+    ("gemini-4-carbon", "gemini", "gemini-4-carbon", "gemini-3-flash", 4.0, 20.0),
+    ("gemini-4-neon", "gemini", "gemini-4-neon", "gemini-4", 3.0, 15.0),
+    ("gemini-4-hydrogen", "gemini", "gemini-4-hydrogen", "gemini-4", 1.5, 7.5),
+    ("gemini-helium", "gemini", "gemini-helium", "gemini-helium", 1.5, 7.5),
+    ("glm/glm-5.4", "glm", "glm-5.4", "glm-5-vision", 1.4, 4.4),
+    ("glm/glm-5.3-flash", "glm", "glm-5.3-flash", "glm-5-vision", 0.15, 0.5),
 ]
 # The models whose provider charges more for a long prompt: above this many input tokens (the
 # cached ones included) the whole call takes the second input/output price, and the cache rates
-# follow it. Claude Haiku 5.5: up to 100K tokens $0.10/$0.50, above them $0.50/$2.50.
-LONG_PROMPT_PRICES = {"anthropic/claude-haiku-5-5": (100_000, 0.5, 2.5)}
+# follow it. Claude Haiku 5.5: up to 100K tokens $0.10/$0.50, above them $0.50/$2.50. GPT-6:
+# above 272K tokens twice the input and cache rates and one and a half times the output.
+LONG_PROMPT_PRICES = {
+    "anthropic/claude-haiku-5-5": (100_000, 0.5, 2.5),
+    "openai/gpt-6.3-astra": (272_000, 16.0, 60.0),
+    "openai/gpt-6.2-sol": (272_000, 4.0, 15.0),
+    "openai/gpt-6.1-terra": (272_000, 2.0, 7.5),
+    "openai/gpt-6-luna": (272_000, 0.2, 0.75),
+}
 # The models whose cache reads cost another share of the input price than a tenth. Claude Sonnet
-# 5.5: $0.10 per million tokens, half Claude Sonnet 5's.
-CACHE_READ_SHARE = {"anthropic/claude-sonnet-5-5": 0.05}
+# 5.5: $0.10 per million tokens, half Claude Sonnet 5's; Claude Opus 5.6 and Sonnet 5.6 a
+# twentieth, Claude Fable 5.2 a fortieth ($0.20 on $8); GPT-6 Astra, Sol and Terra a twentieth.
+CACHE_READ_SHARE = {
+    "anthropic/claude-sonnet-5-5": 0.05,
+    "anthropic/claude-opus-5-6": 0.05,
+    "anthropic/claude-sonnet-5-6": 0.05,
+    "anthropic/claude-fable-5-2": 0.025,
+    "openai/gpt-6.3-astra": 0.05,
+    "openai/gpt-6.2-sol": 0.05,
+    "openai/gpt-6.1-terra": 0.05,
+}
 # The scripted provider of pacod-gw's development stack (gw-mock), one face per family: the
 # Anthropic and OpenAI APIs and its emulations of Gemini, DeepSeek and GLM. Each mock provider
 # is made from the family's own preset, and every model keeps its live capability preset, so

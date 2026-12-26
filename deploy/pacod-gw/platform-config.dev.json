@@ -480,6 +480,7 @@
      "tool_choice_none": true,
      "assistant_prefill": true,
      "reasoning_efforts": [
+      "none",
       "low",
       "medium",
       "high",
@@ -487,7 +488,8 @@
      ],
      "structured_output": true,
      "tool_choice_forced": true,
-     "reasoning_min_budget": null
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": false
     },
     "display_name": "",
     "context_window": null,
@@ -527,6 +529,7 @@
      "tool_choice_none": true,
      "assistant_prefill": true,
      "reasoning_efforts": [
+      "none",
       "low",
       "medium",
       "high",
@@ -534,7 +537,8 @@
      ],
      "structured_output": true,
      "tool_choice_forced": true,
-     "reasoning_min_budget": null
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": false
     },
     "display_name": "",
     "context_window": null,
@@ -704,7 +708,7 @@
      "tools": true,
      "top_k": "rejected",
      "top_p": "accepted",
-     "vision": false,
+     "vision": true,
      "documents": false,
      "penalties": "accepted",
      "reasoning": "effort",
@@ -962,6 +966,845 @@
      "structured_output": true,
      "tool_choice_forced": true,
      "reasoning_min_budget": null
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "mdl_01a2b348959b749ba5654bca32dbe883",
+   "kind": "model",
+   "name": "anthropic/claude-opus-5-6",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "anthropic/claude-opus-5-6",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1440b65b872adbce96a3aa6febf3b",
+    "upstream_id": "claude-mock",
+    "capabilities": {
+     "tools": true,
+     "top_k": "rejected",
+     "top_p": "rejected",
+     "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 0.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0
+      },
+      "temperature": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
+     "documents": true,
+     "penalties": "rejected",
+     "reasoning": "always_on",
+     "temperature": "rejected",
+     "prompt_cache": "explicit",
+     "server_tools": true,
+     "thinking_off": "unsupported",
+     "max_tokens_field": "max_tokens",
+     "tool_choice_none": true,
+     "assistant_prefill": false,
+     "reasoning_efforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ],
+     "structured_output": true,
+     "tool_choice_forced": false,
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "mdl_01a2b348959e731ab645624341141de8",
+   "kind": "model",
+   "name": "anthropic/claude-sonnet-5-6",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "anthropic/claude-sonnet-5-6",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1440b65b872adbce96a3aa6febf3b",
+    "upstream_id": "claude-mock",
+    "capabilities": {
+     "tools": true,
+     "top_k": "rejected",
+     "top_p": "rejected",
+     "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 0.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0
+      },
+      "temperature": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
+     "documents": true,
+     "penalties": "rejected",
+     "reasoning": "always_on",
+     "temperature": "rejected",
+     "prompt_cache": "explicit",
+     "server_tools": true,
+     "thinking_off": "unsupported",
+     "max_tokens_field": "max_tokens",
+     "tool_choice_none": true,
+     "assistant_prefill": false,
+     "reasoning_efforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ],
+     "structured_output": true,
+     "tool_choice_forced": false,
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "mdl_01a2b34895a176ca8d1241cf933108fc",
+   "kind": "model",
+   "name": "anthropic/claude-fable-5-2",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "anthropic/claude-fable-5-2",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1440b65b872adbce96a3aa6febf3b",
+    "upstream_id": "claude-mock",
+    "capabilities": {
+     "tools": true,
+     "top_k": "rejected",
+     "top_p": "rejected",
+     "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 0.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0
+      },
+      "temperature": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
+     "documents": true,
+     "penalties": "rejected",
+     "reasoning": "always_on",
+     "temperature": "rejected",
+     "prompt_cache": "explicit",
+     "server_tools": true,
+     "thinking_off": "unsupported",
+     "max_tokens_field": "max_tokens",
+     "tool_choice_none": true,
+     "assistant_prefill": false,
+     "reasoning_efforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ],
+     "structured_output": true,
+     "tool_choice_forced": false,
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "mdl_01a2b34895a47067b412a2a6dd6236d5",
+   "kind": "model",
+   "name": "openai/gpt-6.3-astra",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "openai/gpt-6.3-astra",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1440b65c3758193f59cf903cfcb57",
+    "upstream_id": "gpt-mock",
+    "capabilities": {
+     "tools": true,
+     "top_k": "rejected",
+     "top_p": "rejected",
+     "vision": true,
+     "sampling": {
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 1.0
+      },
+      "temperature": {
+       "max": 2.0,
+       "min": 0.0,
+       "default": 1.0
+      },
+      "presence_penalty": {
+       "max": 2.0,
+       "min": -2.0,
+       "default": 0.0
+      },
+      "frequency_penalty": {
+       "max": 2.0,
+       "min": -2.0,
+       "default": 0.0
+      }
+     },
+     "documents": true,
+     "json_mode": true,
+     "penalties": "rejected",
+     "reasoning": "effort",
+     "temperature": "rejected",
+     "prompt_cache": "automatic",
+     "server_tools": false,
+     "thinking_off": "disabled",
+     "max_tokens_field": "max_completion_tokens",
+     "tool_choice_none": true,
+     "assistant_prefill": true,
+     "reasoning_efforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+     ],
+     "structured_output": true,
+     "tool_choice_forced": true,
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true,
+     "tools_responses_only": true
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "mdl_01a2b34895a7796685e02a809355df52",
+   "kind": "model",
+   "name": "openai/gpt-6.2-sol",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "openai/gpt-6.2-sol",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1440b65c3758193f59cf903cfcb57",
+    "upstream_id": "gpt-mock",
+    "capabilities": {
+     "tools": true,
+     "top_k": "rejected",
+     "top_p": "rejected",
+     "vision": true,
+     "sampling": {
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 1.0
+      },
+      "temperature": {
+       "max": 2.0,
+       "min": 0.0,
+       "default": 1.0
+      },
+      "presence_penalty": {
+       "max": 2.0,
+       "min": -2.0,
+       "default": 0.0
+      },
+      "frequency_penalty": {
+       "max": 2.0,
+       "min": -2.0,
+       "default": 0.0
+      }
+     },
+     "documents": true,
+     "json_mode": true,
+     "penalties": "rejected",
+     "reasoning": "effort",
+     "temperature": "rejected",
+     "prompt_cache": "automatic",
+     "server_tools": false,
+     "thinking_off": "disabled",
+     "max_tokens_field": "max_completion_tokens",
+     "tool_choice_none": true,
+     "assistant_prefill": true,
+     "reasoning_efforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+     ],
+     "structured_output": true,
+     "tool_choice_forced": true,
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true,
+     "tools_responses_only": true
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "mdl_01a2b34895aa7bbc977097f6a7c34124",
+   "kind": "model",
+   "name": "openai/gpt-6.1-terra",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "openai/gpt-6.1-terra",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1440b65c3758193f59cf903cfcb57",
+    "upstream_id": "gpt-mock",
+    "capabilities": {
+     "tools": true,
+     "top_k": "rejected",
+     "top_p": "rejected",
+     "vision": true,
+     "sampling": {
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 1.0
+      },
+      "temperature": {
+       "max": 2.0,
+       "min": 0.0,
+       "default": 1.0
+      },
+      "presence_penalty": {
+       "max": 2.0,
+       "min": -2.0,
+       "default": 0.0
+      },
+      "frequency_penalty": {
+       "max": 2.0,
+       "min": -2.0,
+       "default": 0.0
+      }
+     },
+     "documents": true,
+     "json_mode": true,
+     "penalties": "rejected",
+     "reasoning": "effort",
+     "temperature": "rejected",
+     "prompt_cache": "automatic",
+     "server_tools": false,
+     "thinking_off": "disabled",
+     "max_tokens_field": "max_completion_tokens",
+     "tool_choice_none": true,
+     "assistant_prefill": true,
+     "reasoning_efforts": [
+      "none",
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+     ],
+     "structured_output": true,
+     "tool_choice_forced": true,
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": false
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "mdl_01a2b34895ad7f3cbc78d0a178dc8bc8",
+   "kind": "model",
+   "name": "openai/gpt-6-luna",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "openai/gpt-6-luna",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1440b65c3758193f59cf903cfcb57",
+    "upstream_id": "gpt-mock",
+    "capabilities": {
+     "tools": true,
+     "top_k": "rejected",
+     "top_p": "rejected",
+     "vision": true,
+     "sampling": {
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 1.0
+      },
+      "temperature": {
+       "max": 2.0,
+       "min": 0.0,
+       "default": 1.0
+      },
+      "presence_penalty": {
+       "max": 2.0,
+       "min": -2.0,
+       "default": 0.0
+      },
+      "frequency_penalty": {
+       "max": 2.0,
+       "min": -2.0,
+       "default": 0.0
+      }
+     },
+     "documents": true,
+     "json_mode": true,
+     "penalties": "rejected",
+     "reasoning": "effort",
+     "temperature": "rejected",
+     "prompt_cache": "automatic",
+     "server_tools": false,
+     "thinking_off": "disabled",
+     "max_tokens_field": "max_completion_tokens",
+     "tool_choice_none": true,
+     "assistant_prefill": true,
+     "reasoning_efforts": [
+      "none",
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+     ],
+     "structured_output": true,
+     "tool_choice_forced": true,
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": false
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "mdl_01a2b34895b0789caccab075e87fa137",
+   "kind": "model",
+   "name": "gemini-4-carbon",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "gemini-4-carbon",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1441a60c37281bee8c3eb1559b381",
+    "upstream_id": "gemini-4-carbon",
+    "capabilities": {
+     "tools": true,
+     "top_k": "default_only",
+     "top_p": "default_only",
+     "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 1.0,
+       "default": 64.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 0.95
+      },
+      "temperature": {
+       "max": 2.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
+     "documents": false,
+     "json_mode": true,
+     "penalties": "rejected",
+     "reasoning": "always_on",
+     "temperature": "default_only",
+     "prompt_cache": "automatic",
+     "server_tools": false,
+     "thinking_off": "unsupported",
+     "reasoning_param": "reasoning_effort",
+     "max_tokens_field": "max_tokens",
+     "tool_choice_none": true,
+     "assistant_prefill": false,
+     "reasoning_efforts": [
+      "low",
+      "medium",
+      "high"
+     ],
+     "structured_output": true,
+     "tool_choice_forced": true,
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "mdl_01a2b34895b37680877da6fdeae48f2f",
+   "kind": "model",
+   "name": "gemini-4-neon",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "gemini-4-neon",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1441a60c37281bee8c3eb1559b381",
+    "upstream_id": "gemini-4-neon",
+    "capabilities": {
+     "tools": true,
+     "top_k": "default_only",
+     "top_p": "default_only",
+     "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 1.0,
+       "default": 64.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 0.95
+      },
+      "temperature": {
+       "max": 2.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
+     "documents": false,
+     "json_mode": true,
+     "penalties": "rejected",
+     "reasoning": "always_on",
+     "temperature": "default_only",
+     "prompt_cache": "automatic",
+     "server_tools": false,
+     "thinking_off": "unsupported",
+     "reasoning_param": "reasoning_effort",
+     "max_tokens_field": "max_tokens",
+     "tool_choice_none": true,
+     "assistant_prefill": false,
+     "reasoning_efforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+     ],
+     "structured_output": true,
+     "tool_choice_forced": true,
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "mdl_01a2b34895b67ef3b301d96fdca7d524",
+   "kind": "model",
+   "name": "gemini-4-hydrogen",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "gemini-4-hydrogen",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1441a60c37281bee8c3eb1559b381",
+    "upstream_id": "gemini-4-hydrogen",
+    "capabilities": {
+     "tools": true,
+     "top_k": "default_only",
+     "top_p": "default_only",
+     "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 1.0,
+       "default": 64.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 0.95
+      },
+      "temperature": {
+       "max": 2.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
+     "documents": false,
+     "json_mode": true,
+     "penalties": "rejected",
+     "reasoning": "always_on",
+     "temperature": "default_only",
+     "prompt_cache": "automatic",
+     "server_tools": false,
+     "thinking_off": "unsupported",
+     "reasoning_param": "reasoning_effort",
+     "max_tokens_field": "max_tokens",
+     "tool_choice_none": true,
+     "assistant_prefill": false,
+     "reasoning_efforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+     ],
+     "structured_output": true,
+     "tool_choice_forced": true,
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "mdl_01a2b34895b979cc810a28d946363b4e",
+   "kind": "model",
+   "name": "gemini-helium",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "gemini-helium",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1441a60c37281bee8c3eb1559b381",
+    "upstream_id": "gemini-helium",
+    "capabilities": {
+     "tools": true,
+     "top_k": "default_only",
+     "top_p": "default_only",
+     "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 1.0,
+       "default": 64.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 0.95
+      },
+      "temperature": {
+       "max": 2.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
+     "documents": false,
+     "json_mode": true,
+     "penalties": "rejected",
+     "reasoning": "always_on",
+     "temperature": "default_only",
+     "prompt_cache": "automatic",
+     "server_tools": false,
+     "thinking_off": "unsupported",
+     "reasoning_param": "reasoning_effort",
+     "max_tokens_field": "max_tokens",
+     "tool_choice_none": true,
+     "assistant_prefill": false,
+     "reasoning_efforts": [
+      "minimal",
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+     ],
+     "structured_output": true,
+     "tool_choice_forced": true,
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "mdl_01a2b34895bc726fb1efa035f2340134",
+   "kind": "model",
+   "name": "glm/glm-5.4",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "glm/glm-5.4",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1441a60e876fa9b287c81fca52d3c",
+    "upstream_id": "glm-5.4",
+    "capabilities": {
+     "tools": true,
+     "top_k": "rejected",
+     "top_p": "accepted",
+     "vision": true,
+     "documents": false,
+     "json_mode": true,
+     "penalties": "rejected",
+     "reasoning": "effort",
+     "temperature": "accepted",
+     "prompt_cache": "automatic",
+     "server_tools": false,
+     "thinking_off": "unsupported",
+     "reasoning_param": "reasoning_effort",
+     "max_tokens_field": "max_tokens",
+     "tool_choice_none": false,
+     "assistant_prefill": false,
+     "reasoning_efforts": [
+      "low",
+      "high",
+      "max"
+     ],
+     "structured_output": false,
+     "tool_choice_forced": true,
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
+    },
+    "display_name": "",
+    "context_window": null,
+    "retire_at_sunset": false,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "mdl_01a2b34895bf7558a86e392691a12746",
+   "kind": "model",
+   "name": "glm/glm-5.3-flash",
+   "doc": {
+    "free": false,
+    "kind": "chat",
+    "name": "glm/glm-5.3-flash",
+    "notes": "",
+    "state": "active",
+    "modalities": {
+     "input": [],
+     "output": []
+    },
+    "provider_id": "prv_01a1441a60e876fa9b287c81fca52d3c",
+    "upstream_id": "glm-5.3-flash",
+    "capabilities": {
+     "tools": true,
+     "top_k": "rejected",
+     "top_p": "accepted",
+     "vision": true,
+     "documents": false,
+     "json_mode": true,
+     "penalties": "rejected",
+     "reasoning": "effort",
+     "temperature": "accepted",
+     "prompt_cache": "automatic",
+     "server_tools": false,
+     "thinking_off": "unsupported",
+     "reasoning_param": "reasoning_effort",
+     "max_tokens_field": "max_tokens",
+     "tool_choice_none": false,
+     "assistant_prefill": false,
+     "reasoning_efforts": [
+      "low",
+      "high",
+      "max"
+     ],
+     "structured_output": false,
+     "tool_choice_forced": true,
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
     },
     "display_name": "",
     "context_window": null,
@@ -1369,6 +2212,385 @@
    }
   },
   {
+   "id": "prc_01a2b348959c734eace66f45c507f571",
+   "kind": "price",
+   "parent": "mdl_01a2b348959b749ba5654bca32dbe883",
+   "name": "1",
+   "doc": {
+    "input": 4.0,
+    "tiers": [],
+    "output": 20.0,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a2b348959b749ba5654bca32dbe883",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": 0.2,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": 5.0,
+    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
+   "id": "prc_01a2b348959f7b5fb009cd73079ccf02",
+   "kind": "price",
+   "parent": "mdl_01a2b348959e731ab645624341141de8",
+   "name": "1",
+   "doc": {
+    "input": 2.0,
+    "tiers": [],
+    "output": 10.0,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a2b348959e731ab645624341141de8",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": 0.1,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": 2.5,
+    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
+   "id": "prc_01a2b34895a27519a57fbb9b65a9777a",
+   "kind": "price",
+   "parent": "mdl_01a2b34895a176ca8d1241cf933108fc",
+   "name": "1",
+   "doc": {
+    "input": 8.0,
+    "tiers": [],
+    "output": 40.0,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a2b34895a176ca8d1241cf933108fc",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": 0.2,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": 10.0,
+    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
+   "id": "prc_01a2b34895a57cb08283ce7abf7e76b9",
+   "kind": "price",
+   "parent": "mdl_01a2b34895a47067b412a2a6dd6236d5",
+   "name": "1",
+   "doc": {
+    "input": 8.0,
+    "tiers": [
+     {
+      "input": 16.0,
+      "output": 60.0,
+      "cache_read": 0.8,
+      "above_input_tokens": 272000
+     }
+    ],
+    "output": 40.0,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a2b34895a47067b412a2a6dd6236d5",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": 0.4,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": null,
+    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
+   "id": "prc_01a2b34895a87c9ebbcba460904d9309",
+   "kind": "price",
+   "parent": "mdl_01a2b34895a7796685e02a809355df52",
+   "name": "1",
+   "doc": {
+    "input": 2.0,
+    "tiers": [
+     {
+      "input": 4.0,
+      "output": 15.0,
+      "cache_read": 0.2,
+      "above_input_tokens": 272000
+     }
+    ],
+    "output": 10.0,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a2b34895a7796685e02a809355df52",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": 0.1,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": null,
+    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
+   "id": "prc_01a2b34895ab72c2933dc4edf5368f8c",
+   "kind": "price",
+   "parent": "mdl_01a2b34895aa7bbc977097f6a7c34124",
+   "name": "1",
+   "doc": {
+    "input": 1.0,
+    "tiers": [
+     {
+      "input": 2.0,
+      "output": 7.5,
+      "cache_read": 0.1,
+      "above_input_tokens": 272000
+     }
+    ],
+    "output": 5.0,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a2b34895aa7bbc977097f6a7c34124",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": 0.05,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": null,
+    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
+   "id": "prc_01a2b34895ae737d8b8c9a5bf937d406",
+   "kind": "price",
+   "parent": "mdl_01a2b34895ad7f3cbc78d0a178dc8bc8",
+   "name": "1",
+   "doc": {
+    "input": 0.1,
+    "tiers": [
+     {
+      "input": 0.2,
+      "output": 0.75,
+      "cache_read": 0.02,
+      "above_input_tokens": 272000
+     }
+    ],
+    "output": 0.5,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a2b34895ad7f3cbc78d0a178dc8bc8",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": 0.01,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": null,
+    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
+   "id": "prc_01a2b34895b17880a0a83d933f03e04b",
+   "kind": "price",
+   "parent": "mdl_01a2b34895b0789caccab075e87fa137",
+   "name": "1",
+   "doc": {
+    "input": 4.0,
+    "tiers": [],
+    "output": 20.0,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a2b34895b0789caccab075e87fa137",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": null,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": null,
+    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
+   "id": "prc_01a2b34895b477ea9e4ce25a3bf41513",
+   "kind": "price",
+   "parent": "mdl_01a2b34895b37680877da6fdeae48f2f",
+   "name": "1",
+   "doc": {
+    "input": 3.0,
+    "tiers": [],
+    "output": 15.0,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a2b34895b37680877da6fdeae48f2f",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": null,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": null,
+    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
+   "id": "prc_01a2b34895b773c2b6d7fa2af68df5b3",
+   "kind": "price",
+   "parent": "mdl_01a2b34895b67ef3b301d96fdca7d524",
+   "name": "1",
+   "doc": {
+    "input": 1.5,
+    "tiers": [],
+    "output": 7.5,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a2b34895b67ef3b301d96fdca7d524",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": null,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": null,
+    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
+   "id": "prc_01a2b34895ba779cb3c2084638f94279",
+   "kind": "price",
+   "parent": "mdl_01a2b34895b979cc810a28d946363b4e",
+   "name": "1",
+   "doc": {
+    "input": 1.5,
+    "tiers": [],
+    "output": 7.5,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a2b34895b979cc810a28d946363b4e",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": null,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": null,
+    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
+   "id": "prc_01a2b34895bd7258938fe2baedc07f15",
+   "kind": "price",
+   "parent": "mdl_01a2b34895bc726fb1efa035f2340134",
+   "name": "1",
+   "doc": {
+    "input": 1.4,
+    "tiers": [],
+    "output": 4.4,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a2b34895bc726fb1efa035f2340134",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": null,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": null,
+    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
+   "id": "prc_01a2b34895c0761abc6b4009b4ef94a2",
+   "kind": "price",
+   "parent": "mdl_01a2b34895bf7558a86e392691a12746",
+   "name": "1",
+   "doc": {
+    "input": 0.15,
+    "tiers": [],
+    "output": 0.5,
+    "source": "manual",
+    "status": "active",
+    "version": 1,
+    "currency": "USD",
+    "model_id": "mdl_01a2b34895bf7558a86e392691a12746",
+    "variants": {},
+    "reasoning": null,
+    "cache_read": null,
+    "per_request": null,
+    "evidence_url": "",
+    "evidence_text": "",
+    "per_character": null,
+    "cache_write_1h": null,
+    "cache_write_5m": null,
+    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "per_server_tool_call": null
+   }
+  },
+  {
    "id": "org_01a1440b65cc73db8af5e6c66204ce66",
    "kind": "organisation",
    "name": "pacod",
@@ -1529,6 +2751,149 @@
    "name": "mdl_01a26abff7be78c4acf51b1085b388fa",
    "doc": {
     "model_id": "mdl_01a26abff7be78c4acf51b1085b388fa",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a2b348959d7841859e1e6fd8c36d9b",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a2b348959b749ba5654bca32dbe883",
+   "doc": {
+    "model_id": "mdl_01a2b348959b749ba5654bca32dbe883",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a2b34895a079758e47283ef389b18a",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a2b348959e731ab645624341141de8",
+   "doc": {
+    "model_id": "mdl_01a2b348959e731ab645624341141de8",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a2b34895a3795f8c93413cc2e87ed2",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a2b34895a176ca8d1241cf933108fc",
+   "doc": {
+    "model_id": "mdl_01a2b34895a176ca8d1241cf933108fc",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a2b34895a67435aa2a3fde95ce94ad",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a2b34895a47067b412a2a6dd6236d5",
+   "doc": {
+    "model_id": "mdl_01a2b34895a47067b412a2a6dd6236d5",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a2b34895a97946bb3c9e866b3a6f06",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a2b34895a7796685e02a809355df52",
+   "doc": {
+    "model_id": "mdl_01a2b34895a7796685e02a809355df52",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a2b34895ac72f0955c6e70b8ccf3d1",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a2b34895aa7bbc977097f6a7c34124",
+   "doc": {
+    "model_id": "mdl_01a2b34895aa7bbc977097f6a7c34124",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a2b34895af78c58b2583d92af19ab8",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a2b34895ad7f3cbc78d0a178dc8bc8",
+   "doc": {
+    "model_id": "mdl_01a2b34895ad7f3cbc78d0a178dc8bc8",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a2b34895b2777da6366b126e6150a6",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a2b34895b0789caccab075e87fa137",
+   "doc": {
+    "model_id": "mdl_01a2b34895b0789caccab075e87fa137",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a2b34895b5705480be0cd4a5d38449",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a2b34895b37680877da6fdeae48f2f",
+   "doc": {
+    "model_id": "mdl_01a2b34895b37680877da6fdeae48f2f",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a2b34895b87d13a9838de20554760b",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a2b34895b67ef3b301d96fdca7d524",
+   "doc": {
+    "model_id": "mdl_01a2b34895b67ef3b301d96fdca7d524",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a2b34895bb7de29ee340390d8a2f3b",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a2b34895b979cc810a28d946363b4e",
+   "doc": {
+    "model_id": "mdl_01a2b34895b979cc810a28d946363b4e",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a2b34895be7043b00c046436baf5ae",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a2b34895bc726fb1efa035f2340134",
+   "doc": {
+    "model_id": "mdl_01a2b34895bc726fb1efa035f2340134",
+    "follow_successor": true,
+    "max_output_tokens": null
+   }
+  },
+  {
+   "id": "ogr_01a2b34895c17ed68362d4570de83f78",
+   "kind": "org_grant",
+   "parent": "org_01a1440b65cc73db8af5e6c66204ce66",
+   "name": "mdl_01a2b34895bf7558a86e392691a12746",
+   "doc": {
+    "model_id": "mdl_01a2b34895bf7558a86e392691a12746",
     "follow_successor": true,
     "max_output_tokens": null
    }

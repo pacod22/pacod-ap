@@ -766,7 +766,7 @@ calls). See **LLM gateway** for why and for the error classes.
 reference year; 2000–2100).
 
 **LLM:** `AGENT_PRIMARY_MODEL` (synth/verifier; default `gemini-3.1-pro-preview` — the code comment
-says `.env` ships `anthropic/claude-sonnet-5-5`), `AGENT_CLASSIFIER_MODEL` (topic/suggestions; default
+says `.env` ships `anthropic/claude-sonnet-5-6`), `AGENT_CLASSIFIER_MODEL` (topic/suggestions; default
 `gemini-3.8-flash`, `.env`: `anthropic/claude-haiku-5-5`), `AGENT_PLANNER_MODEL` (blank → primary; set
 a fast model to cut serial pre-tool latency), `AGENT_SUGGESTIONS_MODEL` (blank → classifier),
 `AGENT_NEWSLETTER_MODEL` (blank → primary), `AGENT_TEMPERATURE` (0.2), `AGENT_TEMPERATURE_ENABLED`
