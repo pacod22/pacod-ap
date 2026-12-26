@@ -93,6 +93,7 @@
      ],
      "stream_usage": true,
      "cache_control": false,
+     "responses_api": true,
      "echo_reasoning": "never",
      "request_fields": {},
      "reasoning_field": "reasoning_content",
