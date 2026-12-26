@@ -9,13 +9,13 @@ sides read the same functions, so they cannot disagree.
 
 Families (matched on the platform's model id, like the rest of this module):
 
-- **adaptive Claude** (Opus 4.7/4.8, Opus 5/5.5, Sonnet 5/5.5, Fable 5, Mythos 5):
+- **adaptive Claude** (Opus 4.7/4.8, Opus 5.x, Sonnet 5.x, Haiku 5.5, Fable 5.x, Mythos 5.x):
   no ``temperature``/``top_p``/``top_k`` (Anthropic 400), no ``budget_tokens``;
   thinking is ``{type: adaptive}`` and its depth is ``output_config.effort``
   (``low``…``max``), which the gateway maps from ``reasoning_effort``.
 - **legacy Claude** (Haiku 4.5, Sonnet 4.x and older): ``temperature``/``top_p``
   allowed, thinking via ``budget_tokens`` (≥ 1024), no effort.
-- **OpenAI reasoning** (GPT-5.x, o-series): no ``temperature``/``top_p``/penalties
+- **OpenAI reasoning** (GPT-5.x, GPT-6.x, o-series): no ``temperature``/``top_p``/penalties
   (the gateway drops them), effort ``low``…``xhigh``.
 - **other** (Gemini, DeepSeek, GLM): sampling + penalties, reasoning via the
   portable ``reasoning_effort``.
@@ -32,11 +32,19 @@ from dataclasses import asdict, dataclass
 # Models that reject the legacy extended-thinking dialect
 # (thinking.type="enabled" + budget_tokens) and the temperature/top_p/top_k
 # sampling params — they require adaptive thinking instead (Opus 4.7/4.8,
-# Opus 5, Sonnet 5/5.5, Fable 5, Mythos 5). Matched as a substring of the
-# model id ("sonnet-5" also covers "sonnet-5-5", "opus-5" covers "opus-5-5"); an
+# Opus 5.x, Sonnet 5.x, Haiku 5.5, Fable 5.x, Mythos 5.x). Matched as a substring of the
+# model id ("sonnet-5" also covers "sonnet-5-6", "opus-5" covers "opus-5-6"); an
 # admin alias that drops the version substring won't match and falls back to the
 # legacy dialect. Haiku 4.5 deliberately absent: it still takes the budget_tokens dialect.
-_ADAPTIVE_THINKING_MARKERS = ("opus-4-7", "opus-4-8", "opus-5", "sonnet-5", "fable-5", "mythos-5")
+_ADAPTIVE_THINKING_MARKERS = (
+    "opus-4-7",
+    "opus-4-8",
+    "opus-5",
+    "sonnet-5",
+    "haiku-5",
+    "fable-5",
+    "mythos-5",
+)
 
 ADAPTIVE_EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
 PORTABLE_EFFORT_LEVELS = ("low", "medium", "high")
@@ -53,17 +61,17 @@ def _requires_adaptive_thinking(model: str) -> bool:
 
 
 def _rejects_temperature(model: str) -> bool:
-    """These models (Opus 4.7/4.8, Opus 5, Sonnet 5/5.5, Fable 5, Mythos 5) reject the `temperature`
-    field outright (Anthropic 400: "`temperature` is deprecated for this model").
+    """These models (Opus 4.7/4.8, Opus 5.x, Sonnet 5.x, Haiku 5.5, Fable 5.x, Mythos 5.x) reject
+    the `temperature` field outright (Anthropic 400: "`temperature` is deprecated for this model").
     It must be omitted from the request, not merely left at its default — so any
     caller that passes a temperature gets it silently dropped for these models."""
     return _requires_adaptive_thinking(model)
 
 
 def _is_openai_reasoning(model: str) -> bool:
-    """GPT-5.x and the o-series: reasoning models that take no sampling knobs."""
+    """GPT-5.x, GPT-6.x and the o-series: reasoning models that take no sampling knobs."""
     m = model.lower().rsplit("/", 1)[-1]
-    return m.startswith(("gpt-5", "o1", "o3", "o4"))
+    return m.startswith(("gpt-5", "gpt-6", "o1", "o3", "o4"))
 
 
 def _is_anthropic(model: str) -> bool:

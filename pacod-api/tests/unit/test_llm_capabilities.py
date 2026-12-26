@@ -20,10 +20,16 @@ from app.services.llm_client import _sampling_params, _thinking_request_params
         ("anthropic/claude-opus-5-5", "adaptive_claude"),
         ("anthropic/claude-sonnet-5-5", "adaptive_claude"),
         ("anthropic/claude-fable-5-1", "adaptive_claude"),
+        ("anthropic/claude-opus-5-6", "adaptive_claude"),
+        ("anthropic/claude-sonnet-5-6", "adaptive_claude"),
+        ("anthropic/claude-fable-5-2", "adaptive_claude"),
+        ("anthropic/claude-haiku-5-5", "adaptive_claude"),
         ("anthropic/claude-haiku-4-5", "legacy_claude"),
         ("anthropic/claude-sonnet-4-6", "legacy_claude"),
         ("openai/gpt-5.6-sol", "openai_reasoning"),
         ("openai/gpt-5.6-luna", "openai_reasoning"),
+        ("openai/gpt-6.3-astra", "openai_reasoning"),
+        ("openai/gpt-6-luna", "openai_reasoning"),
         # Azure OpenAI's models go by their deployment's name: one named after its model is
         # that model's, any other name is not recognised.
         ("azure/gpt-5.6-sol", "openai_reasoning"),
