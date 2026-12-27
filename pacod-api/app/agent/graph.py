@@ -61,14 +61,20 @@ log = get_logger(__name__)
 def _prompt_override(prepared: AgentState, base_key: str) -> str | None:
     """Effective prompt text for a phase, resolving the language-specific key.
 
-    `base_key` is "synthesizer" | "verifier" | "suggestions"; the BG/EN suffix is
+    `base_key` is "synthesizer" | "verifier" | "suggestions"; the language's suffix is
     appended from the turn language. Returns None when no override is threaded
     (e.g. a caller that didn't load prompts) so the builder uses the code default.
     """
     prompts = prepared.get("prompts") or {}
-    lang = prepared.get("language")
-    suffix = "bg" if lang == Language.BG else "en"
-    return prompts.get(f"{base_key}_{suffix}")
+    return prompts.get(f"{base_key}_{Language.of(prepared.get('language')).value}")
+
+
+_SUMMARY_TITLES: dict[Language, str] = {
+    Language.BG: "Резюме на по-ранния разговор",
+    Language.EN: "Summary of the earlier conversation",
+    Language.DE: "Zusammenfassung des bisherigen Gesprächs",
+    Language.ES: "Resumen de la conversación anterior",
+}
 
 
 def _conversation_summary_block(summary: str, language: Language) -> str:
@@ -77,9 +83,7 @@ def _conversation_summary_block(summary: str, language: Language) -> str:
     body = (summary or "").strip()
     if not body:
         return ""
-    if language == Language.BG:
-        return f"\n\n=== Резюме на по-ранния разговор ===\n{body}\n===\n"
-    return f"\n\n=== Summary of the earlier conversation ===\n{body}\n===\n"
+    return f"\n\n=== {_SUMMARY_TITLES[Language.of(language)]} ===\n{body}\n===\n"
 
 
 def _history_messages(state: AgentState) -> list[dict]:
@@ -1051,8 +1055,8 @@ class AgentRunner:
         Failures are silenced — suggestions are non-critical.
         """
         rc = runtime or env_runtime_config()
-        suffix = "bg" if language == Language.BG else "en"
-        system = suggestions_prompt(language, override=(prompts or {}).get(f"suggestions_{suffix}"))
+        override = (prompts or {}).get(f"suggestions_{Language.of(language).value}")
+        system = suggestions_prompt(language, override=override)
         user = f"User question: {user_message}\n\nAnswer:\n{response[:2000]}"
         try:
             p = rc.call("suggestions")

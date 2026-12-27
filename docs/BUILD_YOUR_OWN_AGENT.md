@@ -99,8 +99,8 @@ and upserts into `pacod_<id>_kb`; re-runs overwrite by stable chunk ids. The cur
 
 The code defaults (`app/agent/prompts.py`, the `GENERIC_*` texts) are profile-neutral and cite
 facts and sources. Override only what your domain needs, by `PROMPT_SPECS` key
-(`app/services/agent_prompts.py`): `topic_classifier`, `planner`, `synthesizer_bg|en`,
-`verifier_bg|en`, `suggestions_bg|en`, `summarizer_bg|en`, the `loop_*` review prompts,
+(`app/services/agent_prompts.py`): `topic_classifier`, `planner`, `synthesizer_bg|en|de|es`,
+`verifier_bg|en|de|es`, `suggestions_bg|en|de|es`, `summarizer_bg|en|de|es`, the `loop_*` review prompts,
 `newsletter_classifier`. Overrides must keep their required placeholders
 (`{topic_description}`, `[[ADMIN_DIRECTIVES]]`, `{directives}`, `{legal_year}`, …) and escape
 literal braces; `validate_prompt_content` rejects one that would not render. `[[TOOLS]]` in a

@@ -59,7 +59,7 @@ Write production-quality content:
   examples) MUST be doubled as {{ }} and only the listed placeholders may use
   single braces; "sentinel" markers like [[ADMIN_DIRECTIVES]] stay on their own
   line.
-- Prompts for bilingual pairs (…_bg / …_en) are written in that language.
+- A prompt or text for one language (…_bg, …_en, …_de, …_es) is written in that language.
 - Only fill the fields you are asked for. Omit a field rather than returning it
   unchanged.
 

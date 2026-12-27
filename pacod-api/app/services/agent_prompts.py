@@ -43,14 +43,22 @@ from app.agent.newsletter_prompts import NEWSLETTER_CLASSIFIER_SYSTEM
 from app.agent.prompts import (
     PLANNER_SYSTEM,
     SUGGESTIONS_SYSTEM_BG,
+    SUGGESTIONS_SYSTEM_DE,
     SUGGESTIONS_SYSTEM_EN,
+    SUGGESTIONS_SYSTEM_ES,
     SUMMARIZER_SYSTEM_BG,
+    SUMMARIZER_SYSTEM_DE,
     SUMMARIZER_SYSTEM_EN,
+    SUMMARIZER_SYSTEM_ES,
     SYNTHESIZER_PREFIX_BG,
+    SYNTHESIZER_PREFIX_DE,
     SYNTHESIZER_PREFIX_EN,
+    SYNTHESIZER_PREFIX_ES,
     TOPIC_CLASSIFIER_SYSTEM,
     VERIFIER_SYSTEM_BG,
+    VERIFIER_SYSTEM_DE,
     VERIFIER_SYSTEM_EN,
+    VERIFIER_SYSTEM_ES,
 )
 from app.core.db import session_scope
 from app.core.db_models import DEFAULT_PROFILE_ID, AppSetting
@@ -80,7 +88,7 @@ class PromptSpec:
 
     key: str
     phase: str  # human label for the agent phase
-    language: str  # "bg" | "en" | "all"
+    language: str  # a Language code | "all"
     label: str  # short UI title
     description: str
     render: str
@@ -158,6 +166,34 @@ PROMPT_SPECS: tuple[PromptSpec, ...] = (
         format_keys=("directives", "legal_year"),
     ),
     PromptSpec(
+        key="synthesizer_de",
+        phase="Synthesize (DE)",
+        language="de",
+        label="Synthesizer — German",
+        description=(
+            "German answer prompt prefix. Must keep {directives} (admin directive "
+            "injection point) and {legal_year} (reference-year disclaimer)."
+        ),
+        render=RENDER_FORMAT,
+        default_text=SYNTHESIZER_PREFIX_DE,
+        required_tokens=("{directives}", "{legal_year}"),
+        format_keys=("directives", "legal_year"),
+    ),
+    PromptSpec(
+        key="synthesizer_es",
+        phase="Synthesize (ES)",
+        language="es",
+        label="Synthesizer — Spanish",
+        description=(
+            "Spanish answer prompt prefix. Must keep {directives} (admin directive "
+            "injection point) and {legal_year} (reference-year disclaimer)."
+        ),
+        render=RENDER_FORMAT,
+        default_text=SYNTHESIZER_PREFIX_ES,
+        required_tokens=("{directives}", "{legal_year}"),
+        format_keys=("directives", "legal_year"),
+    ),
+    PromptSpec(
         key="verifier_bg",
         phase="Verify (BG)",
         language="bg",
@@ -176,6 +212,24 @@ PROMPT_SPECS: tuple[PromptSpec, ...] = (
         default_text=VERIFIER_SYSTEM_EN,
     ),
     PromptSpec(
+        key="verifier_de",
+        phase="Verify (DE)",
+        language="de",
+        label="Verifier — German",
+        description="Optional fact-checking pass over the German draft answer.",
+        render=RENDER_PLAIN,
+        default_text=VERIFIER_SYSTEM_DE,
+    ),
+    PromptSpec(
+        key="verifier_es",
+        phase="Verify (ES)",
+        language="es",
+        label="Verifier — Spanish",
+        description="Optional fact-checking pass over the Spanish draft answer.",
+        render=RENDER_PLAIN,
+        default_text=VERIFIER_SYSTEM_ES,
+    ),
+    PromptSpec(
         key="suggestions_bg",
         phase="Suggestions (BG)",
         language="bg",
@@ -192,6 +246,24 @@ PROMPT_SPECS: tuple[PromptSpec, ...] = (
         description="Generates 3 English follow-up questions after the answer.",
         render=RENDER_PLAIN,
         default_text=SUGGESTIONS_SYSTEM_EN,
+    ),
+    PromptSpec(
+        key="suggestions_de",
+        phase="Suggestions (DE)",
+        language="de",
+        label="Suggestions — German",
+        description="Generates 3 German follow-up questions after the answer.",
+        render=RENDER_PLAIN,
+        default_text=SUGGESTIONS_SYSTEM_DE,
+    ),
+    PromptSpec(
+        key="suggestions_es",
+        phase="Suggestions (ES)",
+        language="es",
+        label="Suggestions — Spanish",
+        description="Generates 3 Spanish follow-up questions after the answer.",
+        render=RENDER_PLAIN,
+        default_text=SUGGESTIONS_SYSTEM_ES,
     ),
     PromptSpec(
         key="summarizer_bg",
@@ -216,6 +288,30 @@ PROMPT_SPECS: tuple[PromptSpec, ...] = (
         ),
         render=RENDER_PLAIN,
         default_text=SUMMARIZER_SYSTEM_EN,
+    ),
+    PromptSpec(
+        key="summarizer_de",
+        phase="Conversation memory (DE)",
+        language="de",
+        label="Summarizer — German",
+        description=(
+            "Rolling summary of older conversation turns (German), fed back into "
+            "the planner and synthesizer so long follow-up chats keep context."
+        ),
+        render=RENDER_PLAIN,
+        default_text=SUMMARIZER_SYSTEM_DE,
+    ),
+    PromptSpec(
+        key="summarizer_es",
+        phase="Conversation memory (ES)",
+        language="es",
+        label="Summarizer — Spanish",
+        description=(
+            "Rolling summary of older conversation turns (Spanish), fed back into "
+            "the planner and synthesizer so long follow-up chats keep context."
+        ),
+        render=RENDER_PLAIN,
+        default_text=SUMMARIZER_SYSTEM_ES,
     ),
     # ---- Continuous-improvement loop (Review process) ----
     PromptSpec(

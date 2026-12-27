@@ -48,7 +48,7 @@ class _Config(BaseModel):
 
 
 class LanguageGuardConfig(_Config):
-    languages: list[Literal["bg", "en"]] | None = _f(
+    languages: list[Literal["bg", "en", "de", "es"]] | None = _f(
         "profile.languages", "multiselect", title="Answer languages"
     )
 
@@ -76,6 +76,12 @@ class TopicGuardConfig(_Config):
     )
     scope_phrase_en: str | None = _f(
         "profile.scope_phrase_en", title="Off-topic message scope (EN)", max_length=300
+    )
+    scope_phrase_de: str | None = _f(
+        "profile.scope_phrase_de", title="Off-topic message scope (DE)", max_length=300
+    )
+    scope_phrase_es: str | None = _f(
+        "profile.scope_phrase_es", title="Off-topic message scope (ES)", max_length=300
     )
     topic_classifier_prompt: str | None = _f("prompt.topic_classifier", title="Classifier prompt")
 
@@ -105,6 +111,8 @@ class MemoryConfig(_Config):
     )
     summarizer_bg: str | None = _f("prompt.summarizer_bg", title="Summarizer prompt (BG)")
     summarizer_en: str | None = _f("prompt.summarizer_en", title="Summarizer prompt (EN)")
+    summarizer_de: str | None = _f("prompt.summarizer_de", title="Summarizer prompt (DE)")
+    summarizer_es: str | None = _f("prompt.summarizer_es", title="Summarizer prompt (ES)")
 
 
 class PlannerConfig(_Config):
@@ -148,6 +156,8 @@ class SynthesizerConfig(_Config):
     prompt_cache_enabled: bool | None = _f("runtime.prompt_cache_enabled", title="Prompt caching")
     synthesizer_bg: str | None = _f("prompt.synthesizer_bg", title="Synthesizer prompt (BG)")
     synthesizer_en: str | None = _f("prompt.synthesizer_en", title="Synthesizer prompt (EN)")
+    synthesizer_de: str | None = _f("prompt.synthesizer_de", title="Synthesizer prompt (DE)")
+    synthesizer_es: str | None = _f("prompt.synthesizer_es", title="Synthesizer prompt (ES)")
 
 
 class VerifierConfig(_Config):
@@ -156,6 +166,8 @@ class VerifierConfig(_Config):
     )
     verifier_bg: str | None = _f("prompt.verifier_bg", title="Verifier prompt (BG)")
     verifier_en: str | None = _f("prompt.verifier_en", title="Verifier prompt (EN)")
+    verifier_de: str | None = _f("prompt.verifier_de", title="Verifier prompt (DE)")
+    verifier_es: str | None = _f("prompt.verifier_es", title="Verifier prompt (ES)")
 
 
 class SuggestionsConfig(_Config):
@@ -165,6 +177,8 @@ class SuggestionsConfig(_Config):
     )
     suggestions_bg: str | None = _f("prompt.suggestions_bg", title="Suggestions prompt (BG)")
     suggestions_en: str | None = _f("prompt.suggestions_en", title="Suggestions prompt (EN)")
+    suggestions_de: str | None = _f("prompt.suggestions_de", title="Suggestions prompt (DE)")
+    suggestions_es: str | None = _f("prompt.suggestions_es", title="Suggestions prompt (ES)")
 
 
 class ImageIntakeConfig(_Config):

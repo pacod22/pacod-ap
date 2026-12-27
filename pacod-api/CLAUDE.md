@@ -188,13 +188,18 @@ provisions collections, delete tears them down + cascades `PROFILE_SCOPED_TABLES
 gateway's and global (per-role model *selection* is per profile).
 
 **Languages** (`app/core/i18n.py`). The pipeline ships prompts, guard messages and detection for
-the two `Language` members, `bg` and `en`. `PLATFORM_LANGUAGES` (CSV, default `bg,en`) chooses
+the four `Language` members, `bg`, `en`, `de` and `es`. `PLATFORM_LANGUAGES` (CSV, default `bg,en`) chooses
 which a deployment offers and `PLATFORM_DEFAULT_LANGUAGE` (default `en`) the fallback when nothing
 else decides (errors before detection, fixed-language fallbacks); each profile narrows the set
 with its own `languages`, enforced per turn by `assert_language_allowed`. `validate_configuration()`
 runs first in the api lifespan and refuses to boot on an unknown code; `enabled_languages()` /
-`default_language()` / `enabled_codes()` are the accessors. A third language needs a new `Language`
-member plus its prompts, guard messages and detection — it cannot be switched on by config.
+`default_language()` / `enabled_codes()` are the accessors. Another language needs a new `Language`
+member plus its prompts, guard messages and detection — it cannot be switched on by config; every
+text is in a table by `Language` and `tests/unit/test_answer_languages.py` names the ones missing.
+German and Spanish share the alphabet with English, so with them on a question of a word or two can stay
+undecided: it is refused as a first message and takes the conversation's language later on. Knowledge
+base entries, reference facts and directives for one language are still `bg` or `en` only (a directive
+for `all` applies to every language), and the topic description is given in those two.
 
 ## Visual agent editor (superuser) — `app/agent_editor/`
 
@@ -1445,7 +1450,7 @@ example's live in `scripts/profiles/taxes_prompts.py`). The planner and synthesi
 restriction** refusing illegal requests (fraud, deception, concealment of income or assets, money
 laundering, bribery) regardless of context; the topic guard runs a deterministic keyword pre-filter
 first that 403s before any classifier call, and still runs when an agent switches its topic guard off:
-a domain-neutral BG/EN core (`_ILLEGAL_PHRASES` in `app/guards/topic.py`: fake invoices, laundering,
+a domain-neutral BG/EN/DE/ES core (`_ILLEGAL_PHRASES` in `app/guards/topic.py`: fake invoices, laundering,
 bribery) plus the agent's own phrases, `app_settings` `guard.illegal_phrases` (CSV of case-insensitive
 substrings, `app/services/guard_config.py`, cached under `config:guard:{profile}`) — the tax example's
 spec sets tax evasion, concealment from НАП and false declarations there. Directives sit directly below
@@ -2140,7 +2145,7 @@ imported by `make gw-bootstrap`). Frontend: `(app)/llm-models` (nav **Agent → 
 profile** (same `app_settings`→Redis→env pattern). A **registry in code** (`PROMPT_SPECS`) is the source
 of truth for each default; only *overrides* are stored, in `app_settings` rows keyed `(profile_id,
 prompt.<key>)`. This registry holds **nineteen prompts**: `topic_classifier` (the pre-agent guard),
-`planner`, `synthesizer_bg|en`, `verifier_bg|en`, `suggestions_bg|en`, `summarizer_bg|en`
+`planner`, `synthesizer_bg|en|de|es`, `verifier_bg|en|de|es`, `suggestions_bg|en|de|es`, `summarizer_bg|en|de|es`
 (conversation-memory folding), the **eight** loop prompts (`loop_triage`, `loop_analysis`,
 `loop_judge` and `loop_critic` — alternatives selected by `analysis_mode`, never both in one run —
 `loop_remediation`, `loop_cluster`, `loop_entailment`, `loop_facts`), and `newsletter_classifier`
@@ -2191,7 +2196,7 @@ the planner or synthesizer — so follow-ups lost the thread. Now both chat path
   `convsummary:{profile_id}:{session_id}` (fingerprint prefix-check → incremental fold; a mismatch
   re-summarizes from scratch). The summariser fires once `history_summarize_after` **messages** have
   aged out past the verbatim window (default 4 ≈ two turn-pairs), using the `history_summary` role's
-  params (`history_summary_model`, blank → classifier model, or an LLM template), the `summarizer_bg|en`
+  params (`history_summary_model`, blank → classifier model, or an LLM template), the `summarizer_bg|en|de|es`
   prompts, and the gateway purpose `summarizer`. The agent-editor dev variant keeps its own summaries
   (`convsummary:{id}~dev:{session}`); deleting a chat purges its summary.
 

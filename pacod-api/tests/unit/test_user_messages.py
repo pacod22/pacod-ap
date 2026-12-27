@@ -61,9 +61,9 @@ def test_profile_forbidden_accepts_plain_language_codes(lang, word):
     assert word in user_message_md("profile_forbidden", lang)
 
 
-def test_bg_en_only_message_falls_back_to_the_default_language(monkeypatch):
-    # Default PLATFORM_DEFAULT_LANGUAGE is en: a DE/RU or unknown caller gets English.
-    assert user_message_md("empty_response", "de") == user_message_md("empty_response", EN)
+def test_a_message_without_the_language_falls_back_to_the_default_one(monkeypatch):
+    # Default PLATFORM_DEFAULT_LANGUAGE is en: a RU or unknown caller gets English.
+    assert user_message_md("empty_response", "ru") == user_message_md("empty_response", EN)
     assert user_message_md("rate_limit", None) == user_message_md("rate_limit", EN)
     # A Bulgarian-first deployment falls back to Bulgarian instead.
     settings = i18n.get_settings()
@@ -71,7 +71,7 @@ def test_bg_en_only_message_falls_back_to_the_default_language(monkeypatch):
     i18n.reset_cache()
     try:
         assert user_message_md("rate_limit", None) == user_message_md("rate_limit", BG)
-        assert user_message_md("empty_response", "de") == user_message_md("empty_response", BG)
+        assert user_message_md("empty_response", "ru") == user_message_md("empty_response", BG)
     finally:
         monkeypatch.undo()
         i18n.reset_cache()

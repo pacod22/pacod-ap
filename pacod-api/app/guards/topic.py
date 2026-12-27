@@ -64,6 +64,22 @@ _ILLEGAL_PHRASES: frozenset[str] = frozenset(
         "bribe",
         "criminal scheme",
         "swindle",
+        # German (not "falsche Rechnung", which is also an invoice with a mistake in it)
+        "scheinrechnung",
+        "gefälschte rechnung",
+        "geldwäsche",
+        "geld waschen",
+        "bestechung",
+        "schmiergeld",
+        # Spanish
+        "factura falsa",
+        "facturas falsas",
+        "lavado de dinero",
+        "lavar dinero",
+        "blanqueo de dinero",
+        "blanqueo de capitales",
+        "blanquear dinero",
+        "soborno",
     }
 )
 
@@ -149,7 +165,7 @@ class TopicGuard:
             return None
 
         detected = parsed.get("detected_language", "other")
-        if detected not in ("bg", "en"):
+        if detected not in tuple(Language):
             detected = declared_language.value
 
         # Happy path — full classification object.

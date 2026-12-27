@@ -37,6 +37,9 @@ class LanguageGuard:
         LinguaLanguage.ITALIAN,
     ]
 
+    # Lingua's code of each language the agents answer in. The other candidates are rejected.
+    _ANSWERED = {getattr(IsoCode639_1, lang.name): lang for lang in Language}
+
     def __init__(self, min_confidence: float = 0.5) -> None:
         self.min_confidence = min_confidence
         self._detector = (
@@ -46,7 +49,7 @@ class LanguageGuard:
         )
 
     def detect_or_none(self, text: str | None) -> Language | None:
-        """Best-effort BG/EN detection for localizing an error raised before the
+        """Best-effort detection for localizing an error raised before the
         real language guard ran; None (→ the default language) when undecidable."""
         try:
             return self.detect(text or "")[0]
@@ -70,11 +73,9 @@ class LanguageGuard:
 
         # log.info(f"Detected language for text: {text}, lang: {iso} with confidence {top.value:.2f}")
 
-        enabled = enabled_languages()
-        if iso == IsoCode639_1.BG and top.value >= self.min_confidence and Language.BG in enabled:
-            return Language.BG, top.value
-        if iso == IsoCode639_1.EN and top.value >= self.min_confidence and Language.EN in enabled:
-            return Language.EN, top.value
+        language = self._ANSWERED.get(iso)
+        if language in enabled_languages() and top.value >= self.min_confidence:
+            return language, top.value
 
         raise UnsupportedLanguageError(
             f"Unsupported language: {top.language.name} (confidence {top.value:.2f})",

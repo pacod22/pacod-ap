@@ -9,6 +9,7 @@ from app.agent_editor.graph import parse_graph
 from app.agent_editor.importer import blank_graph
 from app.agent_editor.layout import normalize_edges
 from app.agent_editor.validate import has_errors, validate_graph
+from app.core.models import Language
 
 
 def _codes(issues):
@@ -145,12 +146,11 @@ class TestCompile:
         assert set(ov.prompts) == {
             "topic_classifier",
             "planner",
-            "synthesizer_bg",
-            "synthesizer_en",
-            "verifier_bg",
-            "verifier_en",
-            "summarizer_bg",
-            "summarizer_en",
+            *(
+                f"{phase}_{lang.value}"
+                for phase in ("synthesizer", "verifier", "summarizer")
+                for lang in Language
+            ),
         }
         assert ov.runtime == {
             "history_enabled": True,
