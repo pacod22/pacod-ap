@@ -216,7 +216,8 @@ async def chat(
                 duration_ms=_elapsed_ms(),
             )
             raise HTTPException(
-                status_code=400, detail={"code": e.code, "message": user_message_md(e.code)}
+                status_code=400,
+                detail={"code": e.code, "message": user_message_md(e.code, None, profile)},
             ) from e
     try:
         assert_language_allowed(agent, language)
@@ -234,7 +235,7 @@ async def chat(
         )
         raise HTTPException(
             status_code=400,
-            detail={"code": e.code, "message": user_message_md(e.code, language)},
+            detail={"code": e.code, "message": user_message_md(e.code, language, profile)},
         ) from e
 
     try:

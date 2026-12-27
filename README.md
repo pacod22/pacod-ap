@@ -12,7 +12,7 @@ an advanced example.
 | **Example agent** | `taxes` — Bulgarian tax & accounting, with its own prompts, facts, law corpus and web-search allow-list (`make seed-example PROFILE=taxes`) |
 | **LLM calls** | through **pacod-gw**, the platform's LLM gateway: models, prices, provider keys, token limits, usage, cost and LLM metrics are the gateway's |
 | **Sign-in** | through **pacod-id**, the platform's identity provider: accounts, passwords, sessions, roles; the app and the gateway console share one account |
-| **Languages** | Bulgarian and English for the agents (configurable: `PLATFORM_LANGUAGES`, per-agent `languages`); the UI in en/bg/de/ru |
+| **Languages** | Bulgarian, English, German and Spanish for the agents (configurable, the first two by default: `PLATFORM_LANGUAGES`, per-agent `languages`); the UI in en/bg/de/ru |
 
 ## The pieces
 

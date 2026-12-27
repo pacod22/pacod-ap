@@ -49,13 +49,18 @@ from app.services.user_activity import record_activity
 log = get_logger(__name__)
 
 
+CLARIFICATION_INTROS: dict[Language, str] = {
+    Language.BG: "За да мога да Ви дам точен отговор, имам нужда от малко повече информация:",
+    Language.EN: "To give you a precise answer, I need a bit more context:",
+    Language.DE: "Um Ihnen genau antworten zu können, brauche ich noch etwas mehr Kontext:",
+    Language.ES: "Para darle una respuesta precisa, necesito un poco más de contexto:",
+}
+
+
 def clarification_text(follow_ups: list[str], language: Language) -> str:
     """The "I need more context" answer, in the turn's language."""
-    if language == Language.BG:
-        intro = "За да мога да Ви дам точен отговор, имам нужда от малко повече информация:\n\n"
-    else:
-        intro = "To give you a precise answer, I need a bit more context:\n\n"
-    return intro + "\n".join(f"{i}. {q}" for i, q in enumerate(follow_ups, 1))
+    intro = CLARIFICATION_INTROS[Language.of(language)]
+    return f"{intro}\n\n" + "\n".join(f"{i}. {q}" for i, q in enumerate(follow_ups, 1))
 
 
 # --------------------------------------------------------------------------- #
@@ -193,7 +198,7 @@ async def load_turn_context(
     # in the caller's usage scope. Best-effort.
     compacted = None
     if runtime.history_enabled and history:
-        summ_key = "summarizer_bg" if language == Language.BG else "summarizer_en"
+        summ_key = f"summarizer_{Language.of(language).value}"
         summ = runtime.call("history_summary")
         compacted = await conversation_memory.compact(
             redis,

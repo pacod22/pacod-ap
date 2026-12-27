@@ -231,6 +231,14 @@ def _citations_md(citations: list[Citation]) -> str:
     return "\n".join(lines)
 
 
+SUGGESTIONS_HEADINGS: dict[Language, str] = {
+    Language.BG: "**Предложени въпроси** *(копирайте и изпратете)*:",
+    Language.EN: "**Suggested questions** *(copy and send)*:",
+    Language.DE: "**Vorgeschlagene Fragen** *(kopieren und senden)*:",
+    Language.ES: "**Preguntas sugeridas** *(copie y envíe)*:",
+}
+
+
 def _suggestions_md(suggestions: list[str], language: Language) -> str:
     """Format suggestion chips for the client's markdown renderer.
 
@@ -239,13 +247,9 @@ def _suggestions_md(suggestions: list[str], language: Language) -> str:
     """
     if not suggestions:
         return ""
-    heading = (
-        "\n\n---\n**Предложени въпроси** *(копирайте и изпратете)*:\n\n"
-        if language == Language.BG
-        else "\n\n---\n**Suggested questions** *(copy and send)*:\n\n"
-    )
+    heading = SUGGESTIONS_HEADINGS[Language.of(language)]
     chips = "\n\n".join(f"`{q}`" for q in suggestions)
-    return heading + chips
+    return f"\n\n---\n{heading}\n\n{chips}"
 
 
 def _chunk_json(
@@ -319,7 +323,7 @@ async def _run_guards(
         assert_language_allowed(agent, language)
     except UnsupportedLanguageError:
         record_guard_rejection("language")
-        raise _GuardError(user_message_md("unsupported_language")) from None
+        raise _GuardError(user_message_md("unsupported_language", None, profile)) from None
 
     try:
         await quota_guard.check_and_reserve(user.user_id, profile_id=profile_id)

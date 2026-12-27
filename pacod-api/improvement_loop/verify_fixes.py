@@ -143,7 +143,7 @@ async def run_fix_verification(
         expected = _json_list(gt.expected_facts) or _json_list(gt.citations)
         forbidden = _json_list(gt.forbidden_facts)
         year = gt.legal_year or legal_year or 0
-        language = Language.BG if _looks_bulgarian(gt.question) else Language.EN
+        language = _question_language(gt.question)
         try:
             # Directives are loaded per check: the whole point is to test the agent
             # AS IT IS NOW, including a directive the reviewer just activated.
@@ -184,6 +184,16 @@ async def run_fix_verification(
         resolved_clusters=len(resolved),
     )
     return FixVerificationResult(checks, resolved, report)
+
+
+def _question_language(text: str) -> Language:
+    """The language the agent is asked to answer in: as the live guard detects it, English
+    for a question it cannot tell."""
+    from app.api.dependencies import get_language_guard
+
+    if _looks_bulgarian(text):
+        return Language.BG
+    return get_language_guard().detect_or_none(text) or Language.EN
 
 
 def _looks_bulgarian(text: str) -> bool:

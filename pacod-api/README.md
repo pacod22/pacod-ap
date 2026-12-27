@@ -61,8 +61,8 @@ authorized against the user's assignments before any work).
 
 The default profile is **`starter`** (collections `pacod_starter_kb` / `pacod_starter_curated`, the
 env-configured `RETRIEVAL_COLLECTION_NAME` / `CURATED_COLLECTION_NAME`). Which answer languages a
-deployment offers is configuration (`PLATFORM_LANGUAGES`, default `bg,en`; `PLATFORM_DEFAULT_LANGUAGE`,
-default `en`), and each profile narrows it with its own `languages`.
+deployment offers is configuration (`PLATFORM_LANGUAGES`, of `bg`, `en`, `de` and `es`, default
+`bg,en`; `PLATFORM_DEFAULT_LANGUAGE`, default `en`), and each profile narrows it with its own `languages`.
 
 ## Knowledge base & learning loop
 

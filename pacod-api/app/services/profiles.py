@@ -153,6 +153,8 @@ class ProfileContext:
     dev_version_id: int | None = None
     scope_phrase_bg: str = ""
     scope_phrase_en: str = ""
+    scope_phrase_de: str = ""
+    scope_phrase_es: str = ""
 
     @property
     def parents_collection(self) -> str:

@@ -127,7 +127,7 @@ class Settings(BaseSettings):
     documents_root: str = "/srv/documents"
 
     # ---------- Languages (app/core/i18n.py) ----------
-    # Answer languages this deployment offers (CSV of bg | en) and the fallback
+    # Answer languages this deployment offers (CSV of bg | en | de | es) and the fallback
     # language. Each profile narrows the set with its own `languages`.
     platform_languages: str = "bg,en"
     platform_default_language: str = "en"

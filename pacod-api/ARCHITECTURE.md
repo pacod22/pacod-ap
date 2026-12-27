@@ -236,10 +236,10 @@ person gets every released agent on their first request (`assign_all_active_prof
 
 ### 4.5 Languages
 
-The pipeline knows two languages (`bg`, `en` — prompts, guard messages, detection). A deployment
+The pipeline knows four languages (`bg`, `en`, `de`, `es` — prompts, guard messages, detection). A deployment
 chooses which it offers (`PLATFORM_LANGUAGES`) and its fallback (`PLATFORM_DEFAULT_LANGUAGE`); the api
 refuses to boot on an unknown code. Each profile narrows the set with its own `languages`, enforced
-per turn. A third language is a code change (a new `Language` member and its prompts), not
+per turn. Another language is a code change (a new `Language` member and its prompts), not
 configuration.
 
 ---
@@ -386,8 +386,8 @@ against the tool context, honoring directives so it never reverts an intentional
 
 ### Prompts
 
-Each profile's prompts — topic classifier, planner, synthesizer BG/EN, verifier BG/EN, suggestions
-BG/EN, summarizer BG/EN, the eight loop prompts and the newsletter classifier — are
+Each profile's prompts — topic classifier, planner, synthesizer, verifier, suggestions and
+summarizer (each per language), the eight loop prompts and the newsletter classifier — are
 **runtime-editable per profile**
 (`app/services/agent_prompts.py`): a code registry (`PROMPT_SPECS`) is the source of truth; only
 overrides are stored as `app_settings` rows keyed `prompt.<key>` under the profile. Two brace-safety

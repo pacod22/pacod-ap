@@ -10,8 +10,18 @@ from pydantic import BaseModel, Field
 
 
 class Language(str, Enum):
+    """The languages the agents answer in. Each needs its prompts, its messages and its
+    detection: tests/unit/test_answer_languages.py names what is missing for a new one."""
+
     BG = "bg"
     EN = "en"
+    DE = "de"
+    ES = "es"
+
+    @classmethod
+    def of(cls, value: str | None) -> Language:
+        """``value`` as a member: English for None, or for a language no agent answers in."""
+        return cls(value) if value in tuple(cls) else cls.EN
 
 
 # ---------- API request/response ----------

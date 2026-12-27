@@ -1,14 +1,14 @@
 """Which answer languages the platform supports, and which one it defaults to.
 
-The agent pipeline ships prompts, guard messages and detection for two
-languages — Bulgarian and English (``app.core.models.Language``). A deployment
-chooses which of them it offers and which one is the default:
+The agent pipeline ships prompts, guard messages and detection for four
+languages — Bulgarian, English, German and Spanish (``app.core.models.Language``).
+A deployment chooses which of them it offers and which one is the default:
 
   PLATFORM_LANGUAGES         CSV of enabled codes (default "bg,en")
   PLATFORM_DEFAULT_LANGUAGE  the fallback when nothing else decides (default "en")
 
 Each profile narrows this further with its own ``languages``. Adding a language
-the code does not know (a third ``Language`` member) needs prompts, guard
+the code does not know (another ``Language`` member) needs prompts, guard
 messages and detection for it — it cannot be switched on here.
 """
 
