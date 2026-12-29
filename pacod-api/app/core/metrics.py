@@ -1,6 +1,6 @@
 """Prometheus metrics — shared across every FastAPI service.
 
-`prometheus_client` is already a dependency (see requirements.txt) but was
+`prometheus_client` is already a dependency (see requirements-base.txt) but was
 dormant. This module wires it up once and is reused by all HTTP services
 (`app`, `admin_api`, `mcp_server`, `embeddings_service`, `ingestion_api`)
 via a single `setup_metrics(app, service_name)` call near app creation.

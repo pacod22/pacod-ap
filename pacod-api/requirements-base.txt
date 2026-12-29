@@ -44,8 +44,8 @@ prometheus-client==0.21.0
 # Web search
 tavily-python==0.5.0
 
-# Document processing for ingestion (light parsers; the heavy deep-learning
-# PDF→markdown converter, marker-pdf, lives in requirements.txt — see there)
+# Document processing for ingestion (light parsers; the layout-aware PDF→markdown
+# converter, marker-pdf, lives in requirements-ingestion.txt — see there)
 beautifulsoup4==4.13.5
 lxml==6.1.3
 feedparser==6.0.11  # RSS/Atom parsing for newsletter feed sources

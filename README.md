@@ -139,7 +139,7 @@ needs no secrets and deploys nothing.
 | API | ruff (lint and format), the backend unit tests | `make -C pacod-api lint test-unit` |
 | PostgreSQL | the role and database scripts, the schema pass (twice) and the starter facts on the deployed PostgreSQL version, then the MCP server's integration tests | `make -C pacod-api test-integration` (the stack must be up; it runs the chat tests too, which call the gateway) |
 | UI | prettier and eslint, svelte-check (warnings fail too), the unit tests | `make -C pacod-ui lint test` |
-| Image | builds each image and imports or starts what it runs; not the ingestion and embeddings images, which are too big (their Dockerfiles are only linted) | `docker build` |
+| Image | builds each image and imports or starts what it runs; not the embeddings and CPU ingestion images, which are too big (their Dockerfiles are only linted) | `docker build` |
 | Config | the workflow itself, the shell scripts, the compose files, both Caddyfiles, the Prometheus and Alertmanager configuration, the dashboards' JSON | – |
 
 The job **CI** succeeds only when all the others do. Not covered: a chat turn through the gateway

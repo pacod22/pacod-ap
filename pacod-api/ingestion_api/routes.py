@@ -10,7 +10,7 @@ Backend dispatch
 ----------------
 When EMBEDDINGS_BACKEND=inline_cpu (CPU pipeline container), all routes:
   - Use CpuEmbedder (in-process bge-m3) instead of the HTTP embeddings service
-  - Use pypdf for PDF text extraction (not marker/Surya)
+  - Use pypdf for PDF text extraction (not marker-pdf)
   - Use flat ingest_doc_cpu() for all file types (no hierarchical parent-child)
   - Use ingest_all_cpu() for full corpus runs
 
@@ -127,7 +127,7 @@ async def ingest_file(
         log.warning("ingestion_file_save_failed", path=str(dest), error=str(e))
         raise HTTPException(status_code=500, detail=f"Could not save file: {e}") from e
 
-    # CPU pipeline uses pypdf for PDFs; GPU pipeline uses marker/Surya.
+    # CPU pipeline uses pypdf for PDFs; GPU pipeline uses marker-pdf.
     use_layout = settings.embeddings_backend != "inline_cpu"
     doc = parse_local_doc(dest, resolved_year, use_layout_parser=use_layout, json_mode=json_mode)
     if doc is None:

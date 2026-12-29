@@ -15,7 +15,7 @@ WORKDIR /srv
 
 # Slim deps: the chat API never runs the PDF pipeline (that is the ingestion
 # service's job), so it installs requirements-base.txt and does NOT pull marker-pdf
-# → torch/triton. The bundled ingestion package still imports fine (marker is a lazy,
+# (requirements-ingestion.txt). The bundled ingestion package still imports fine (marker is a lazy,
 # function-scoped import in ingestion/parser.py), so unit tests that import
 # ingestion.splitter / sources.local_docs pass; only actual PDF conversion — which is
 # never run in this container — would require marker.

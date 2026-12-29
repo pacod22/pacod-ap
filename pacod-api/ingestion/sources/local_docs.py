@@ -159,8 +159,7 @@ _PARSERS = {
     ".json": _parse_json_raw,  # default mode: keep as JSON (override via json_mode)
 }
 
-# CPU-safe parser table: uses pypdf for PDFs instead of marker/Surya.
-# Used by the CPU ingestion pipeline to avoid loading 2-4 GB of layout models.
+# The CPU ingestion pipeline's parser table: pypdf for PDFs, because its image has no marker-pdf.
 _PARSERS_CPU = {
     ".pdf": _parse_pdf,
     ".docx": _parse_docx,

@@ -13,9 +13,8 @@ WORKDIR /srv
 
 # Slim runtime deps only (openai client, sqlalchemy+asyncpg, redis,
 # structlog, httpx, tenacity, pydantic, beautifulsoup4/lxml/feedparser, aiosmtplib).
-# Deliberately requirements-base.txt, NOT requirements.txt: the worker does HTML/feed
-# parsing + LLM classify + SMTP and never touches the PDF pipeline, so it must not
-# pull marker-pdf → torch/triton (multi-GB) into this image.
+# requirements-base.txt has no marker-pdf: the worker does HTML/feed parsing + LLM
+# classify + SMTP and never touches the PDF pipeline.
 COPY requirements-base.txt .
 RUN pip install -r requirements-base.txt
 
