@@ -2,8 +2,8 @@
 
 Two backends, switched by EMBEDDINGS_BACKEND env var:
 
-  - "bge"   (default): loads BAAI/bge-m3 + bge-reranker-v2-m3 via
-            FlagEmbedding. Real multilingual quality. Adds ~2-3GB RAM
+  - "bge"   (default): loads BAAI/bge-m3 + bge-reranker-v2-m3
+            (app/core/bge.py). Real multilingual quality. Adds ~2-3GB RAM
             and a one-time model download on first start.
 
   - "hash"  deterministic hash-based embeddings and a simple lexical
@@ -21,11 +21,14 @@ import logging
 import math
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 from threading import Lock
 from typing import Protocol
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+
+from app.core.bge import EMBED_MODEL, RERANK_MAX_TOKENS, BGEEmbedder, BGEReranker
 
 # The pacod logging convention (pacod-stack/docs/LOGGING.md) from the standard library alone: the
 # image carries app/core/log_schema.py but not structlog or the app's settings. APP_LOG_LEVEL,
@@ -116,53 +119,52 @@ def _resolve_device() -> str:
 class ONNXReranker:
     """ONNX Runtime cross-encoder for the CPU path (RERANKER_BACKEND=onnx_int8).
 
-    Loads a bge-reranker-v2-m3 ONNX model via optimum.onnxruntime. INT8
-    quantization is an offline build step — point RERANKER_ONNX_PATH at a
-    pre-quantized model directory to get the latency win. If unset, the model is
-    exported from HuggingFace at fp32 on first start (functionally correct but
-    NOT the INT8 speedup); a warning is logged so this is never mistaken for the
-    optimized path.
+    Loads the bge-reranker-v2-m3 ONNX model in the directory RERANKER_ONNX_PATH points at: the
+    model file (model.onnx, or the only .onnx file there) and its tokenizer. Exporting and INT8
+    quantization are an offline build step, done with optimum outside this image.
 
-    Scores match FlagReranker(normalize=True): sigmoid over the single relevance
-    logit.
+    Scores match BGEReranker: sigmoid over the single relevance logit.
 
     NOTE: requires hardware validation before production — INT8 can shift scores
     enough to change ordering; re-run `make eval` and compare MRR@10/Hit@10 to the
     fp32 baseline.
     """
 
-    def __init__(self, model_id: str = "BAAI/bge-reranker-v2-m3") -> None:
-        import torch
-        from optimum.onnxruntime import ORTModelForSequenceClassification  # type: ignore
+    def __init__(self, path: str) -> None:
+        import onnxruntime  # type: ignore
         from transformers import AutoTokenizer  # type: ignore
 
-        self._torch = torch
-        path = os.environ.get("RERANKER_ONNX_PATH", "").strip()
-        self._tokenizer = AutoTokenizer.from_pretrained(path or model_id)
-        if path:
-            _logger.info("onnx_reranker_init path=%s", path)
-            self._model = ORTModelForSequenceClassification.from_pretrained(path)
-        else:
-            _logger.warning(
-                "onnx_reranker_no_quantized_path_exporting_fp32 model=%s "
-                "(set RERANKER_ONNX_PATH to a quantized dir for the INT8 speedup)",
-                model_id,
-            )
-            self._model = ORTModelForSequenceClassification.from_pretrained(model_id, export=True)
+        model_file = self._model_file(Path(path))
+        _logger.info("onnx_reranker_init path=%s", model_file)
+        self._tokenizer = AutoTokenizer.from_pretrained(path)
+        self._session = onnxruntime.InferenceSession(
+            str(model_file), providers=["CPUExecutionProvider"]
+        )
+        self._input_names = [i.name for i in self._session.get_inputs()]
         # Smoke-test so a bad export surfaces at startup, not first request.
         if not self._score("test", ["test"]):
             raise RuntimeError("ONNX reranker smoke-test returned empty scores")
 
+    @staticmethod
+    def _model_file(path: Path) -> Path:
+        if (path / "model.onnx").is_file():
+            return path / "model.onnx"
+        found = sorted(path.glob("*.onnx"))
+        if len(found) != 1:
+            names = ", ".join(f.name for f in found) or "none"
+            raise RuntimeError(
+                f"RERANKER_ONNX_PATH={path} needs a model.onnx or a single .onnx file, found: {names}"
+            )
+        return found[0]
+
     def _score(self, query: str, documents: list[str]) -> list[float]:
-        torch = self._torch
         pairs = [[query, d] for d in documents]
         inputs = self._tokenizer(
-            pairs, padding=True, truncation=True, max_length=512, return_tensors="pt"
+            pairs, padding=True, truncation=True, max_length=RERANK_MAX_TOKENS, return_tensors="np"
         )
-        with torch.no_grad():
-            logits = self._model(**inputs).logits.view(-1)
-            scores = torch.sigmoid(logits)  # parity with FlagReranker normalize=True
-        return [float(s) for s in scores]
+        feed = {name: inputs[name].astype("int64") for name in self._input_names}
+        logits = self._session.run(None, feed)[0].reshape(-1)
+        return [1.0 / (1.0 + math.exp(-float(x))) for x in logits]
 
     async def rerank(self, query: str, documents: list[str]) -> list[float]:
         if not documents:
@@ -171,22 +173,20 @@ class ONNXReranker:
 
 
 class BGEBackend:
-    """Real multilingual embeddings via FlagEmbedding.
+    """Real multilingual embeddings from bge-m3.
 
-    Lazy-loaded so the dev path never touches it. The bi-encoder is always the
-    FlagEmbedding model (kept reloadable via /reload for the fine-tune hot-swap);
-    the reranker is FlagReranker by default, or an ONNX cross-encoder on the CPU
-    path when RERANKER_BACKEND=onnx_int8.
+    The bi-encoder always runs on PyTorch (kept reloadable via /reload for the
+    fine-tune hot-swap); so does the reranker by default, or it is an ONNX
+    cross-encoder on the CPU path when RERANKER_BACKEND=onnx_int8.
     """
 
-    def __init__(self, biencoder_path: str = "BAAI/bge-m3") -> None:
-        from FlagEmbedding import BGEM3FlagModel  # type: ignore
-
+    def __init__(self, biencoder_path: str = EMBED_MODEL) -> None:
         device = _resolve_device()
         # fp16 halves memory and doubles throughput on GPU; keep fp32 on CPU
         # where fp16 has no hardware support.
         use_fp16 = device == "cuda"
         reranker_backend = os.environ.get("RERANKER_BACKEND", "flag").lower()
+        onnx_path = os.environ.get("RERANKER_ONNX_PATH", "").strip()
 
         _logger.info(
             "bge_backend_init device=%s use_fp16=%s reranker_backend=%s",
@@ -195,20 +195,21 @@ class BGEBackend:
             reranker_backend,
         )
 
-        self._embedder = BGEM3FlagModel(biencoder_path, use_fp16=use_fp16, device=device)
+        self._embedder = BGEEmbedder(biencoder_path, device=device, use_fp16=use_fp16)
 
-        if reranker_backend == "onnx_int8":
-            self._reranker: object = ONNXReranker()
+        if reranker_backend == "onnx_int8" and not onnx_path:
+            _logger.warning(
+                "onnx_reranker_no_model_path using=pytorch_fp32 "
+                "(set RERANKER_ONNX_PATH to a quantized dir for the INT8 speedup)"
+            )
+        if reranker_backend == "onnx_int8" and onnx_path:
+            self._reranker: object = ONNXReranker(onnx_path)
             self._onnx_reranker = True
         else:
-            from FlagEmbedding import FlagReranker  # type: ignore
-
-            # Validate the reranker immediately so a version-incompatibility
-            # (e.g. FlagEmbedding >=1.3 changing the tokenizer wrapper) surfaces
-            # at startup with a clear error rather than on the first request.
-            reranker = FlagReranker("BAAI/bge-reranker-v2-m3", use_fp16=use_fp16, device=device)
-            probe_scores = reranker.compute_score([["test", "test"]], normalize=True)
-            if not probe_scores:
+            # Score a pair now, so that a model that cannot run fails the start
+            # with a clear error rather than the first request.
+            reranker = BGEReranker(device=device, use_fp16=use_fp16)
+            if not reranker.compute_score([["test", "test"]]):
                 raise RuntimeError("Reranker smoke-test returned empty scores")
             self._reranker = reranker
             self._onnx_reranker = False
@@ -226,10 +227,8 @@ class BGEBackend:
             return await self._reranker.rerank(query, documents)  # type: ignore[attr-defined]
         pairs = [[query, d] for d in documents]
         scores = await asyncio.to_thread(
-            lambda: self._reranker.compute_score(pairs, normalize=True)  # type: ignore[attr-defined]
+            lambda: self._reranker.compute_score(pairs)  # type: ignore[attr-defined]
         )
-        if isinstance(scores, float):
-            scores = [scores]
         return [float(s) for s in scores]
 
 

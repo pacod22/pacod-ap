@@ -823,8 +823,11 @@ the flag first, then remember the down-weighting is deliberate. Curated hits are
 **Embeddings/reranker hardware** (read by the embeddings container itself, not `Settings`):
 `EMBEDDINGS_DEVICE` (`auto`|`cpu`|`cuda`), `RERANKER_BACKEND` (`flag` default | `onnx_int8`
 ONNX-Runtime cross-encoder for the CPU path), `RERANKER_ONNX_PATH` (dir of a pre-quantized INT8 model;
-blank exports fp32). The bi-encoder stays FlagEmbedding (reloadable via `/reload`); only the reranker
-swaps to ONNX.
+blank runs the PyTorch reranker, with a warning). The bi-encoder stays on PyTorch (reloadable via
+`/reload`); only the reranker swaps to ONNX. Both models run through `app/core/bge.py`, which the CPU
+ingestion image shares; `transformers` and `torch` are pinned to the same versions in
+`docker/embeddings.Dockerfile` and `docker/ingestion_cpu.Dockerfile`, because questions and chunks must
+be embedded alike. Before raising either, compare vectors old against new: a change means re-ingesting.
 
 **Quotas:** `AGENT_QUOTA_DISABLED` (false; hard kill switch), `AGENT_QUOTA_REQUEST_ENABLED` (false) /
 `AGENT_PER_USER_REQUEST_LIMIT` (1000) / `AGENT_QUOTA_REQUEST_PERIOD` (`day`) — the Redis request quota,
@@ -2524,8 +2527,8 @@ mine hard negatives → fine-tune bi-encoder (`bge-m3` + MultipleNegativesRankin
 fine-tune cross-encoder (`bge-reranker-v2-m3`, teacher = bi-encoder dot-products) → eval MRR@10/Hit@10 →
 deploy only if `ft_mrr − baseline ≥ FINETUNE_MRR_THRESHOLD` → re-embed into a versioned collection →
 atomic alias swap → write weights to `MODELS_OUTPUT_DIR/biencoder_active/` + `POST /reload`. The saved
-sentence-transformers checkpoint is loaded by `BGEM3FlagModel` (`AutoModel.from_pretrained` on the root;
-sparse/colbert heads re-initialised) — verify the round-trip on your hardware before first deploy.
+sentence-transformers checkpoint is loaded by `BGEEmbedder` (`app/core/bge.py`: `AutoModel.from_pretrained`
+on the root, the vector of the first token) — verify the round-trip on your hardware before first deploy.
 
 ## Testing
 
