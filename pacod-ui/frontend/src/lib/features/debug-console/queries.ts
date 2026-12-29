@@ -61,8 +61,8 @@ export const DebugInteractionReadSchema = z.object({
 	name: z.string(),
 	seq: z.number().int().nullable(),
 	// Parsed back to objects by the backend; can be any JSON value or a raw string.
-	request: z.unknown().nullable(),
-	response: z.unknown().nullable(),
+	request: z.unknown().optional(),
+	response: z.unknown().optional(),
 	duration_ms: z.number().int().nullable(),
 	error: z.string().nullable()
 });

@@ -58,7 +58,7 @@ export type LlmTemplate = z.infer<typeof LlmTemplateSchema>;
 export const TemplatesReadSchema = z.object({
 	templates: z.array(LlmTemplateSchema),
 	available_models: z.array(z.string()),
-	capabilities: z.record(ModelCapabilitiesSchema)
+	capabilities: z.record(z.string(), ModelCapabilitiesSchema)
 });
 export type TemplatesRead = z.infer<typeof TemplatesReadSchema>;
 

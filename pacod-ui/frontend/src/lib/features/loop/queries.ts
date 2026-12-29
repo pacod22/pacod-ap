@@ -334,7 +334,7 @@ export const LoopConfigReadSchema = z.object({
 	// missing advisory field would be worse than not showing the warning.
 	panel: LoopPanelSchema.nullable().default(null),
 	// What each review stage will send ({stage: call params}).
-	stage_params: z.record(CallParamsSchema).default({})
+	stage_params: z.record(z.string(), CallParamsSchema).default({})
 });
 export type LoopConfigRead = z.infer<typeof LoopConfigReadSchema>;
 

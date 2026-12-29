@@ -38,7 +38,7 @@ import { join, sep } from 'node:path';
 import { z } from 'zod';
 import { baseLocale, locales, type Locale } from '$lib/paraglide/runtime';
 import { PLACEHOLDER_OPERATOR, type Operator } from '$lib/legal/operator';
-import { isMissing, read, readStrict, SiteDataError } from './data-file';
+import { isMissing, read, readStrict, SiteDataError, zodProblems } from './data-file';
 import { DEFAULT_SITE_ID, parseSite, siteDir, siteId, sitesDir, type Site } from './site';
 
 export { SiteDataError };
@@ -187,13 +187,6 @@ function* strings(
 			yield* strings(item, path ? `${path}.${k}` : k, isHtml || HTML_KEYS.has(k));
 		}
 	}
-}
-
-function zodProblems(err: z.ZodError): string {
-	return err.issues
-		.slice(0, 5)
-		.map((i) => `${i.path.join('.') || '(top)'}: ${i.message}`)
-		.join('; ');
 }
 
 function parseOperator(raw: unknown, file: string): Operator {

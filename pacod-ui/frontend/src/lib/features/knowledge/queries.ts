@@ -28,13 +28,13 @@ export const CollectionInfoSchema = z.object({
 	points_count: z.number(),
 	vectors_count: z.number().nullable(),
 	status: z.string(),
-	config: z.record(z.unknown())
+	config: z.record(z.string(), z.unknown())
 });
 export type CollectionInfo = z.infer<typeof CollectionInfoSchema>;
 
 export const PointSchema = z.object({
 	id: z.string(),
-	payload: z.record(z.unknown())
+	payload: z.record(z.string(), z.unknown())
 });
 export type Point = z.infer<typeof PointSchema>;
 
@@ -68,7 +68,7 @@ export const PointsExportSchema = z.object({
 	collection: z.string(),
 	exported_at: z.string(),
 	point_count: z.number(),
-	points: z.array(z.record(z.unknown()))
+	points: z.array(z.record(z.string(), z.unknown()))
 });
 export type PointsExport = z.infer<typeof PointsExportSchema>;
 

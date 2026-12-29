@@ -12,7 +12,7 @@ export const PublicAppReleaseSchema = z.object({
 	min_sdk: z.number().int().nullable().default(null),
 	bytes: z.number().int(),
 	sha256: z.string(),
-	notes: z.record(z.string()).default({}),
+	notes: z.record(z.string(), z.string()).default({}),
 	released_at: z.string().nullable().default(null)
 });
 export type PublicAppRelease = z.infer<typeof PublicAppReleaseSchema>;

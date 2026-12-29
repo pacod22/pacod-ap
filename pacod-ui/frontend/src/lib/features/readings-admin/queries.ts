@@ -26,7 +26,7 @@ export const AdminReadingPhotoSchema = z.object({
 	width: z.number().int(),
 	height: z.number().int(),
 	bytes: z.number().int(),
-	quality: z.record(z.unknown()).nullable().optional()
+	quality: z.record(z.string(), z.unknown()).nullable().optional()
 });
 
 export const AdminReadingSchema = z.object({
@@ -51,7 +51,7 @@ export type AdminReading = z.infer<typeof AdminReadingSchema>;
 
 export const AdminReadingDetailSchema = AdminReadingSchema.extend({
 	question: z.string().nullable().optional(),
-	result: z.record(z.unknown()).nullable().optional(),
+	result: z.record(z.string(), z.unknown()).nullable().optional(),
 	photos: z.array(AdminReadingPhotoSchema).default([])
 });
 export type AdminReadingDetail = z.infer<typeof AdminReadingDetailSchema>;
@@ -103,9 +103,9 @@ export const readingKeys = {
 export const ReadingSpecReadSchema = z.object({
 	profile_id: z.string(),
 	// The stored spec, prompts included; null when the agent has none yet.
-	spec: z.record(z.unknown()).nullable(),
+	spec: z.record(z.string(), z.unknown()).nullable(),
 	// {kind: prompt} from `prompt.reading_<kind>` settings, which win over the spec.
-	prompt_overrides: z.record(z.string()).default({})
+	prompt_overrides: z.record(z.string(), z.string()).default({})
 });
 export type ReadingSpecRead = z.infer<typeof ReadingSpecReadSchema>;
 

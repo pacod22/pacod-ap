@@ -48,7 +48,7 @@
 import { join } from 'node:path';
 import { env } from '$env/dynamic/private';
 import { z } from 'zod';
-import { read, SiteDataError } from './data-file';
+import { read, SiteDataError, zodProblems } from './data-file';
 
 export const SITE_HEADER = 'X-Pacod-Site';
 /**
@@ -200,7 +200,7 @@ const SiteFile = z
 			.strict()
 			.optional(),
 		texts: z
-			.record(
+			.partialRecord(
 				z.enum(SITE_TEXT_KEYS),
 				z
 					.record(z.string().regex(LANG, 'a language code'), TEXT)
@@ -317,13 +317,7 @@ function resolveSite(s: z.infer<typeof SiteFile>, id: string, fromFile: boolean)
 /** Parse and resolve a site.json (throws SiteDataError naming the file). */
 export function parseSite(raw: unknown, file: string): Site {
 	const r = SiteFile.safeParse(raw);
-	if (!r.success) {
-		const problems = r.error.issues
-			.slice(0, 5)
-			.map((i) => `${i.path.join('.') || '(top)'}: ${i.message}`)
-			.join('; ');
-		throw new SiteDataError(`${file}: ${problems}`);
-	}
+	if (!r.success) throw new SiteDataError(`${file}: ${zodProblems(r.error)}`);
 	return resolveSite(r.data, siteId(), true);
 }
 
