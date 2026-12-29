@@ -129,6 +129,23 @@ production layout are in [docs/RUNBOOK.md](docs/RUNBOOK.md#real-providers).
 - [pacod-api/CLAUDE.md](pacod-api/CLAUDE.md) and [pacod-ui/CLAUDE.md](pacod-ui/CLAUDE.md) — the
   developer references.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to any branch, and by hand from the Actions tab. It
+needs no secrets and deploys nothing.
+
+| Job | What it checks | The same by hand |
+|---|---|---|
+| API | ruff (lint and format), the backend unit tests | `make -C pacod-api lint test-unit` |
+| PostgreSQL | the role and database scripts, the schema pass (twice) and the starter facts on the deployed PostgreSQL version, then the MCP server's integration tests | `make -C pacod-api test-integration` (the stack must be up; it runs the chat tests too, which call the gateway) |
+| UI | prettier and eslint, svelte-check (warnings fail too), the unit tests | `make -C pacod-ui lint test` |
+| Image | builds each image and imports or starts what it runs; not the ingestion and embeddings images, which are too big (their Dockerfiles are only linted) | `docker build` |
+| Config | the workflow itself, the shell scripts, the compose files, both Caddyfiles, the Prometheus and Alertmanager configuration, the dashboards' JSON | – |
+
+The job **CI** succeeds only when all the others do. Not covered: a chat turn through the gateway
+and pacod-id (`make smoke-all`, against a running stack) and the overrides in `deploy/pacod-gw/`,
+which need a pacod-gw checkout.
+
 ## Before you deploy
 
 - **You are the operator.** The legal pages (terms, privacy, cookies, about, the footer imprint)
