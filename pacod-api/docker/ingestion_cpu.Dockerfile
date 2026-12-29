@@ -37,7 +37,7 @@ RUN pip install \
     structlog==24.4.0 \
     httpx==0.27.2 \
     tenacity==9.0.0 \
-    pypdf==6.19.0 \
+    pypdf==7.4.2 \
     python-docx==1.1.2 \
     beautifulsoup4==4.13.5 \
     lxml==6.1.3 \
