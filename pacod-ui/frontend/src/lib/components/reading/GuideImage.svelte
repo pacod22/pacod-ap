@@ -8,7 +8,7 @@
 	 * run script or reach the page, so a spec's picture cannot do anything but be
 	 * looked at. It can still animate itself (CSS or SMIL inside the SVG).
 	 */
-	import { svgDataUrl } from '$lib/features/readings';
+	import { svgDataUrl } from '#lib/features/readings/index.ts';
 
 	interface Props {
 		/** The guide picture's SVG source; empty → no picture, caption only. */

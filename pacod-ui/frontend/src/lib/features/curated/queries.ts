@@ -21,14 +21,14 @@
 
 import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 import { z } from 'zod';
-import { api } from '$lib/api/client';
+import { api } from '#lib/api/client.ts';
 import {
 	IngestResponseSchema,
 	IngestionSourceSchema,
 	ingestKeys,
 	type ManualSourceType,
 	type Tier
-} from '$lib/features/ingest/queries';
+} from '#lib/features/ingest/queries.ts';
 
 // ----- Schemas ---------------------------------------------------
 export const CuratedContentSchema = z.object({

@@ -16,9 +16,9 @@
 	 * CSS variables of the surrounding `.reading-app` (the agent's palette), so
 	 * nothing here names a colour of its own beyond neutral fallbacks.
 	 */
-	import { m } from '$lib/paraglide/messages';
-	import { shareReading, unshareReading, photoUrl } from '$lib/features/readings';
-	import { useReadingApp } from '$lib/features/readings/context';
+	import { m } from '#lib/paraglide/messages.js';
+	import { shareReading, unshareReading, photoUrl } from '#lib/features/readings/index.ts';
+	import { useReadingApp } from '#lib/features/readings/context.ts';
 
 	interface Props {
 		readingId: string;

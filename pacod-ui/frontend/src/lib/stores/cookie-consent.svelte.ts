@@ -17,14 +17,14 @@
  * call `cookieConsent.open()` to let the user revisit their choice.
  */
 
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 import {
 	CONSENT_COOKIE,
 	CONSENT_MAX_AGE,
 	DEFAULT_CONSENT,
 	serializeConsent,
 	type ConsentState
-} from '$lib/consent';
+} from '#lib/consent.ts';
 
 class CookieConsentUI {
 	/** Whether the granular preferences panel is showing. */

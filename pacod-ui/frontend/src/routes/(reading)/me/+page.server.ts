@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { identity } from '$lib/server/identity';
-import { signInHref } from '$lib/auth-links';
+import { identity } from '#lib/server/identity.ts';
+import { signInHref } from '#lib/auth-links.ts';
 
 /**
  * The reading app's account page.

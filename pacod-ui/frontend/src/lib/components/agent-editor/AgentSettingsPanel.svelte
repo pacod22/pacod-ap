@@ -1,7 +1,7 @@
 <script lang="ts">
 	/** Agent-level settings (graph `meta`): display names, description, reference year. */
-	import { m } from '$lib/paraglide/messages';
-	import type { AgentGraph, Issue } from '$lib/features/agent-editor/queries';
+	import { m } from '#lib/paraglide/messages.js';
+	import type { AgentGraph, Issue } from '#lib/features/agent-editor/queries.ts';
 
 	interface Props {
 		graph: AgentGraph;

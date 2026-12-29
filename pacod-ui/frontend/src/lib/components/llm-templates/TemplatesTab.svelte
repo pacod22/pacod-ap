@@ -5,8 +5,8 @@
 	 * profile selector — templates are platform-wide.
 	 */
 	import { Copy, Layers, Pencil, Plus, Trash2 } from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { m } from '$lib/paraglide/messages';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import TemplateDialog from './TemplateDialog.svelte';
 	import { usageLabel } from './labels';
 	import {
@@ -17,7 +17,7 @@
 		templateSummary,
 		type LlmTemplate,
 		type TemplateUsage
-	} from '$lib/features/llm-config/templates';
+	} from '#lib/features/llm-config/templates.ts';
 
 	const q = createTemplatesQuery();
 	const deleteMut = deleteTemplateMutation();

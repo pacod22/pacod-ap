@@ -46,7 +46,7 @@
  * server's modules are still loading.
  */
 import { join } from 'node:path';
-import { env } from '$env/dynamic/private';
+import { env } from '#lib/server/env.ts';
 import { z } from 'zod';
 import { read, SiteDataError, zodProblems } from './data-file';
 

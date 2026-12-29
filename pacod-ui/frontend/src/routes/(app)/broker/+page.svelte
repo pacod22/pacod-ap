@@ -7,11 +7,11 @@
 		searchBroker,
 		type BrokerCatalogueItem,
 		type BrokerHit
-	} from '$lib/features/broker/queries';
-	import { m } from '$lib/paraglide/messages';
-	import Button from '$lib/components/ui/Button.svelte';
-	import BrokerConnection from '$lib/components/broker/BrokerConnection.svelte';
-	import GatewayConsoleLink from '$lib/components/gateway/GatewayConsoleLink.svelte';
+	} from '#lib/features/broker/queries.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import BrokerConnection from '#lib/components/broker/BrokerConnection.svelte';
+	import GatewayConsoleLink from '#lib/components/gateway/GatewayConsoleLink.svelte';
 
 	let { data } = $props();
 

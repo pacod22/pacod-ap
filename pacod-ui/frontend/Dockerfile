@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/root/.npm \
 #
 # ID_ISSUER (pacod-id's public issuer) and ID_ISSUERS (comma-separated: every
 # issuer the sites built from this image sign in at, one per pacod-id realm) are
-# read by svelte.config.js at BUILD time: SvelteKit's CSRF check, which runs before
+# read by vite.config.ts at BUILD time: SvelteKit's CSRF check, which runs before
 # any hook, takes its trusted origins from the build, and pacod-id's back-channel
 # logout is a cross-site form POST carrying the issuer as its Origin. Without its
 # issuer in the list that POST is refused with 403.

@@ -1,4 +1,4 @@
-import { LEGAL_PATHS, legalSource, type LegalPageName } from '$lib/server/legal';
+import { LEGAL_PATHS, legalSource, type LegalPageName } from '#lib/server/legal.ts';
 import type { LayoutServerLoad } from './$types';
 
 /**

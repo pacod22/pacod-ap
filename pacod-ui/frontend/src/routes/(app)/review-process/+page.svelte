@@ -13,11 +13,11 @@
 		ListFilter,
 		Square
 	} from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import TemplateSelect from '$lib/components/llm-templates/TemplateSelect.svelte';
-	import { roleLabel } from '$lib/components/llm-templates/labels';
-	import { createTemplatesQuery } from '$lib/features/llm-config/templates';
-	import FindingDetail from '$lib/components/FindingDetail.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
+	import TemplateSelect from '#lib/components/llm-templates/TemplateSelect.svelte';
+	import { roleLabel } from '#lib/components/llm-templates/labels.ts';
+	import { createTemplatesQuery } from '#lib/features/llm-config/templates.ts';
+	import FindingDetail from '#lib/components/FindingDetail.svelte';
 	import {
 		createLoopConfigQuery,
 		createFindingsQuery,
@@ -35,9 +35,9 @@
 		type LoopFinding,
 		type LoopRunDetail,
 		type LoopFixCheck
-	} from '$lib/features/loop/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/loop/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 

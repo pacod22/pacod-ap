@@ -2,8 +2,8 @@
  * Shared SEO types + the small amount of URL/locale arithmetic the `<Seo>`
  * component and the sitemap endpoint both need.
  */
-import type { Locale } from '$lib/paraglide/runtime';
-import { LANG_PARAM } from '$lib/i18n/lang-param';
+import type { Locale } from '#lib/paraglide/runtime.js';
+import { LANG_PARAM } from '#lib/i18n/lang-param.ts';
 
 /** Per-page head input. Everything not given falls back to the site defaults. */
 export interface SeoMeta {
@@ -56,7 +56,7 @@ export function normalizePath(path: string): string {
  *
  * The bare URL is locale-negotiated (cookie → Accept-Language → en), so it is
  * NOT the English URL — it is `x-default`. Each locale gets `?lang=xx`,
- * including English. See `$lib/i18n/lang-param.ts`.
+ * including English. See `#lib/i18n/lang-param.ts`.
  */
 export function localizedUrl(origin: string, path: string, locale: Locale): string {
 	return `${origin}${normalizePath(path)}?${LANG_PARAM}=${locale}`;

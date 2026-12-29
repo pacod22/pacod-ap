@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { DEFAULT_PROFILE_ID } from '$lib/features/profiles/queries';
+	import { DEFAULT_PROFILE_ID } from '#lib/features/profiles/queries.ts';
 	import { Plus, Trash2, Pencil, X, Check } from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		createDirectiveListQuery,
 		createDirectiveMutation,
@@ -9,9 +9,9 @@
 		deleteDirectiveMutation,
 		type Directive,
 		type DirectiveCreateInput
-	} from '$lib/features/directives/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/directives/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	const directives = $derived(
 		createDirectiveListQuery({ limit: 200, offset: 0, profile_id: selectedProfile.id ?? undefined })

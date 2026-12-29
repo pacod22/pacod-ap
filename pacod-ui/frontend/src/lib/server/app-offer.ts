@@ -7,7 +7,7 @@
  * reading screen, and a minute's lag after a first publish costs nothing. A
  * failed answer is not cached (the last known one stands, else "no").
  */
-import { PublicAppInfoSchema } from '$lib/features/app-releases/public';
+import { PublicAppInfoSchema } from '#lib/features/app-releases/public.ts';
 
 const TTL_MS = 60_000;
 

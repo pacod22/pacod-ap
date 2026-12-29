@@ -1,6 +1,6 @@
 <script lang="ts">
 	/** The three over-time charts on the analytics overview. */
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import TimeSeriesChart from './TimeSeriesChart.svelte';
 	import type { AnalyticsBucket, Overview } from './queries';
 	import { fillSeries, bucketLabel, compact, COLORS } from './format';

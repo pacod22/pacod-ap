@@ -14,8 +14,8 @@
 
 import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 import { z } from 'zod';
-import { api } from '$lib/api/client';
-import { CallParamsSchema, templateKeys } from '$lib/features/llm-config/templates';
+import { api } from '#lib/api/client.ts';
+import { CallParamsSchema, templateKeys } from '#lib/features/llm-config/templates.ts';
 
 export const LoopConfigValuesSchema = z.object({
 	schedule_enabled: z.boolean(),

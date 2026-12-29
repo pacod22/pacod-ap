@@ -2,19 +2,19 @@
 	import '../app.css';
 	import type { Snippet } from 'svelte';
 	import { QueryClientProvider } from '@tanstack/svelte-query';
-	import { createQueryClient } from '$lib/api/query-client';
-	import CookieConsent from '$lib/components/CookieConsent.svelte';
-	import Analytics from '$lib/analytics/Analytics.svelte';
-	import PageViewTracker from '$lib/analytics/PageViewTracker.svelte';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { siteGraph, jsonLdScript } from '$lib/seo/jsonld';
+	import { createQueryClient } from '#lib/api/query-client.ts';
+	import CookieConsent from '#lib/components/CookieConsent.svelte';
+	import Analytics from '#lib/analytics/Analytics.svelte';
+	import PageViewTracker from '#lib/analytics/PageViewTracker.svelte';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { siteGraph, jsonLdScript } from '#lib/seo/jsonld.ts';
 	import type { LayoutData } from './$types';
 
 	let { children, data }: { children: Snippet; data: LayoutData } = $props();
 
 	const queryClient = createQueryClient();
 
-	// Site-wide head content. Per-page tags live in `$lib/seo/Seo.svelte`; what
+	// Site-wide head content. Per-page tags live in `#lib/seo/Seo.svelte`; what
 	// belongs here is anything that must appear exactly once per document:
 	// ownership-verification tokens and the Organization/WebSite graph.
 	const site = $derived(data.site);

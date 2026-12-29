@@ -1,4 +1,4 @@
-import { fetchPublicAgents } from '$lib/server/public-agents';
+import { fetchPublicAgents } from '#lib/server/public-agents.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ fetch }) => {

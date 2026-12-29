@@ -14,11 +14,11 @@
  * and llms.txt links each where it lives (`legalHref`).
  */
 import { error, redirect } from '@sveltejs/kit';
-import { baseLocale, locales, type Locale } from '$lib/paraglide/runtime';
-import { eikLabel, lastUpdated, retention, TERMS_VERSION } from '$lib/legal/company';
-import { telHref, type Operator } from '$lib/legal/operator';
-import type { ContactFormLabels, LegalContext, LegalDoc } from '$lib/legal/types';
-import { localizedUrl } from '$lib/seo/types';
+import { baseLocale, locales, type Locale } from '#lib/paraglide/runtime.js';
+import { eikLabel, lastUpdated, retention, TERMS_VERSION } from '#lib/legal/company.ts';
+import { telHref, type Operator } from '#lib/legal/operator.ts';
+import type { ContactFormLabels, LegalContext, LegalDoc } from '#lib/legal/types.ts';
+import { localizedUrl } from '#lib/seo/types.ts';
 import {
 	fillTokens,
 	operator,
@@ -149,7 +149,7 @@ export function legalPage(
 	const own = siteLegalDoc(name, locale);
 	if (own) return { doc: own };
 	const origin = legalPagesOrigin();
-	if (origin) redirect(302, `${origin}${LEGAL_PATHS[name]}${search}`);
+	if (origin) redirect(302, `${origin}${LEGAL_PATHS[name]}${search}`, { external: true });
 	if (site().kind !== 'app') error(404, 'Not found');
 	return { doc: compiled(legalContext())[locale] };
 }

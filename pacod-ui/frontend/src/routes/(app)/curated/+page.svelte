@@ -4,9 +4,9 @@
 		chatProfiles,
 		profilesQuery,
 		shortNameFor
-	} from '$lib/features/profiles/queries';
+	} from '#lib/features/profiles/queries.ts';
 	import { Plus, Trash2, X, Check, Search, Pencil, Archive, ArrowRightLeft } from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		createCuratedListQuery,
 		createCuratedContentQuery,
@@ -14,16 +14,16 @@
 		moveCuratedMutation,
 		retireCuratedMutation,
 		deleteCuratedMutation
-	} from '$lib/features/curated/queries';
+	} from '#lib/features/curated/queries.ts';
 	import {
 		ingestTextMutation,
 		MANUAL_SOURCE_TYPES,
 		type IngestionSource,
 		type ManualSourceType
-	} from '$lib/features/ingest/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
+	} from '#lib/features/ingest/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 
 	const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
 		DONE: { bg: 'var(--color-success-soft)', color: 'var(--color-success)' },

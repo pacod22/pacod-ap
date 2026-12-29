@@ -13,7 +13,7 @@
 
 import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 import { z } from 'zod';
-import { api } from '$lib/api/client';
+import { api } from '#lib/api/client.ts';
 
 // ----- Schemas ----------------------------------------------------
 export const RedisServerInfoSchema = z.object({

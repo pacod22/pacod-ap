@@ -13,7 +13,7 @@
  * chatting with) — that lives on the chat page, not here.
  */
 
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 const STORAGE_KEY = 'admin:selectedProfile';
 

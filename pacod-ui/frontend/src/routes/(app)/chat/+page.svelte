@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick, onMount, onDestroy } from 'svelte';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import { afterNavigate, goto } from '$app/navigation';
 	import {
@@ -41,12 +41,12 @@
 		type ConversationMessage,
 		type SessionSummary,
 		type TokenUsage
-	} from '$lib/features/chat/index';
+	} from '#lib/features/chat/index.ts';
 	import { marked } from 'marked';
 	import DOMPurify from 'dompurify';
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { shortNameFor } from '$lib/features/profiles/queries';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { shortNameFor } from '#lib/features/profiles/queries.ts';
 
 	// Model output is untrusted. marked passes raw HTML through (its `sanitize`
 	// option is long gone), and this page re-renders stored answers from history,
@@ -160,19 +160,19 @@
 		// Keep the URL carrying the active agent so the sidebar highlights it and
 		// the chat is deep-linkable — replace (don't push) so Back still works.
 		if (page.url.searchParams.get('agent') !== target) {
-			const u = new URL(page.url);
+			const u = new URL(page.url.href);
 			u.searchParams.set('agent', target);
-			goto(u, { replaceState: true, keepFocus: true, noScroll: true });
+			goto(u, { replace: true, reset: false });
 		}
 	});
 
 	/** Switch the active agent by navigating; afterNavigate applies the change. */
 	function switchProfile(id: string) {
 		if (streaming || id === activeProfileId) return;
-		const u = new URL(page.url);
+		const u = new URL(page.url.href);
 		u.searchParams.set('agent', id);
 		u.searchParams.delete('session'); // drop any open-session deep link
-		goto(u, { keepFocus: true, noScroll: true });
+		goto(u, { reset: false });
 	}
 
 	// ---- Chat history sidebar --------------------------------------------

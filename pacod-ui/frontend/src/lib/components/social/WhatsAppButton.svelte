@@ -11,9 +11,9 @@
 	 * programmatically is the WhatsApp Cloud API, which is a backend concern and
 	 * is not wired here.
 	 */
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import { BRAND_ICONS } from './brand-icons';
-	import type { PublicSiteConfig } from '$lib/server/site-config';
+	import type { PublicSiteConfig } from '#lib/server/site-config.ts';
 
 	let {
 		site,

@@ -16,9 +16,9 @@
  */
 import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 import { z } from 'zod';
-import { api } from '$lib/api/client';
-import { CallParamsSchema, templateKeys } from '$lib/features/llm-config/templates';
-import { DEFAULT_PROFILE_ID } from '$lib/features/profiles/queries';
+import { api } from '#lib/api/client.ts';
+import { CallParamsSchema, templateKeys } from '#lib/features/llm-config/templates.ts';
+import { DEFAULT_PROFILE_ID } from '#lib/features/profiles/queries.ts';
 
 export const AdminReadingPhotoSchema = z.object({
 	slot: z.number().int(),

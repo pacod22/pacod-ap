@@ -9,10 +9,15 @@
 	 */
 	import { Background, Controls, SvelteFlow, type Edge, type Node } from '@xyflow/svelte';
 	import '@xyflow/svelte/dist/style.css';
-	import { theme } from '$lib/stores/theme.svelte';
-	import { m } from '$lib/paraglide/messages';
-	import type { AgentGraph, Issue, Registry, Template } from '$lib/features/agent-editor/queries';
-	import { issuesByNode, nodeTypeOf } from '$lib/features/agent-editor/graph';
+	import { theme } from '#lib/stores/theme.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import type {
+		AgentGraph,
+		Issue,
+		Registry,
+		Template
+	} from '#lib/features/agent-editor/queries.ts';
+	import { issuesByNode, nodeTypeOf } from '#lib/features/agent-editor/graph.ts';
 	import { DRAG_MIME, nodeLabel } from './labels';
 	import NodeCard, { type NodeCardData } from './NodeCard.svelte';
 

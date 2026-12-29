@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { plannedTags, TAG_KEYS } from './tags';
-import type { TagIds } from '$lib/server/site-config';
+import type { TagIds } from '#lib/server/site-config.ts';
 
 const NO_TAGS: TagIds = {
 	gtmId: '',

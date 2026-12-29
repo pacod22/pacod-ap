@@ -1,7 +1,7 @@
 /**
  * GET /llms.txt
  *
- * Markdown summary for language models — see `$lib/seo/llms.ts`.
+ * Markdown summary for language models — see `#lib/seo/llms.ts`.
  *
  * 404 when `SITE_INDEXING_ENABLED=false`, matching `robots.txt`: a staging host
  * must not describe itself to crawlers.
@@ -12,17 +12,17 @@
  * the site has none.
  */
 import { error } from '@sveltejs/kit';
-import { indexingEnabled, publicSiteConfig } from '$lib/server/site-config';
+import { indexingEnabled, publicSiteConfig } from '#lib/server/site-config.ts';
 import {
 	LEGAL_PATHS,
 	legalContext,
 	legalHref,
 	siteLegalDoc,
 	type LegalPageName
-} from '$lib/server/legal';
-import { operator } from '$lib/server/site-data';
-import { site } from '$lib/server/site';
-import { mainLlmsTxt, readingLlmsTxt } from '$lib/seo/llms';
+} from '#lib/server/legal.ts';
+import { operator } from '#lib/server/site-data.ts';
+import { site } from '#lib/server/site.ts';
+import { mainLlmsTxt, readingLlmsTxt } from '#lib/seo/llms.ts';
 import { about } from '../(marketing)/about/content';
 import type { RequestHandler } from './$types';
 

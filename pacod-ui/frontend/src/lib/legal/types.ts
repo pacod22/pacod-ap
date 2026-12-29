@@ -2,14 +2,14 @@
 //
 // Each page ships a `content.ts` exporting a function of the operator's facts
 // (`LegalContext`) that returns a `Record<Locale, LegalDoc>`; a site's own legal
-// set (`<SITES_DIR>/<site>/legal/<locale>.json`, `$lib/server/site-data.ts`) has
+// set (`<SITES_DIR>/<site>/legal/<locale>.json`, `#lib/server/site-data.ts`) has
 // the same blocks. The <LegalDocument> component renders a LegalDoc. Prose blocks
 // are trusted, hand-authored strings (compiled in, or deployment configuration)
 // and may contain simple inline HTML (<a>, <strong>, <code>, <em>); they are
 // rendered with {@html}. Anything interactive (the cookie-consent button) is a
 // typed block the component renders as real markup — never inject scripts
 // through `html`.
-import type { Locale } from '$lib/paraglide/runtime';
+import type { Locale } from '#lib/paraglide/runtime.js';
 
 export type { Locale };
 
@@ -94,7 +94,7 @@ export interface ContactFormLabels {
  * What the compiled documents (routes/(marketing)/<page>/content.ts) are written
  * against: the operator's facts in the shape the old constants module had, so
  * each document is a function of this and its text is unchanged.
- * Built by `$lib/server/legal.ts`.
+ * Built by `#lib/server/legal.ts`.
  */
 export interface LegalContext {
 	COMPANY: {

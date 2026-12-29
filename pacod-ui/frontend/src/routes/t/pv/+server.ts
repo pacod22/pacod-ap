@@ -14,11 +14,11 @@
  */
 import type { RequestHandler } from './$types';
 import { z } from 'zod';
-import { CONSENT_COOKIE, hasAnalyticsConsent } from '$lib/consent';
-import { classifyUserAgent } from '$lib/server/crawlers';
-import { currentSite } from '$lib/server/site';
-import { pageViewSink } from '$lib/server/telemetry-sink';
-import { MAX_DWELL_MS } from '$lib/analytics/dwell';
+import { CONSENT_COOKIE, hasAnalyticsConsent } from '#lib/consent.ts';
+import { classifyUserAgent } from '#lib/server/crawlers.ts';
+import { currentSite } from '#lib/server/site.ts';
+import { pageViewSink } from '#lib/server/telemetry-sink.ts';
+import { MAX_DWELL_MS } from '#lib/analytics/dwell.ts';
 
 const MAX_BODY_BYTES = 4096;
 

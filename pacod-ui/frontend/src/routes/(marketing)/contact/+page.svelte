@@ -1,13 +1,13 @@
 <script lang="ts">
 	// Contact page. The intro, the "how to reach us" table and the form's labels
-	// come from the load (+page.server.ts, $lib/server/legal.ts); the form itself
+	// come from the load (+page.server.ts, #lib/server/legal.ts); the form itself
 	// is interactive so it stays here. It is intentionally inert — there is no
 	// contact backend (the only public POST is newsletter/subscribe) — so it
 	// composes a mailto: link to the operator.
 	import { page } from '$app/state';
-	import LegalDocument from '$lib/legal/LegalDocument.svelte';
-	import { operatorOf } from '$lib/legal/operator';
-	import Seo from '$lib/seo/Seo.svelte';
+	import LegalDocument from '#lib/legal/LegalDocument.svelte';
+	import { operatorOf } from '#lib/legal/operator.ts';
+	import Seo from '#lib/seo/Seo.svelte';
 
 	let { data } = $props();
 	let doc = $derived(data.doc);

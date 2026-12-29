@@ -1,6 +1,6 @@
 <script lang="ts">
-	import ManagedNotice from '$lib/components/agent-editor/ManagedNotice.svelte';
-	import AssistantSettingsForm from '$lib/components/agent-editor/AssistantSettingsForm.svelte';
+	import ManagedNotice from '#lib/components/agent-editor/ManagedNotice.svelte';
+	import AssistantSettingsForm from '#lib/components/agent-editor/AssistantSettingsForm.svelte';
 	import { untrack } from 'svelte';
 	import {
 		Camera,
@@ -12,12 +12,12 @@
 		Save,
 		Waypoints
 	} from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import UsageTab from '$lib/features/llm-config/UsageTab.svelte';
-	import TemplatesTab from '$lib/components/llm-templates/TemplatesTab.svelte';
-	import TemplateSelect from '$lib/components/llm-templates/TemplateSelect.svelte';
-	import { roleLabel } from '$lib/components/llm-templates/labels';
-	import { createTemplatesQuery } from '$lib/features/llm-config/templates';
+	import Button from '#lib/components/ui/Button.svelte';
+	import UsageTab from '#lib/features/llm-config/UsageTab.svelte';
+	import TemplatesTab from '#lib/components/llm-templates/TemplatesTab.svelte';
+	import TemplateSelect from '#lib/components/llm-templates/TemplateSelect.svelte';
+	import { roleLabel } from '#lib/components/llm-templates/labels.ts';
+	import { createTemplatesQuery } from '#lib/features/llm-config/templates.ts';
 	import {
 		AGENT_ROLES,
 		type AgentRole,
@@ -28,16 +28,16 @@
 		deleteProviderKeyMutation,
 		type LLMConfigPatch,
 		type LLMConfigValues
-	} from '$lib/features/llm-config/queries';
-	import { createLlmModelsQuery } from '$lib/features/llm-models/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { profilesQuery } from '$lib/features/profiles/queries';
+	} from '#lib/features/llm-config/queries.ts';
+	import { createLlmModelsQuery } from '#lib/features/llm-models/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { profilesQuery } from '#lib/features/profiles/queries.ts';
 	import {
 		createReadingConfigQuery,
 		updateReadingConfigMutation,
 		type ReadingConfig
-	} from '$lib/features/readings-admin/queries';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/readings-admin/queries.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 

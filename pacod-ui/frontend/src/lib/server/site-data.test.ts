@@ -13,13 +13,13 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEnv: Record<string, string | undefined> = {};
-vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
+vi.mock('#lib/server/env.ts', () => ({ env: mockEnv }));
 
 const { checkSiteData, operator, siteAssetFile, siteLegal } = await import('./site-data');
 const { siteId } = await import('./site');
 const { siteLegalDoc } = await import('./legal');
 const { envLegalPagesOrigin } = await import('./site-config');
-const { PLACEHOLDER_OPERATOR } = await import('$lib/legal/operator');
+const { PLACEHOLDER_OPERATOR } = await import('#lib/legal/operator.ts');
 
 const FIXTURE = fileURLToPath(new URL('../../../tests/fixtures/sites', import.meta.url));
 const fixture = (rel: string) => JSON.parse(readFileSync(join(FIXTURE, rel), 'utf-8'));

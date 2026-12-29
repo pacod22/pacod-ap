@@ -5,9 +5,9 @@
 	 * types already in the graph — and required ones — are shown as placed.
 	 */
 	import { Plus, Check, GripVertical } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
-	import type { AgentGraph, Registry, Template } from '$lib/features/agent-editor/queries';
-	import { canAdd } from '$lib/features/agent-editor/graph';
+	import { m } from '#lib/paraglide/messages.js';
+	import type { AgentGraph, Registry, Template } from '#lib/features/agent-editor/queries.ts';
+	import { canAdd } from '#lib/features/agent-editor/graph.ts';
 	import { CATEGORY_COLORS } from './NodeCard.svelte';
 	import { DRAG_MIME, categoryLabel, nodeDescription, nodeLabel } from './labels';
 

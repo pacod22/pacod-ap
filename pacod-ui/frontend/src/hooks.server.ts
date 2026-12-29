@@ -14,21 +14,21 @@
  *   7. Attach security headers to every HTML response.
  */
 
-import { building } from '$app/environment';
-import { sequence } from '@sveltejs/kit/hooks';
-import { isAdminApiPath } from '$lib/server/admin-paths';
-import { redirect, type Handle } from '@sveltejs/kit';
+import { building } from '$app/env';
+import { sequence, type Handle } from '@sveltejs/kit/hooks';
+import { isAdminApiPath } from '#lib/server/admin-paths.ts';
+import { redirect } from '@sveltejs/kit';
 import { randomBytes } from 'node:crypto';
-import { env } from '$env/dynamic/private';
+import { env } from '#lib/server/env.ts';
 
-import { identity } from '$lib/server/identity';
-import { SessionStoreUnavailableError } from '$lib/server/session';
-import { createApiFetch, expectJson } from '$lib/server/api';
-import { createLogger, elapsed, requestLine, stripQuery } from '$lib/server/logger';
-import { recordRequest } from '$lib/server/metrics';
-import { classifyUserAgent } from '$lib/server/crawlers';
-import { captureCrawlerVisit } from '$lib/server/crawler-sink';
-import { webRequestSink } from '$lib/server/telemetry-sink';
+import { identity } from '#lib/server/identity.ts';
+import { SessionStoreUnavailableError } from '#lib/server/session.ts';
+import { createApiFetch, expectJson } from '#lib/server/api.ts';
+import { createLogger, elapsed, requestLine, stripQuery } from '#lib/server/logger.ts';
+import { recordRequest } from '#lib/server/metrics.ts';
+import { classifyUserAgent } from '#lib/server/crawlers.ts';
+import { captureCrawlerVisit } from '#lib/server/crawler-sink.ts';
+import { webRequestSink } from '#lib/server/telemetry-sink.ts';
 import {
 	currentSite,
 	INTERNAL_HEADER,
@@ -36,25 +36,25 @@ import {
 	redirectFor,
 	site,
 	SITE_HEADER
-} from '$lib/server/site';
-import { CONSENT_COOKIE, hasAnalyticsConsent } from '$lib/consent';
-import { clientContextFrom } from '$lib/server/auth';
-import { signInHref, withLanding } from '$lib/auth-links';
-import type { User } from '$lib/types/auth';
-import { paraglideMiddleware } from '$lib/paraglide/server';
-import { defineCustomServerStrategy, getLocale } from '$lib/paraglide/runtime';
-import { LANG_PARAM_STRATEGY, localeFromSearch } from '$lib/i18n/lang-param';
+} from '#lib/server/site.ts';
+import { CONSENT_COOKIE, hasAnalyticsConsent } from '#lib/consent.ts';
+import { clientContextFrom } from '#lib/server/auth.ts';
+import { signInHref, withLanding } from '#lib/auth-links.ts';
+import type { User } from '#lib/types/auth.ts';
+import { paraglideMiddleware } from '#lib/paraglide/server.js';
+import { defineCustomServerStrategy, getLocale } from '#lib/paraglide/runtime.js';
+import { LANG_PARAM_STRATEGY, localeFromSearch } from '#lib/i18n/lang-param.ts';
 import {
 	envLegalPagesOrigin,
 	indexNowKey,
 	indexingEnabled,
 	legalPagesOrigin,
 	publicSiteConfig
-} from '$lib/server/site-config';
-import { cspAdditions } from '$lib/server/csp';
-import { isReadingAppPath, wantsCamera } from '$lib/server/reading-paths';
-import { checkSiteData } from '$lib/server/site-data';
-import { indexNowResponse } from '$lib/server/indexnow';
+} from '#lib/server/site-config.ts';
+import { cspAdditions } from '#lib/server/csp.ts';
+import { isReadingAppPath, wantsCamera } from '#lib/server/reading-paths.ts';
+import { checkSiteData } from '#lib/server/site-data.ts';
+import { indexNowResponse } from '#lib/server/indexnow.ts';
 
 // Configure the sign-in now, at server start: a missing or invalid setting
 // (ID_ISSUER, ID_CLIENT_SECRET, SESSION_SECRET, …) stops the server here with a
@@ -187,7 +187,7 @@ const handleSite: Handle = async ({ event, resolve }) => {
 	const s = site();
 	// `?lang=` and the rest of the query ride along.
 	const moved = redirectFor(s.redirects, path, event.url.search);
-	if (moved) redirect(moved.status, moved.location);
+	if (moved) redirect(moved.status, moved.location, { external: true });
 	if (path === '/' && s.home) redirect(307, `${s.home}${event.url.search}`);
 
 	if (!isAllowedPath(s, path)) {
@@ -332,7 +332,7 @@ const handleAuth: Handle = async ({ event, resolve }) => {
 //     load functions; the /api/* early-return path is unaffected.
 // -----------------------------------------------------------------
 // `?lang=xx` overrides the cookie for this one request, giving every locale a
-// crawlable URL (see `$lib/i18n/lang-param.ts`). Registered at module scope so
+// crawlable URL (see `#lib/i18n/lang-param.ts`). Registered at module scope so
 // it is in place before the first request reaches `paraglideMiddleware`.
 //
 // This does NOT risk Paraglide's localized-URL redirect: `shouldRedirect()`
@@ -343,12 +343,13 @@ defineCustomServerStrategy(LANG_PARAM_STRATEGY, {
 });
 
 const handleParaglide: Handle = ({ event, resolve }) =>
-	paraglideMiddleware(event.request, ({ request, locale }) => {
-		event.request = request;
-		return resolve(event, {
+	// Paraglide also hands over a request, which matters only for locales in the path: here
+	// it is a plain copy, and `event.request` is read-only.
+	paraglideMiddleware(event.request, ({ locale }) =>
+		resolve(event, {
 			transformPageChunk: ({ html }) => html.replace('%lang%', locale)
-		});
-	});
+		})
+	);
 
 // Public backend endpoints reached directly by the browser without a session.
 // Their redirects are forwarded to the browser verbatim (see `redirect:

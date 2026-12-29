@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ManagedNotice from '$lib/components/agent-editor/ManagedNotice.svelte';
+	import ManagedNotice from '#lib/components/agent-editor/ManagedNotice.svelte';
 	/**
 	 * Admin · Readings.
 	 *
@@ -15,10 +15,10 @@
 	 * link, but cannot edit one. Editing would put words in the reader's mouth
 	 * under a user's name.
 	 */
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { profilesQuery, readingProfiles, shortNameFor } from '$lib/features/profiles/queries';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { profilesQuery, readingProfiles, shortNameFor } from '#lib/features/profiles/queries.ts';
 	import {
 		createReadingListQuery,
 		createReadingDetailQuery,
@@ -32,8 +32,8 @@
 		unshareReadingMutation,
 		type ReadingConfig,
 		type SpecProblem
-	} from '$lib/features/readings-admin/queries';
-	import { ApiError } from '$lib/api/client';
+	} from '#lib/features/readings-admin/queries.ts';
+	import { ApiError } from '#lib/api/client.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

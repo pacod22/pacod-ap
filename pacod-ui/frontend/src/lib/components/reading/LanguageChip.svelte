@@ -11,10 +11,10 @@
 	// the surface underneath, because the reading screens alternate dark and light
 	// surfaces and a fixed chip cannot know which one it is sitting on.
 	import { page } from '$app/state';
-	import { getLocale, setLocale, type Locale } from '$lib/paraglide/runtime';
-	import { m } from '$lib/paraglide/messages';
-	import { onlyEnabled } from '$lib/i18n/enabled-locales';
-	import { useReadingApp } from '$lib/features/readings/context';
+	import { getLocale, setLocale, type Locale } from '#lib/paraglide/runtime.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { onlyEnabled } from '#lib/i18n/enabled-locales.ts';
+	import { useReadingApp } from '#lib/features/readings/context.ts';
 	import LanguageFlag from './LanguageFlag.svelte';
 
 	// Native language names — conventional in a language switcher, so not translated.

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { Mail, Shield, BadgeCheck, Hash, KeyRound, ExternalLink } from 'lucide-svelte';
 	import { enhance } from '$app/forms';
-	import DailyUsageCard from '$lib/components/dashboard/DailyUsageCard.svelte';
-	import ActivityCard from '$lib/components/dashboard/ActivityCard.svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { userLabel, userInitial, hasRole } from '$lib/types/auth';
-	import { m } from '$lib/paraglide/messages';
+	import DailyUsageCard from '#lib/components/dashboard/DailyUsageCard.svelte';
+	import ActivityCard from '#lib/components/dashboard/ActivityCard.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { userLabel, userInitial, hasRole } from '#lib/types/auth.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data, form } = $props();
 	const user = $derived(data.user);

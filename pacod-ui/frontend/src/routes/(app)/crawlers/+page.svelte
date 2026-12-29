@@ -7,7 +7,7 @@
 	 * time. This page exists for the two things a Prometheus label cannot hold:
 	 * the exact URL fetched and the client IP.
 	 */
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import {
 		Bot,
 		AlertTriangle,
@@ -24,8 +24,8 @@
 		CRAWLER_CATEGORIES,
 		VERIFICATION_STATES,
 		type CrawlerFilters
-	} from '$lib/features/crawlers/queries';
-	import { BACKEND_SITES, createAnalyticsSitesQuery } from '$lib/features/analytics/queries';
+	} from '#lib/features/crawlers/queries.ts';
+	import { BACKEND_SITES, createAnalyticsSitesQuery } from '#lib/features/analytics/queries.ts';
 
 	const PAGE_SIZE = 50;
 	/** Bots worth calling out by name when they go quiet. */

@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /srv
 
 # Slim deps: admin-api delegates ingestion to the ingestion service over HTTP and
-# never runs the PDF pipeline in-process, so it must not pull marker-pdf → torch.
+# never runs the PDF pipeline in-process, so it needs no marker-pdf.
 COPY requirements-base.txt .
 RUN pip install -r requirements-base.txt
 

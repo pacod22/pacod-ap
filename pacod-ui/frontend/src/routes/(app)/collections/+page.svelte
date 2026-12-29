@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
 	import {
 		Trash2,
 		AlertTriangle,
@@ -11,7 +11,7 @@
 		CheckCircle2,
 		Star
 	} from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		createCollectionInfoQuery,
 		createCollectionsQuery,
@@ -25,9 +25,9 @@
 		deleteCollectionMutation,
 		snapshotDownloadUrl,
 		type CollectionSummary
-	} from '$lib/features/knowledge/queries';
-	import { hasRole } from '$lib/types/auth';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/knowledge/queries.ts';
+	import { hasRole } from '#lib/types/auth.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 

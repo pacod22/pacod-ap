@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
-import { agentPage } from '$lib/marketing/agents';
-import { fetchPublicAgent } from '$lib/server/public-agents';
-import { getLocale } from '$lib/paraglide/runtime';
+import { agentPage } from '#lib/marketing/agents/index.ts';
+import { fetchPublicAgent } from '#lib/server/public-agents.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -9,7 +9,7 @@ import type { PageServerLoad } from './$types';
  *
  * Source of truth: the released agents' published copy from the backend (Agent
  * editor). Only when the backend is unreachable does a hand-written module from
- * `$lib/marketing/agents` stand in, so an outage never 404s the shipped pages.
+ * `#lib/marketing/agents/index.ts` stand in, so an outage never 404s the shipped pages.
  * An unknown slug — or one the backend no longer lists — is a real 404.
  *
  * Only the CURRENT locale's document crosses to the client (a locale switch

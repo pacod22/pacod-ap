@@ -6,7 +6,7 @@ CPU-only instances with ≤ 8 GB RAM.
 Key differences from the main pipeline
 ---------------------------------------
 - Embedding is inline (CpuEmbedder, no HTTP round-trip, no separate service)
-- PDFs are parsed with pypdf text extraction (not marker / Surya layout models)
+- PDFs are parsed with pypdf text extraction (not marker-pdf's layout models)
 - No hierarchical parent-child indexing; flat chunking for all source types
 - Sequential document processing (concurrency = 1)
 - Per-document content-hash check (no bulk pre-fetch before the run)
@@ -249,7 +249,7 @@ async def ingest_all_cpu(
     ``links_file`` / ``documents_root`` override those paths.
 
     Processes all sources (corpus markdown, web URLs, local files) one at a
-    time.  PDFs are extracted with pypdf — no marker / Surya layout models.
+    time.  PDFs are extracted with pypdf — no marker-pdf layout models.
     All sources are registered in ingested_sources with proper status
     transitions so the admin panel shows live progress.
 

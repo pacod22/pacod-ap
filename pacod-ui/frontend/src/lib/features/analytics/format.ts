@@ -1,7 +1,7 @@
 /**
  * Small formatting + shaping helpers for the analytics pages.
  */
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import type { AnalyticsBucket, Metrics, SeriesPoint } from './queries';
 
 /** One series for TimeSeriesChart. */

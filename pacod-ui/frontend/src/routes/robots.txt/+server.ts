@@ -6,12 +6,12 @@
  * staging copy competes with production for the same content.
  *
  * Per site: an app site keeps the platform's private prefixes away from crawlers,
- * a reading site its own (`$lib/seo/routes`); a site.json `seo.robots_disallow`
+ * a reading site its own (`#lib/seo/routes.ts`); a site.json `seo.robots_disallow`
  * adds to either.
  */
-import { indexingEnabled, siteUrl } from '$lib/server/site-config';
-import { site } from '$lib/server/site';
-import { DISALLOWED_PREFIXES, READING_DISALLOWED_PREFIXES } from '$lib/seo/routes';
+import { indexingEnabled, siteUrl } from '#lib/server/site-config.ts';
+import { site } from '#lib/server/site.ts';
+import { DISALLOWED_PREFIXES, READING_DISALLOWED_PREFIXES } from '#lib/seo/routes.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = ({ url, setHeaders }) => {

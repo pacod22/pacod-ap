@@ -10,12 +10,12 @@
 	 * same page, and modal-ing it would hide the reading behind the thing the
 	 * user is about to publish.
 	 */
-	import { m } from '$lib/paraglide/messages';
-	import AnnotatedPhoto from '$lib/components/reading/AnnotatedPhoto.svelte';
-	import ReadingAudio from '$lib/components/reading/ReadingAudio.svelte';
-	import ShareSheet from '$lib/components/reading/ShareSheet.svelte';
-	import { photoUrl, type Reading } from '$lib/features/readings';
-	import { useReadingApp } from '$lib/features/readings/context';
+	import { m } from '#lib/paraglide/messages.js';
+	import AnnotatedPhoto from '#lib/components/reading/AnnotatedPhoto.svelte';
+	import ReadingAudio from '#lib/components/reading/ReadingAudio.svelte';
+	import ShareSheet from '#lib/components/reading/ShareSheet.svelte';
+	import { photoUrl, type Reading } from '#lib/features/readings/index.ts';
+	import { useReadingApp } from '#lib/features/readings/context.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

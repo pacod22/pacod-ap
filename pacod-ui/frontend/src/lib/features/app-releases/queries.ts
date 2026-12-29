@@ -21,7 +21,7 @@
  */
 import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 import { z } from 'zod';
-import { api, ApiError } from '$lib/api/client';
+import { api, ApiError } from '#lib/api/client.ts';
 
 export const NOTE_LANGUAGES = ['en', 'bg', 'de', 'ru'] as const;
 export type NoteLanguage = (typeof NOTE_LANGUAGES)[number];

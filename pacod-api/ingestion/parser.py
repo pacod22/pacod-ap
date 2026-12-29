@@ -1,7 +1,7 @@
 """Layout-aware PDF parser backed by marker-pdf.
 
 Wraps the marker-pdf ``PdfConverter`` to produce clean Markdown from PDF
-files.  All heavy imports (marker, torch, surya) are deferred to the first
+files.  All heavy imports (marker, onnxruntime) are deferred to the first
 ``parse()`` call so that importing this module is cheap.
 
 Fallback behaviour: when marker fails after all retries, the parser falls back
@@ -23,6 +23,7 @@ import asyncio
 import functools
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -30,11 +31,37 @@ import structlog
 
 logger = structlog.get_logger(__name__)
 
+MARKER_CONFIG = {
+    # Everything in this process, on the CPU: the PDF's own text, small ONNX models for the
+    # layout, and OCR for scanned pages. Without a mode marker picks "balanced" where it finds a
+    # CUDA GPU, which starts a separate model server.
+    "mode": "fast",
+    # No worker processes for the text extraction: the caller is a thread of a web server.
+    "pdftext_workers": 1,
+    # marker leaves out what it takes for page headers and footers, and takes the last lines of a
+    # page for one: in the tax laws whole articles were missing ("Чл. 258. Данъчната ставка … е
+    # 10 на сто"). Page numbers in the text are the lesser evil.
+    "keep_pageheader_in_output": True,
+    "keep_pagefooter_in_output": True,
+}
+
+
+def _fill_empty_pages(document) -> None:
+    """Runs before marker's own steps. marker 2.2.1 sets a blank page's ``children`` to None and
+    then fails on it, so one blank page would cost the whole document its layout.
+    """
+    for page in document.pages:
+        if page.children is None:
+            page.children = []
+
 
 class LayoutParser:
     """Layout-aware PDF → Markdown converter backed by marker-pdf."""
 
     _models: dict | None = None  # class-level lazy-loaded singleton
+    # One conversion at a time: marker reads PDFs with PDFium, which is not thread-safe, and two
+    # threads in it end the whole process with a segmentation fault.
+    _lock = threading.Lock()
 
     def __init__(self, max_retries: int = 3) -> None:
         self.max_retries = max_retries
@@ -101,22 +128,17 @@ class LayoutParser:
     def _load_models(self) -> None:
         """Lazy-load marker models (expensive, done once per process).
 
-        marker-pdf downloads Surya layout models (~2–4 GB) from Hugging Face
-        on first call if they are not already cached. If the container has no
-        internet access or insufficient disk/memory, this is where the process
-        will appear to hang. Check HF_HOME / TRANSFORMERS_CACHE and ensure the
-        models are pre-downloaded into the image or a mounted volume.
+        The ONNX models (~110 MB) come from Hugging Face on first use unless they
+        are cached; docker/ingestion.Dockerfile puts them into the image.
         """
         if LayoutParser._models is not None:
             return
 
-        logger.info(
-            "parser_models_loading", hint="this may download ~2-4 GB of models on first run"
-        )
+        logger.info("parser_models_loading")
         sys.stdout.flush()
         t0 = time.monotonic()
         try:
-            # Deferred imports so importing this module does not pull in torch/surya.
+            # Deferred imports so importing this module does not load marker.
             from marker.models import create_model_dict  # noqa: PLC0415
 
             LayoutParser._models = create_model_dict()
@@ -138,11 +160,15 @@ class LayoutParser:
             logger.debug("parser_attempt_start", path=str(path), attempt=attempt)
             sys.stdout.flush()
             try:
-                self._load_models()
-                from marker.converters.pdf import PdfConverter  # noqa: PLC0415
+                with LayoutParser._lock:
+                    self._load_models()
+                    from marker.converters.pdf import PdfConverter  # noqa: PLC0415
 
-                converter = PdfConverter(artifact_dict=LayoutParser._models)
-                rendered = converter(str(path))
+                    converter = PdfConverter(
+                        artifact_dict=LayoutParser._models, config=MARKER_CONFIG
+                    )
+                    converter.processor_list = [_fill_empty_pages, *converter.processor_list]
+                    rendered = converter(str(path))
                 logger.debug(
                     "parser_attempt_ok",
                     path=str(path),
@@ -179,7 +205,7 @@ class LayoutParser:
 
     @staticmethod
     def _pypdf_fallback(path: Path) -> str:
-        """Extract raw text via pypdf (already in requirements.txt)."""
+        """Extract raw text via pypdf."""
         logger.info("parser_pypdf_fallback_start", path=str(path))
         try:
             import pypdf  # noqa: PLC0415

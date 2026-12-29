@@ -1,8 +1,8 @@
 <script lang="ts">
 	/** Settings of the selected component: on/off, remove, and its config form. */
 	import { Trash2 } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
-	import Button from '$lib/components/ui/Button.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import Button from '#lib/components/ui/Button.svelte';
 	import type {
 		AgentGraph,
 		Effective,
@@ -10,13 +10,13 @@
 		Issue,
 		Registry,
 		Template
-	} from '$lib/features/agent-editor/queries';
+	} from '#lib/features/agent-editor/queries.ts';
 	import {
 		canRemove,
 		effectiveValue,
 		fieldsOf,
 		nodeTypeOf
-	} from '$lib/features/agent-editor/graph';
+	} from '#lib/features/agent-editor/graph.ts';
 	import ConfigField from './ConfigField.svelte';
 	import AssistantBox from './AssistantBox.svelte';
 	import { TEXT_KINDS } from './labels';

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Bot, AlertTriangle, ExternalLink } from 'lucide-svelte';
-	import { createLlmModelsQuery } from '$lib/features/llm-models/queries';
-	import { m } from '$lib/paraglide/messages';
+	import { createLlmModelsQuery } from '#lib/features/llm-models/queries.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 

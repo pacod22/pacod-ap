@@ -6,10 +6,10 @@
 	 * inherited value in as the starting point; "Inherit" drops it again.
 	 */
 	import { RotateCcw, PenLine, Sparkles } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
-	import type { FieldSpec } from '$lib/features/agent-editor/graph';
-	import { missingTokens } from '$lib/features/agent-editor/graph';
-	import type { PromptMeta } from '$lib/features/agent-editor/queries';
+	import { m } from '#lib/paraglide/messages.js';
+	import type { FieldSpec } from '#lib/features/agent-editor/graph.ts';
+	import { missingTokens } from '#lib/features/agent-editor/graph.ts';
+	import type { PromptMeta } from '#lib/features/agent-editor/queries.ts';
 
 	interface Props {
 		field: FieldSpec;

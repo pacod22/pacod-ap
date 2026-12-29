@@ -5,8 +5,8 @@
 	 * same form is also on LLM & Search (superusers only).
 	 */
 	import { ArrowLeft, Sparkles } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
-	import AssistantSettingsForm from '$lib/components/agent-editor/AssistantSettingsForm.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import AssistantSettingsForm from '#lib/components/agent-editor/AssistantSettingsForm.svelte';
 
 	let { data } = $props();
 </script>

@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { hasRole } from '$lib/types/auth';
-import { CrawlerVisitListSchema } from '$lib/features/crawlers/queries';
+import { hasRole } from '#lib/types/auth.ts';
+import { CrawlerVisitListSchema } from '#lib/features/crawlers/queries.ts';
 
 /**
  * Crawler traffic is operational data about the site's public surface, so it is

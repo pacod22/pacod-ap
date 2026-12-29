@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { ChevronDown, Check } from 'lucide-svelte';
-	import { getLocale, setLocale, type Locale } from '$lib/paraglide/runtime';
-	import { m } from '$lib/paraglide/messages';
+	import { getLocale, setLocale, type Locale } from '#lib/paraglide/runtime.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import { page } from '$app/state';
-	import { onlyEnabled } from '$lib/i18n/enabled-locales';
+	import { onlyEnabled } from '#lib/i18n/enabled-locales.ts';
 
 	// Native language names (conventional in language switchers — not translated).
 	const LOCALES: { code: Locale; label: string }[] = [

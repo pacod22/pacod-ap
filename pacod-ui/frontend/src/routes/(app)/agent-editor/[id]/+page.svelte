@@ -10,7 +10,7 @@
 	 * (debounced) against the server so issues pin to the right node.
 	 */
 	import { beforeNavigate } from '$app/navigation';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { onMount, untrack } from 'svelte';
 	import {
 		ArrowLeft,
@@ -21,15 +21,15 @@
 		TriangleAlert,
 		MoreHorizontal
 	} from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { m } from '$lib/paraglide/messages';
-	import Canvas from '$lib/components/agent-editor/Canvas.svelte';
-	import Palette from '$lib/components/agent-editor/Palette.svelte';
-	import ConfigPanel from '$lib/components/agent-editor/ConfigPanel.svelte';
-	import AgentSettingsPanel from '$lib/components/agent-editor/AgentSettingsPanel.svelte';
-	import MarketingEditor from '$lib/components/agent-editor/MarketingEditor.svelte';
-	import VersionsPanel from '$lib/components/agent-editor/VersionsPanel.svelte';
-	import TestChatPanel from '$lib/components/agent-editor/TestChatPanel.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import Canvas from '#lib/components/agent-editor/Canvas.svelte';
+	import Palette from '#lib/components/agent-editor/Palette.svelte';
+	import ConfigPanel from '#lib/components/agent-editor/ConfigPanel.svelte';
+	import AgentSettingsPanel from '#lib/components/agent-editor/AgentSettingsPanel.svelte';
+	import MarketingEditor from '#lib/components/agent-editor/MarketingEditor.svelte';
+	import VersionsPanel from '#lib/components/agent-editor/VersionsPanel.svelte';
+	import TestChatPanel from '#lib/components/agent-editor/TestChatPanel.svelte';
 	import {
 		agentActionMutation,
 		editorError,
@@ -40,7 +40,7 @@
 		type AgentGraph,
 		type Effective,
 		type Issue
-	} from '$lib/features/agent-editor/queries';
+	} from '#lib/features/agent-editor/queries.ts';
 	import {
 		addNode,
 		arrange,
@@ -50,7 +50,7 @@
 		setConfigField,
 		templateOf,
 		updateNode
-	} from '$lib/features/agent-editor/graph';
+	} from '#lib/features/agent-editor/graph.ts';
 
 	let { data } = $props();
 

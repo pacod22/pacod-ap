@@ -14,12 +14,12 @@
 	// The buttons and the QR code take the site's theme colours (site.json `theme`).
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { signInHref as signInLink } from '$lib/auth-links';
-	import { m } from '$lib/paraglide/messages';
-	import Seo from '$lib/seo/Seo.svelte';
-	import { androidVersion, formatBytes } from '$lib/features/app-releases/format';
-	import { apkDownloadUrl } from '$lib/features/app-releases/public';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { signInHref as signInLink } from '#lib/auth-links.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import Seo from '#lib/seo/Seo.svelte';
+	import { androidVersion, formatBytes } from '#lib/features/app-releases/format.ts';
+	import { apkDownloadUrl } from '#lib/features/app-releases/public.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

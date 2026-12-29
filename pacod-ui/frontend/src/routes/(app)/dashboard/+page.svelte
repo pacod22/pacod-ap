@@ -18,19 +18,25 @@
 		quotaConfigMutation,
 		QUOTA_PERIODS,
 		type QuotaConfigPatch
-	} from '$lib/features/quota-config/queries';
-	import { createDebugConfigQuery, debugConfigMutation } from '$lib/features/debug-config/queries';
-	import { createLLMConfigQuery, updateLLMConfigMutation } from '$lib/features/llm-config/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { createDashboardStatsQuery } from '$lib/features/dashboard-stats/queries';
-	import DailyUsageCard from '$lib/components/dashboard/DailyUsageCard.svelte';
-	import ActivityCard from '$lib/components/dashboard/ActivityCard.svelte';
-	import RecentConversations from '$lib/components/dashboard/RecentConversations.svelte';
-	import SubscriptionCard from '$lib/components/dashboard/SubscriptionCard.svelte';
-	import ComingSoonCard from '$lib/components/dashboard/ComingSoonCard.svelte';
-	import GatewayErrorNotice from '$lib/components/gateway/GatewayErrorNotice.svelte';
-	import { userLabel, hasRole } from '$lib/types/auth';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/quota-config/queries.ts';
+	import {
+		createDebugConfigQuery,
+		debugConfigMutation
+	} from '#lib/features/debug-config/queries.ts';
+	import {
+		createLLMConfigQuery,
+		updateLLMConfigMutation
+	} from '#lib/features/llm-config/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { createDashboardStatsQuery } from '#lib/features/dashboard-stats/queries.ts';
+	import DailyUsageCard from '#lib/components/dashboard/DailyUsageCard.svelte';
+	import ActivityCard from '#lib/components/dashboard/ActivityCard.svelte';
+	import RecentConversations from '#lib/components/dashboard/RecentConversations.svelte';
+	import SubscriptionCard from '#lib/components/dashboard/SubscriptionCard.svelte';
+	import ComingSoonCard from '#lib/components/dashboard/ComingSoonCard.svelte';
+	import GatewayErrorNotice from '#lib/components/gateway/GatewayErrorNotice.svelte';
+	import { userLabel, hasRole } from '#lib/types/auth.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 

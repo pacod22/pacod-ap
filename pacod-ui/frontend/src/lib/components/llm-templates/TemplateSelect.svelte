@@ -5,13 +5,13 @@
 	 * flags a role a published agent-editor version owns (its template is then
 	 * ignored by the runtime).
 	 */
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import {
 		paramsSummary,
 		templateSummary,
 		type CallParams,
 		type LlmTemplate
-	} from '$lib/features/llm-config/templates';
+	} from '#lib/features/llm-config/templates.ts';
 
 	let {
 		id,

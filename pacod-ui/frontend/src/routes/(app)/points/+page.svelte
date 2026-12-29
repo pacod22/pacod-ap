@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
 	import {
 		Database,
 		Trash2,
@@ -13,7 +13,7 @@
 		Upload,
 		Download
 	} from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		createCollectionInfoQuery,
 		activeCollectionQuery,
@@ -27,9 +27,9 @@
 		searchVectorStoreMutation,
 		type PointsFilters,
 		type SearchResultItem
-	} from '$lib/features/knowledge/queries';
-	import { hasRole } from '$lib/types/auth';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/knowledge/queries.ts';
+	import { hasRole } from '#lib/types/auth.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 

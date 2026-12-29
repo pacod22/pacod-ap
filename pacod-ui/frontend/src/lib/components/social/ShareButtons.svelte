@@ -5,10 +5,10 @@
 	 * Plain links to each platform's share URL plus a copy-link fallback — no
 	 * SDK, no script, no cookie, so this needs no consent gate and no CSP
 	 * allowance. What the recipient sees in the preview comes from the Open Graph
-	 * tags that `$lib/seo/Seo.svelte` emits.
+	 * tags that `#lib/seo/Seo.svelte` emits.
 	 */
 	import { page } from '$app/state';
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import { BRAND_ICONS } from './brand-icons';
 	import { Link2, Check } from 'lucide-svelte';
 

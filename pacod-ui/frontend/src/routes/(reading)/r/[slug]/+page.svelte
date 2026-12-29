@@ -7,11 +7,15 @@
 	 * question, no archive, no delete. It ends with the one thing a visitor is
 	 * here to be offered: the chance to have their own reading.
 	 */
-	import { m } from '$lib/paraglide/messages';
-	import AnnotatedPhoto from '$lib/components/reading/AnnotatedPhoto.svelte';
-	import ReadingAudio from '$lib/components/reading/ReadingAudio.svelte';
-	import { publicPhotoUrl, publicAudioUrl, type PublicReading } from '$lib/features/readings';
-	import Seo from '$lib/seo/Seo.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import AnnotatedPhoto from '#lib/components/reading/AnnotatedPhoto.svelte';
+	import ReadingAudio from '#lib/components/reading/ReadingAudio.svelte';
+	import {
+		publicPhotoUrl,
+		publicAudioUrl,
+		type PublicReading
+	} from '#lib/features/readings/index.ts';
+	import Seo from '#lib/seo/Seo.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

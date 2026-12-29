@@ -6,15 +6,15 @@
 	 * the author reviews each one and applies it into the draft.
 	 */
 	import { Sparkles, Check, Settings2 } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
-	import Button from '$lib/components/ui/Button.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		assistComponent,
 		editorError,
 		type AgentGraph,
 		type Suggestion
-	} from '$lib/features/agent-editor/queries';
-	import type { FieldSpec } from '$lib/features/agent-editor/graph';
+	} from '#lib/features/agent-editor/queries.ts';
+	import type { FieldSpec } from '#lib/features/agent-editor/graph.ts';
 
 	interface Props {
 		profileId: string;

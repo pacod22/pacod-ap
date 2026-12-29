@@ -1,12 +1,12 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { PageServerLoad } from './$types';
-import { hasRole } from '$lib/types/auth';
+import { hasRole } from '#lib/types/auth.ts';
 import {
 	RedisServerInfoSchema,
 	UserQuotaSchema,
 	TopicCacheStatsSchema
-} from '$lib/features/redis/queries';
+} from '#lib/features/redis/queries.ts';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!hasRole(locals.user, 'admin')) {

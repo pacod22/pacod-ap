@@ -21,8 +21,8 @@
  *   SESSION_SECRET    at least 32 characters; seals the pending sign-in's cookie
  *   REDIS_URL         where the sessions live (required outside `vite dev`)
  */
-import { dev } from '$app/environment';
-import { env } from '$env/dynamic/private';
+import { dev } from '$app/env';
+import { env } from '#lib/server/env.ts';
 import type { Cookies } from '@sveltejs/kit';
 import {
 	createIdHandle,
@@ -31,10 +31,10 @@ import {
 	type IdSession,
 	type SessionStore
 } from '@pacod/id-sveltekit';
-import { createLogger } from '$lib/server/logger';
+import { createLogger } from '#lib/server/logger.ts';
 
 const logger = createLogger('identity');
-import { countRedisSessions, redis, redisLike, SESSION_PREFIX } from '$lib/server/session';
+import { countRedisSessions, redis, redisLike, SESSION_PREFIX } from '#lib/server/session.ts';
 
 /** The client pacod-id knows this frontend as, unless `ID_CLIENT_ID` says otherwise. */
 export const DEFAULT_CLIENT_ID = 'pacod-web';
@@ -115,7 +115,7 @@ function configure(): Identity {
 	});
 
 	// SvelteKit refuses cross-site form posts before any hook runs, with the trusted origins
-	// of the BUILD (svelte.config.js), and pacod-id's back-channel logout is one. Say so now
+	// of the BUILD (vite.config.ts), and pacod-id's back-channel logout is one. Say so now
 	// rather than let every back-channel logout fail with a 403 that only pacod-id logs.
 	if (!dev && !__CSRF_TRUSTED_ORIGINS__.includes(issuerOrigin)) {
 		logger.warn('identity.backchannel_logout_refused', {

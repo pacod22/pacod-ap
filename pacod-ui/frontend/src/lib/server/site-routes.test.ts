@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEnv: Record<string, string | undefined> = {};
-vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
+vi.mock('#lib/server/env.ts', () => ({ env: mockEnv }));
 
 const robots = await import('../../routes/robots.txt/+server');
 const sitemap = await import('../../routes/sitemap.xml/+server');
@@ -16,8 +16,8 @@ const assets = await import('../../routes/site-assets/[...file]/+server');
 const appPage = await import('../../routes/(marketing)/app/+page.server');
 const marketing = await import('../../routes/(marketing)/+layout.server');
 const readingLayout = await import('../../routes/(reading)/+layout.server');
-const { resetAppOffer } = await import('$lib/server/app-offer');
-const { DISALLOWED_PREFIXES } = await import('$lib/seo/routes');
+const { resetAppOffer } = await import('#lib/server/app-offer.ts');
+const { DISALLOWED_PREFIXES } = await import('#lib/seo/routes.ts');
 
 const FIXTURE = fileURLToPath(new URL('../../../tests/fixtures/sites', import.meta.url));
 

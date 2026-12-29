@@ -1,8 +1,8 @@
 import type { LayoutServerLoad } from './$types';
-import type { ReadingSpecInfo } from '$lib/features/readings';
-import { appOffered } from '$lib/server/app-offer';
-import { logger } from '$lib/server/logger';
-import { site } from '$lib/server/site';
+import type { ReadingSpecInfo } from '#lib/features/readings/index.ts';
+import { appOffered } from '#lib/server/app-offer.ts';
+import { logger } from '#lib/server/logger.ts';
+import { site } from '#lib/server/site.ts';
 
 export interface ReadingAgent {
 	id: string;

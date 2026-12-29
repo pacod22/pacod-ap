@@ -77,7 +77,7 @@ services:
       PROTOCOL_HEADER: x-forwarded-proto
       HOST_HEADER: x-forwarded-host
       # --- SEO / social / advertising — PACOD ONLY ------------------------
-      # Read at REQUEST time via $env/dynamic/private (lib/server/site-config.ts),
+      # Read at run time (lib/server/site-config.ts; each is declared in src/env.ts),
       # so changing any of these is `docker compose up -d ap-frontend` — no rebuild.
       # Every one is optional: blank means "that integration is off", and the CSP
       # in hooks.server.ts stays closed for whatever is not configured.

@@ -3,10 +3,10 @@
 // footer, the JSON-LD, llms.txt and the legal pages.
 //
 // A deployment states it in `<SITES_DIR>/operator.json` (read on the server,
-// `$lib/server/site-data.ts`), and the root layout hands it to every page as
+// `#lib/server/site-data.ts`), and the root layout hands it to every page as
 // `data.operator`. Without one, the compiled placeholders of `./company.ts` stand
 // in, as before. Client-safe: no server imports.
-import type { Locale } from '$lib/paraglide/runtime';
+import type { Locale } from '#lib/paraglide/runtime.js';
 import { COMPANY, address, businessHours, eikLabel, jurisdiction, legalName } from './company';
 
 export interface Operator {

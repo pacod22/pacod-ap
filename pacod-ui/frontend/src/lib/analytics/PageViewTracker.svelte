@@ -12,8 +12,8 @@
 	 */
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { cookieConsent } from '$lib/stores/cookie-consent.svelte';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { cookieConsent } from '#lib/stores/cookie-consent.svelte.ts';
 	import { DwellTracker, referrerHost, type Beacon } from './dwell';
 
 	const tracker = new DwellTracker();

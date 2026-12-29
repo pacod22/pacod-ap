@@ -7,7 +7,7 @@
  * that names no known locale falls back to all of them, so a typo can never
  * leave a site without a language.
  */
-import { locales, type Locale } from '$lib/paraglide/runtime';
+import { locales, type Locale } from '#lib/paraglide/runtime.js';
 
 export function parseEnabledLocales(raw: string | undefined | null): Locale[] {
 	const known = locales as readonly string[];

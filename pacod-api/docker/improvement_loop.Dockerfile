@@ -14,7 +14,7 @@ WORKDIR /srv
 # Reuses the main app's runtime deps (openai client, qdrant-client,
 # sqlalchemy+asyncpg, redis, structlog, httpx, tenacity, pydantic).
 # Slim deps: the loop never runs the PDF pipeline in-process (it reaches ingestion
-# over HTTP), so it must not pull marker-pdf → torch/triton into this image.
+# over HTTP), so it needs no marker-pdf.
 COPY requirements-base.txt .
 RUN pip install -r requirements-base.txt
 

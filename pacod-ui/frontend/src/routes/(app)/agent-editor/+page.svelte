@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { Waypoints, Plus, Download, ShieldCheck, Pencil, Sparkles } from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { m } from '$lib/paraglide/messages';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import {
 		agentsQuery,
 		bulkActionMutation,
@@ -13,7 +13,7 @@
 		editorKeys,
 		importAgent,
 		type AgentSummary
-	} from '$lib/features/agent-editor/queries';
+	} from '#lib/features/agent-editor/queries.ts';
 	import { useQueryClient } from '@tanstack/svelte-query';
 
 	let { data } = $props();

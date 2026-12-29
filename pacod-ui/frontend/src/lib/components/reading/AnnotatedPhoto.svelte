@@ -10,7 +10,7 @@
 	 * fall through to the chip row below, which is also the whole annotation UI
 	 * on the share page where there may be no photo at all.
 	 */
-	import type { ReadingSymbol } from '$lib/features/readings';
+	import type { ReadingSymbol } from '#lib/features/readings/index.ts';
 
 	interface Props {
 		src: string;

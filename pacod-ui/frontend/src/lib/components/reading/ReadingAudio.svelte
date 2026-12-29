@@ -10,9 +10,9 @@
 	 * being left to wonder why it sounds different.
 	 */
 	import { onDestroy } from 'svelte';
-	import { m } from '$lib/paraglide/messages';
-	import { generateAudio, audioUrl } from '$lib/features/readings';
-	import { useReadingApp } from '$lib/features/readings/context';
+	import { m } from '#lib/paraglide/messages.js';
+	import { generateAudio, audioUrl } from '#lib/features/readings/index.ts';
+	import { useReadingApp } from '#lib/features/readings/context.ts';
 
 	interface Props {
 		/** Omitted on the public share page, which cannot generate audio. */

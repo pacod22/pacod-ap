@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { createQuery } from '@tanstack/svelte-query';
 	import { MessageSquare, ArrowRight, Clock } from 'lucide-svelte';
-	import { fetchSessions } from '$lib/features/chat/index';
-	import { m } from '$lib/paraglide/messages';
+	import { fetchSessions } from '#lib/features/chat/index.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	// Reuses the same caller-scoped endpoint the chat sidebar uses.
 	const sessions = createQuery({

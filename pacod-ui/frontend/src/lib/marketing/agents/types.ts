@@ -15,7 +15,7 @@
  * landing page until someone adds a module here. That is deliberate — an
  * auto-generated page with no real copy is worse than no page.
  */
-import type { Locale } from '$lib/paraglide/runtime';
+import type { Locale } from '#lib/paraglide/runtime.js';
 
 export interface AgentFaq {
 	q: string;

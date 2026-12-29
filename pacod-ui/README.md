@@ -16,7 +16,7 @@ them to the backend as a Bearer.
 
 | Layer         | Technology                                                                  |
 | ------------- | --------------------------------------------------------------------------- |
-| Framework     | SvelteKit 2 + Svelte 5 (Runes)                                              |
+| Framework     | SvelteKit 3 + Svelte 5 (Runes)                                              |
 | Language      | TypeScript                                                                  |
 | Styling       | Tailwind CSS v4 + CSS custom-property design tokens                         |
 | Data fetching | TanStack Query v5 (browser-only)                                            |
@@ -100,7 +100,7 @@ console. Models, prices and provider keys are managed there, not here.
 Interface strings are translated via **Paraglide JS** (cookie-based, no URL locale prefixes) into
 **en / bg / de / ru**; `ENABLED_LOCALES` narrows what the switchers offer. Messages live in
 `frontend/messages/{en,bg,de,ru}.json` (flat snake_case keys); use
-`import { m } from '$lib/paraglide/messages'` then `m.key()`. The flag switcher is
+`import { m } from '#lib/paraglide/messages.js'` then `m.key()`. The flag switcher is
 `LanguageSwitcher.svelte`. Chat-language content (error catalogs, promote bodies) deliberately follows
 the **chat** language (bg/en — the backend's languages), not the UI switcher. See [`CLAUDE.md`](CLAUDE.md).
 
@@ -258,7 +258,7 @@ Bearer. Use the Docker stack for anything signed in; see _Running it_ in [`CLAUD
 
 ### Environment variables
 
-Read at run time via `$env/dynamic/private`. In Docker they are set on the `ap-frontend` service's
+Read at run time via `#lib/server/env.ts`; each must be declared in `src/env.ts`. In Docker they are set on the `ap-frontend` service's
 `environment` block (it has no `env_file`); `frontend/.env` is for `npm run dev` only.
 
 | Variable                                     | Default                        | Purpose                                                                                                   |
@@ -311,8 +311,8 @@ npm run build      # production build → build/
   server-side — never via client JS. It overwrites `X-Pacod-Site` and strips `X-Pacod-Internal`.
 - CSRF: SvelteKit form actions with `csrf.trustedOrigins` = the request's own origin + pacod-id's
   issuer (build-time). The live CSP, HSTS and hardening headers come from `handleSecurityHeaders`
-  (`lib/server/csp.ts` adds only the hosts of configured integrations); `kit.csp` in
-  `svelte.config.js` is inert (nothing is prerendered).
+  (`lib/server/csp.ts` adds only the hosts of configured integrations); `csp` in
+  `vite.config.ts` is inert (nothing is prerendered).
 - Role gates are enforced in **both** server loads (403) and the UI (hidden controls); the server is
   the real gate. **Profile isolation is enforced by the backend** (a user can only ever reach an
   assigned profile).

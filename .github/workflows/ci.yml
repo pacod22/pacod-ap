@@ -143,8 +143,8 @@ jobs:
 
   # Each image copies its own subset of the packages and some have their own requirements, so
   # an import that works in the tests' one environment can still be missing in an image. Hence
-  # the smoke command. The ingestion and embeddings images (torch, a 2.3 GB model) are too big
-  # to build here; the config job checks their Dockerfiles.
+  # the smoke command. The ingestion_cpu and embeddings images (torch, a 2.3 GB model) are too
+  # big to build here; the config job checks their Dockerfiles.
   images:
     name: Image (${{ matrix.image }})
     runs-on: ubuntu-24.04
@@ -163,6 +163,20 @@ jobs:
             smoke: python -m improvement_loop --help
           - image: newsletter_worker
             smoke: python -m newsletter_worker --help
+          # Converts a PDF: when marker-pdf fails, the parser falls back to plain text with no
+          # more than a log line, so the converter is called without that fallback.
+          - image: ingestion
+            smoke: |
+              python - <<'PY'
+              import glob
+              import ingestion_api.main
+              from ingestion.parser import MARKER_CONFIG, LayoutParser
+              from marker.converters.pdf import PdfConverter
+              LayoutParser()._load_models()
+              pdf = glob.glob("data/profiles/taxes/documents/zakon_za_malkite*.pdf")[0]
+              text = PdfConverter(artifact_dict=LayoutParser._models, config=MARKER_CONFIG)(pdf).markdown
+              assert "## " in text and len(text) > 30_000, len(text)
+              PY
           - image: pgbouncer
             smoke: pgbouncer --version
           - image: frontend
@@ -208,7 +222,7 @@ jobs:
       - name: Dockerfiles that are not built here
         working-directory: pacod-api
         run: |
-          for name in ingestion ingestion_cpu embeddings; do
+          for name in ingestion_cpu embeddings; do
             docker build --check -f "docker/$name.Dockerfile" .
           done
       # The same files and generated secrets as the make targets (COMPOSE and COMPOSE_LOCAL in

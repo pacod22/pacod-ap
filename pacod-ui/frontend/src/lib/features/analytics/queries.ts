@@ -9,7 +9,7 @@
  */
 import { createQuery } from '@tanstack/svelte-query';
 import { z } from 'zod';
-import { api } from '$lib/api/client';
+import { api } from '#lib/api/client.ts';
 
 /**
  * Where a request came in: `pacod` (the web app), a deployment's other sites

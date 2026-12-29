@@ -14,7 +14,7 @@
  * NOTHING here may throw into the request path, and nothing may be awaited by
  * it. The caller uses `void captureCrawlerVisit(...)`.
  */
-import { env } from '$env/dynamic/private';
+import { env } from '#lib/server/env.ts';
 import { currentSite } from './site';
 import { logger } from './logger';
 import { recordCrawlerRequest } from './metrics';

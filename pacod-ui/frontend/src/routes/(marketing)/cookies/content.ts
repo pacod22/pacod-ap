@@ -1,4 +1,4 @@
-import type { LocalizedDoc, LegalContext } from '$lib/legal/types';
+import type { LocalizedDoc, LegalContext } from '#lib/legal/types.ts';
 
 export const cookies = ({ COMPANY, lastUpdated, email }: LegalContext): LocalizedDoc => ({
 	en: {

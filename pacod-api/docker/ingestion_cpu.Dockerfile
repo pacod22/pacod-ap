@@ -20,9 +20,8 @@ WORKDIR /srv
 RUN pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
 
 # transformers for bge-m3 inline embedding (app/core/bge.py) + application runtime deps.
-# marker-pdf and Surya are intentionally omitted — PDFs are extracted with
-# pypdf (text-only) in the CPU pipeline to avoid loading 2-4 GB of layout
-# models onto a memory-constrained host.
+# marker-pdf is intentionally omitted — PDFs are extracted with pypdf
+# (text-only) in the CPU pipeline.
 # pip and setuptools replace versions with known vulnerabilities: the first comes with the base
 # image, the second is required by torch and comes from its index.
 RUN pip install \

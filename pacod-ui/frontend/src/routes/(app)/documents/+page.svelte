@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { DEFAULT_PROFILE_ID } from '$lib/features/profiles/queries';
+	import { DEFAULT_PROFILE_ID } from '#lib/features/profiles/queries.ts';
 	import {
 		Plus,
 		Trash2,
@@ -14,7 +14,7 @@
 		Table2,
 		PenLine
 	} from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		createIngestListQuery,
 		uploadFileMutation,
@@ -27,9 +27,9 @@
 		type IngestImportResult,
 		type ManualSourceType,
 		type Tier
-	} from '$lib/features/ingest/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/ingest/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	// ---- Status display helpers ------------------------------------
 	const STATUS_STYLES: Record<string, { bg: string; color: string }> = {

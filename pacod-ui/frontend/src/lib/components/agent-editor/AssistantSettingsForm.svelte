@@ -6,17 +6,17 @@
 	 * Mount it only for superusers: it fetches on mount.
 	 */
 	import { untrack } from 'svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import TemplateSelect from '$lib/components/llm-templates/TemplateSelect.svelte';
-	import { createTemplatesQuery } from '$lib/features/llm-config/templates';
-	import { m } from '$lib/paraglide/messages';
+	import Button from '#lib/components/ui/Button.svelte';
+	import TemplateSelect from '#lib/components/llm-templates/TemplateSelect.svelte';
+	import { createTemplatesQuery } from '#lib/features/llm-config/templates.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import {
 		assistantConfigQuery,
 		editorError,
 		updateAssistantConfigMutation,
 		type AssistantState,
 		type AssistantValues
-	} from '$lib/features/agent-editor/queries';
+	} from '#lib/features/agent-editor/queries.ts';
 
 	let { initial }: { initial?: AssistantState } = $props();
 

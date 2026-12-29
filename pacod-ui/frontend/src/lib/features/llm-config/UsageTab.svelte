@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import {
 		Chart,
 		BarController,
@@ -14,12 +14,12 @@
 		createUsageSummaryQuery,
 		type UsageBucket,
 		type UsageBreakdownRow
-	} from '$lib/features/llm-config/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { profilesQuery } from '$lib/features/profiles/queries';
-	import { m } from '$lib/paraglide/messages';
-	import GatewayConsoleLink from '$lib/components/gateway/GatewayConsoleLink.svelte';
-	import GatewayErrorNotice from '$lib/components/gateway/GatewayErrorNotice.svelte';
+	} from '#lib/features/llm-config/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { profilesQuery } from '#lib/features/profiles/queries.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import GatewayConsoleLink from '#lib/components/gateway/GatewayConsoleLink.svelte';
+	import GatewayErrorNotice from '#lib/components/gateway/GatewayErrorNotice.svelte';
 
 	Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 

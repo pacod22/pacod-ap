@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { hasRole } from '$lib/types/auth';
-import { LoopFindingListSchema } from '$lib/features/loop/queries';
+import { hasRole } from '#lib/types/auth.ts';
+import { LoopFindingListSchema } from '#lib/features/loop/queries.ts';
 
 // The "Review" page lists every analysed turn (loop_findings); the subset that
 // needs confirmation (a pending KB candidate) is marked + confirmable inline.

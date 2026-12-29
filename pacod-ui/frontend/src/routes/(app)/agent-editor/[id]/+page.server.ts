@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { hasRole } from '$lib/types/auth';
-import { AgentDetailSchema, RegistrySchema } from '$lib/features/agent-editor/queries';
+import { hasRole } from '#lib/types/auth.ts';
+import { AgentDetailSchema, RegistrySchema } from '#lib/features/agent-editor/queries.ts';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!hasRole(locals.user, 'superuser')) {

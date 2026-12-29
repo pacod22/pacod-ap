@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 
 const mockEnv: Record<string, string | undefined> = {};
-vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
+vi.mock('#lib/server/env.ts', () => ({ env: mockEnv }));
 
 let locale = 'en';
-vi.mock('$lib/paraglide/runtime', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/paraglide/runtime')>()),
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/paraglide/runtime.js')>()),
 	getLocale: () => locale
 }));
 
@@ -15,8 +15,8 @@ const { legalHref, servedLegalPaths, termsVersion, unservedLegalPaths } = await 
 const terms = await import('../../routes/(marketing)/terms/+page.server');
 const contact = await import('../../routes/(marketing)/contact/+page.server');
 const about = await import('../../routes/(marketing)/about/+page.server');
-const { TERMS_VERSION } = await import('$lib/legal/company');
-const { sitemapRoutes } = await import('$lib/seo/routes');
+const { TERMS_VERSION } = await import('#lib/legal/company.ts');
+const { sitemapRoutes } = await import('#lib/seo/routes.ts');
 
 const FIXTURE = fileURLToPath(new URL('../../../tests/fixtures/sites', import.meta.url));
 

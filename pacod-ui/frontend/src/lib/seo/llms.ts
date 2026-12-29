@@ -12,8 +12,8 @@
  * English only: the `?lang=en` URLs are linked so a fetcher sending no
  * `Accept-Language` still lands on the text described here.
  */
-import { AGENT_PAGES } from '$lib/marketing/agents';
-import { PLACEHOLDER_OPERATOR, type Operator } from '$lib/legal/operator';
+import { AGENT_PAGES } from '#lib/marketing/agents/index.ts';
+import { PLACEHOLDER_OPERATOR, type Operator } from '#lib/legal/operator.ts';
 import { localizedUrl } from './types';
 
 export interface LlmsInput {

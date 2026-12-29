@@ -2,10 +2,10 @@
  * Per-deployment site identity: canonical origin, brand, social profiles,
  * search-console verification tokens and advertising tag ids.
  *
- * Why env and not a constants module like `$lib/legal/company.ts`: every
+ * Why env and not a constants module like `#lib/legal/company.ts`: every
  * deployment of the platform has its own domain, brand, social accounts and
  * pixels, so none of it can be a compile-time constant. Read at request time
- * from `$env/dynamic/private` — nothing here is baked at build time, and a
+ * through `./env` — nothing here is baked at build time, and a
  * config change is `docker compose up -d ap-frontend` with no rebuild.
  *
  * **Blank means disabled.** Every accessor returns `''` for an unset key and
@@ -22,14 +22,14 @@
  * wins; the env key is the default for a site whose file is silent (and for the
  * built-in default site, which has none).
  */
-import { env } from '$env/dynamic/private';
-import { baseLocale, getLocale } from '$lib/paraglide/runtime';
+import { env } from '#lib/server/env.ts';
+import { baseLocale, getLocale } from '#lib/paraglide/runtime.js';
 import { site, type SiteIcons, type SiteKind, type SiteTextKey } from './site';
 import {
 	CONVERSION_EVENTS,
 	type ConversionEvent,
 	type ConversionIdMap
-} from '$lib/analytics/events';
+} from '#lib/analytics/events.ts';
 
 /** Trimmed env read. Returns '' for unset, blank or whitespace-only values. */
 function str(value: string | undefined): string {
@@ -183,7 +183,7 @@ export function siteText(key: SiteTextKey, locale: string = requestLocale()): st
 
 /**
  * Where /about, /contact, /privacy, /terms and /cookies are sent (302, path and
- * query kept) when this site has no legal set of its own (`$lib/server/legal.ts`):
+ * query kept) when this site has no legal set of its own (`#lib/server/legal.ts`):
  * the site's `legal.origin`, else `LEGAL_PAGES_ORIGIN`. '' = render the compiled
  * documents.
  */
@@ -317,7 +317,7 @@ export function indexingEnabled(): boolean {
  *
  * Returned from `src/routes/+layout.server.ts` as `data.site`, which is how the
  * `<Seo>` component and the consent-gated tag loader reach it — a `.svelte` file
- * cannot import `$env/dynamic/private`.
+ * cannot import `./env`.
  */
 export function publicSiteConfig(url?: URL, locale?: string): PublicSiteConfig {
 	const s = site();
