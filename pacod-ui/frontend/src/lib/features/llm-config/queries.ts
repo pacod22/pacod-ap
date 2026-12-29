@@ -70,7 +70,7 @@ export const LLMConfigSchema = z.object({
 	// Fields owned by the agent's published Agent-editor version (read-only here).
 	managed_fields: z.array(z.string()).default([]),
 	// What each role sends (its template, or the legacy fields).
-	role_params: z.record(CallParamsSchema).default({}),
+	role_params: z.record(z.string(), CallParamsSchema).default({}),
 	// Roles a published Agent-editor version owns — their template is ignored.
 	managed_roles: z.array(z.string()).default([])
 });

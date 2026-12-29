@@ -11,10 +11,23 @@
  * and `site-config.ts` can all build on it without importing one another in a cycle.
  */
 import { readFileSync, statSync } from 'node:fs';
+import type { ZodError } from 'zod';
 import { logger } from './logger';
 
 export class SiteDataError extends Error {
 	override name = 'SiteDataError';
+}
+
+/** The first problems of a file, each with where it is, for a SiteDataError. */
+export function zodProblems(err: ZodError): string {
+	return err.issues
+		.slice(0, 5)
+		.map((i) => {
+			// A bad record key is reported as "Invalid key in record"; why is one level down.
+			const message = (i.code === 'invalid_key' && i.issues[0]?.message) || i.message;
+			return `${i.path.join('.') || '(top)'}: ${message}`;
+		})
+		.join('; ');
 }
 
 interface Entry {

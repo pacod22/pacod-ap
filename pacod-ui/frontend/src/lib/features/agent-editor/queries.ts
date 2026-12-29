@@ -50,7 +50,7 @@ export const NodeTypeSchema = z.object({
 	toggleable: z.boolean(),
 	tool_names: z.array(z.string()),
 	// Pydantic JSON schema of the node's config model (rendered generically).
-	config_schema: z.record(z.unknown())
+	config_schema: z.record(z.string(), z.unknown())
 });
 export type NodeType = z.infer<typeof NodeTypeSchema>;
 
@@ -68,9 +68,9 @@ export type PromptMeta = z.infer<typeof PromptMetaSchema>;
 export const RegistrySchema = z.object({
 	node_types: z.array(NodeTypeSchema),
 	templates: z.array(TemplateSchema),
-	prompts: z.record(PromptMetaSchema),
+	prompts: z.record(z.string(), PromptMetaSchema),
 	models: z.array(z.string()),
-	retired_models: z.record(z.string())
+	retired_models: z.record(z.string(), z.string())
 });
 export type Registry = z.infer<typeof RegistrySchema>;
 
@@ -119,13 +119,13 @@ export const GraphNodeSchema = z.object({
 	type: z.string(),
 	enabled: z.boolean().default(true),
 	position: z.object({ x: z.number(), y: z.number() }).default({ x: 0, y: 0 }),
-	config: z.record(z.unknown()).default({})
+	config: z.record(z.string(), z.unknown()).default({})
 });
 export const GraphSchema = z
 	.object({
 		schema_version: z.number().default(1),
 		template: z.string().nullable(),
-		meta: z.record(z.unknown()).default({}),
+		meta: z.record(z.string(), z.unknown()).default({}),
 		nodes: z.array(GraphNodeSchema),
 		edges: z.array(
 			z.object({
@@ -149,21 +149,21 @@ export type AgentDetail = z.infer<typeof AgentDetailSchema>;
 export const EffectiveSchema = z.object({
 	variant: z.string(),
 	version_id: z.number().nullable(),
-	profile: z.record(z.unknown()),
-	runtime: z.record(z.unknown()),
-	prompts: z.record(z.string()),
-	respcache: z.record(z.unknown()),
+	profile: z.record(z.string(), z.unknown()),
+	runtime: z.record(z.string(), z.unknown()),
+	prompts: z.record(z.string(), z.string()),
+	respcache: z.record(z.string(), z.unknown()),
 	// A reading agent's reading config (null for a chat agent).
-	reading: z.record(z.unknown()).nullable().default(null),
-	pipeline: z.record(z.unknown()),
+	reading: z.record(z.string(), z.unknown()).nullable().default(null),
+	pipeline: z.record(z.string(), z.unknown()),
 	allowed_tools: z.array(z.string()).nullable(),
 	cache_namespace: z.string(),
 	diff_vs_prod: z.array(
 		z.object({
 			group: z.string(),
 			key: z.string().nullable(),
-			value: z.unknown(),
-			base: z.unknown()
+			value: z.unknown().optional(),
+			base: z.unknown().optional()
 		})
 	)
 });
@@ -339,7 +339,7 @@ export function bulkActionMutation() {
 //   GET / PATCH /api/v1/agent-editor/assistant-config   (global LLM config)
 
 export const SuggestionSchema = z.object({
-	fields: z.record(z.unknown()),
+	fields: z.record(z.string(), z.unknown()),
 	notes: z.string(),
 	issues: z.array(z.object({ field: z.string(), message: z.string() })),
 	model: z.string()

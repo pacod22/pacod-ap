@@ -27,7 +27,7 @@ export const ConversationSchema = z.object({
 	turn_id: z.string().nullable().optional(),
 	user_message: z.string().nullable().optional(),
 	response: z.string().nullable().optional(),
-	classification: z.record(z.unknown()).nullable().optional(),
+	classification: z.record(z.string(), z.unknown()).nullable().optional(),
 	tools_used: z.array(z.unknown()).nullable().optional(),
 	flow_steps: z.array(z.unknown()).nullable().optional(),
 	duration_ms: z.number().nullable().optional(),

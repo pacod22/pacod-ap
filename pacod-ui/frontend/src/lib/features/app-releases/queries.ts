@@ -34,7 +34,7 @@ export const AppReleaseSchema = z.object({
 	min_sdk: z.number().int().nullable().default(null),
 	bytes: z.number().int(),
 	sha256: z.string(),
-	notes: z.record(z.string()).default({}),
+	notes: z.record(z.string(), z.string()).default({}),
 	is_current: z.boolean(),
 	download_count: z.number().int().default(0),
 	uploaded_by: z.string().nullable().default(null),

@@ -195,7 +195,7 @@ export const UserActivitySchema = z.object({
 	profile_name: z.string().nullable().optional(),
 	session_id: z.string().nullable().optional(),
 	turn_id: z.string().nullable().optional(),
-	detail: z.record(z.unknown()).nullable().optional()
+	detail: z.record(z.string(), z.unknown()).nullable().optional()
 });
 export type UserActivityRow = z.infer<typeof UserActivitySchema>;
 
