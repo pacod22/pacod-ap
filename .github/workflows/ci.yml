@@ -1,0 +1,281 @@
+# CI: every push to any branch. What each job covers and how to run the same checks by hand is
+# in README.md, "Continuous integration".
+#
+# There is no pull_request trigger on purpose: the repository is public and takes no outside
+# pull requests (CONTRIBUTING.md), and the maintainer's own are covered by the push to their
+# branch. The jobs need no secrets; keep it that way.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a branch replaces its running build; on main every commit gets its result.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  api:
+    name: API (lint, unit tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: pacod-api/requirements*.txt
+      - name: Lint
+        run: make -C pacod-api lint
+      - name: Install
+        working-directory: pacod-api
+        run: |
+          uv venv --python 3.13
+          uv pip install -r requirements-base.txt -r requirements-dev.txt
+          uv pip install --no-deps --no-index vendor/wheels/*.whl
+      - name: Unit tests
+        working-directory: pacod-api
+        run: .venv/bin/python -m pytest tests/unit -q
+
+  # The unit tests build the schema on SQLite only. This is the real thing: the role and
+  # database scripts, the app's schema pass and the MCP server, on the PostgreSQL we deploy.
+  postgres:
+    name: PostgreSQL (schema, MCP server)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: pacod
+      POSTGRES_DB: pacod
+      # Throwaway values for a database that lives as long as this job.
+      POSTGRES_PASSWORD: ci-only
+      MCP_SHARED_SECRET: ci-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: pacod-api/requirements*.txt
+      - name: Install
+        working-directory: pacod-api
+        run: |
+          uv venv --python 3.13
+          uv pip install -r requirements-base.txt -r requirements-dev.txt
+          uv pip install --no-deps --no-index vendor/wheels/*.whl
+      - name: Start PostgreSQL
+        run: |
+          image=$(grep -oE 'postgres:[0-9][^ ]*' pacod-api/docker-compose.standalone.yml | head -1)
+          docker run -d --name ci-postgres -p "127.0.0.1:$POSTGRES_PORT:5432" \
+            -e POSTGRES_PASSWORD=ci-only -v "$PWD/platform/postgres:/platform:ro" "$image"
+          # Over TCP: the image's first-start server, which goes away again, has only the socket.
+          for _ in $(seq 60); do
+            docker exec ci-postgres pg_isready -q -h 127.0.0.1 && exit 0
+            sleep 1
+          done
+          docker logs ci-postgres
+          exit 1
+      # Twice, because pacod-db-init runs them at every start. The superuser is "postgres", so
+      # the app's role is an ordinary one, as in the full stack.
+      - name: Roles and databases
+        run: |
+          for _ in 1 2; do
+            for script in ap-db.sh id-db.sh; do
+              docker exec -e PGHOST=127.0.0.1 -e PGUSER=postgres -e PGPASSWORD=ci-only \
+                -e AP_DB_PASSWORD=ci-only -e PID_DB_PASSWORD=ci-only \
+                ci-postgres sh "/platform/$script"
+            done
+          done
+      # Twice, because the api runs the schema pass at every start.
+      - name: Schema and starter facts
+        working-directory: pacod-api
+        run: |
+          .venv/bin/python -m scripts.init_db
+          .venv/bin/python -m scripts.init_db
+          .venv/bin/python -m scripts.seed_reference_facts --profile starter
+      - name: MCP server integration tests
+        working-directory: pacod-api
+        env:
+          INTEGRATION_MCP_BASE: http://127.0.0.1:18000
+        run: |
+          .venv/bin/python -m uvicorn mcp_server.server:app --port 18000 >"$RUNNER_TEMP/mcp.log" 2>&1 &
+          trap 'cat "$RUNNER_TEMP/mcp.log"; kill %1 || true' EXIT
+          # The tests skip themselves when the server is down; this fails instead.
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused "$INTEGRATION_MCP_BASE/health"
+          .venv/bin/python -m pytest tests/integration/test_mcp_server.py -m integration -v
+
+  ui:
+    name: UI (lint, types, unit tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pacod-ui/frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22 # as pacod-ui/frontend/Dockerfile
+          cache: npm
+          cache-dependency-path: pacod-ui/frontend/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Types
+        run: npm run check -- --fail-on-warnings
+      - name: Unit tests
+        run: npm run test:unit -- --run
+
+  # Each image copies its own subset of the packages and some have their own requirements, so
+  # an import that works in the tests' one environment can still be missing in an image. Hence
+  # the smoke command. The ingestion and embeddings images (torch, a 2.3 GB model) are too big
+  # to build here; the config job checks their Dockerfiles.
+  images:
+    name: Image (${{ matrix.image }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: api
+            smoke: python -c "import app.main"
+          - image: admin_api
+            smoke: python -c "import admin_api.main"
+          - image: mcp
+            smoke: python -c "import mcp_server.server"
+          - image: improvement_loop
+            smoke: python -m improvement_loop --help
+          - image: newsletter_worker
+            smoke: python -m newsletter_worker --help
+          - image: pgbouncer
+            smoke: pgbouncer --version
+          - image: frontend
+            context: pacod-ui/frontend
+            dockerfile: pacod-ui/frontend/Dockerfile
+            smoke: |
+              export ID_ISSUER=https://id.example.test ID_INTERNAL_URL=http://127.0.0.1:1 \
+                ID_CLIENT_SECRET=ci-only SITE_URL=https://www.example.test \
+                SESSION_SECRET=ci-only-ci-only-ci-only-ci-only-ci-only REDIS_URL=redis://127.0.0.1:1/0
+              node build &
+              for _ in $(seq 30); do
+                wget -qO- http://127.0.0.1:3000/health && exit 0
+                sleep 1
+              done
+              exit 1
+    env:
+      TAG: ci-${{ matrix.image }}
+      CONTEXT: ${{ matrix.context || 'pacod-api' }}
+      DOCKERFILE: ${{ matrix.dockerfile || format('pacod-api/docker/{0}.Dockerfile', matrix.image) }}
+      SMOKE: ${{ matrix.smoke }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build -t "$TAG" -f "$DOCKERFILE" "$CONTEXT"
+      - name: Smoke test
+        run: docker run --rm --network none -e POSTGRES_PASSWORD=ci-only --entrypoint sh "$TAG" -c "$SMOKE"
+
+  config:
+    name: Config (compose, Caddy, Prometheus, scripts)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Workflows (actionlint)
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 -color
+      # SC2034: variables set for a sourced file (scripts/lib_backup.sh) look unused.
+      - name: Shell scripts (shellcheck)
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck -S warning -e SC2034
+      - name: Dockerfiles that are not built here
+        working-directory: pacod-api
+        run: |
+          for name in ingestion ingestion_cpu embeddings; do
+            docker build --check -f "docker/$name.Dockerfile" .
+          done
+      # The same files and generated secrets as the make targets (COMPOSE and COMPOSE_LOCAL in
+      # pacod-api/Makefile). deploy/pacod-gw is left out: it needs a pacod-gw checkout.
+      - name: Compose files
+        run: |
+          cp pacod-api/.env.example pacod-api/.env
+          cp pacod-api/.env.local.example pacod-api/.env.local
+          cp monitoring/.env.example monitoring/.env
+          scripts/env-init.sh pacod-api/.env
+          scripts/secrets-init.sh
+          cd pacod-api
+          docker compose -f docker-compose.yml -f docker-compose.standalone.yml \
+            --env-file .env --env-file .env.gateway --profile '*' config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.local.yml \
+            -f docker-compose.standalone.yml -f docker-compose.standalone.local.yml \
+            --env-file .env --env-file .env.local --env-file .env.gateway --profile '*' config --quiet
+          cd ../monitoring
+          docker compose -f docker-compose.exporters.yml -f docker-compose.monitoring.yml config --quiet
+      - name: Caddy
+        run: |
+          image=$(grep -oE 'caddy:[0-9][^ ]*' pacod-api/docker-compose.standalone.yml | head -1)
+          certs=$(mktemp -d)
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=pacod.io \
+            -keyout "$certs/pacod.io.key" -out "$certs/pacod.io.full" 2>/dev/null
+          validate() { # Caddyfile, AP_SITE, AP_SITE_OPTIONS (as the compose files set them)
+            docker run --rm -e AP_SITE="$2" -e AP_SITE_OPTIONS="$3" \
+              -v "$PWD/pacod-api/docker/caddy/$1:/etc/caddy/Caddyfile:ro" \
+              -v "$PWD/platform/caddy/ap.caddy:/etc/caddy/sites/ap.caddy:ro" \
+              -v "$certs:/etc/caddy/certs:ro" \
+              "$image" caddy validate --config /etc/caddy/Caddyfile
+          }
+          validate Caddyfile www.pacod.io:443 "import ap_tls_pacod_io"
+          validate Caddyfile.local :8080 ""
+      # Started through its own entrypoint, so the rendered configuration is what is checked.
+      - name: Prometheus and Alertmanager
+        run: |
+          image() { grep -oE "prom/$1:[^ ]+" monitoring/docker-compose.monitoring.yml | head -1; }
+          docker run -d --name ci-prometheus --entrypoint /bin/sh \
+            -v "$PWD/monitoring/prometheus/prometheus.yml.tpl:/etc/prometheus/prometheus.yml.tpl:ro" \
+            -v "$PWD/monitoring/prometheus/entrypoint.sh:/etc/prometheus/entrypoint.sh:ro" \
+            -v "$PWD/monitoring/prometheus/alerts:/etc/prometheus/alerts:ro" \
+            -v "$PWD/platform/prometheus:/etc/prometheus/scrape.d:ro" \
+            "$(image prometheus)" /etc/prometheus/entrypoint.sh
+          for _ in $(seq 30); do
+            docker exec ci-prometheus promtool check ready 2>/dev/null && break
+            sleep 1
+          done
+          docker exec ci-prometheus promtool check config /tmp/prometheus.yml ||
+            { docker logs ci-prometheus; exit 1; }
+          docker run --rm --entrypoint amtool \
+            -v "$PWD/monitoring/alertmanager:/etc/alertmanager:ro" \
+            "$(image alertmanager)" check-config /etc/alertmanager/alertmanager.yml
+      - name: Grafana dashboards
+        run: jq empty monitoring/grafana/dashboards*/*.json
+
+  # One result for the whole run: the check to require if main is ever protected.
+  ci-ok:
+    name: CI
+    if: always()
+    needs: [api, postgres, ui, images, config]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
