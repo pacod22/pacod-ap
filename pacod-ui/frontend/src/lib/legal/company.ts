@@ -4,7 +4,7 @@
 // The entity values below are PLACEHOLDERS. Whoever runs a deployment is its
 // operator (the data controller in the Privacy Policy, the contracting party in
 // the Terms) and states it as data, not here: `<SITES_DIR>/operator.json`
-// (see `$lib/server/site-data.ts` and the README). These values show only where
+// (see `#lib/server/site-data.ts` and the README). These values show only where
 // a deployment has none — `./operator.ts`'s `PLACEHOLDER_OPERATOR`.
 //
 // A deployment can also bring its own legal documents (`<SITES_DIR>/<site>/legal/`)
@@ -12,7 +12,7 @@
 // compiled documents (routes/(marketing)/*/content.ts) are rendered with the
 // operator's facts. Those documents are written for an operator registered in
 // Bulgaria (the ЕИК, Bulgarian and EU law); an operator elsewhere brings its own.
-import type { Locale } from '$lib/paraglide/runtime';
+import type { Locale } from '#lib/paraglide/runtime.js';
 
 export const COMPANY = {
 	/** PACOD's product brand — used by the PACOD documents only. */

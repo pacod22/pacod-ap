@@ -3,14 +3,14 @@
 	// with AppShell: no sidebar, no admin chrome, no theme toggle. The agent's look
 	// (palette and fonts, from its reading spec) is applied here as CSS variables;
 	// a page may bring its own look (a shared reading shows its agent's).
-	import '$lib/styles/reading.css';
+	import '#lib/styles/reading.css';
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import LanguageChip from '$lib/components/reading/LanguageChip.svelte';
-	import ReadingFooter from '$lib/components/layout/ReadingFooter.svelte';
-	import { lookStyle, type LookSpec } from '$lib/features/readings';
-	import { readingApp, setReadingApp } from '$lib/features/readings/context';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import LanguageChip from '#lib/components/reading/LanguageChip.svelte';
+	import ReadingFooter from '#lib/components/layout/ReadingFooter.svelte';
+	import { lookStyle, type LookSpec } from '#lib/features/readings/index.ts';
+	import { readingApp, setReadingApp } from '#lib/features/readings/context.ts';
 	import type { LayoutData } from './$types';
 
 	let { data, children }: { data: LayoutData; children: Snippet } = $props();

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { RefreshCw, Trash2, Check, X, ShieldCheck, ShieldAlert, HelpCircle } from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		createRedisInfoQuery,
 		createRedisQuotaQuery,
@@ -12,8 +12,8 @@
 		flushConversationSummariesMutation,
 		type UserQuota,
 		type TopicCacheEntry
-	} from '$lib/features/redis/queries';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/redis/queries.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	const info = createRedisInfoQuery();
 	const quotas = createRedisQuotaQuery();

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Sparkles } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 
 	interface Props {
 		title: string;

@@ -2,8 +2,8 @@
  * Display names of the LLM roles that pick a template (Paraglide), and of one
  * template usage ("taxes · Planner", "global · Editor assistant").
  */
-import { m } from '$lib/paraglide/messages';
-import type { TemplateUsage } from '$lib/features/llm-config/templates';
+import { m } from '#lib/paraglide/messages.js';
+import type { TemplateUsage } from '#lib/features/llm-config/templates.ts';
 
 const ROLE_LABELS: Record<string, () => string> = {
 	synthesizer: m.llmtpl_role_synthesizer,

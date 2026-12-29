@@ -5,8 +5,8 @@
 	 * request builder uses), so the form never offers a knob the model rejects.
 	 */
 	import { Save, X } from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { m } from '$lib/paraglide/messages';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import {
 		createTemplateMutation,
 		stripUnsupported,
@@ -16,7 +16,7 @@
 		type LlmTemplate,
 		type ModelCapabilities,
 		type TemplateInput
-	} from '$lib/features/llm-config/templates';
+	} from '#lib/features/llm-config/templates.ts';
 
 	let {
 		models,

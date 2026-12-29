@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { hasRole } from '$lib/types/auth';
-import { ConversationListSchema } from '$lib/features/conversations/queries';
+import { hasRole } from '#lib/types/auth.ts';
+import { ConversationListSchema } from '#lib/features/conversations/queries.ts';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!hasRole(locals.user, 'admin')) {

@@ -288,10 +288,10 @@ removed at the callback). Without `REDIS_URL` the sessions live in process memor
 
 **`ID_ISSUER` is also a BUILD arg.** pacod-id's back-channel logout is a cross-site form POST carrying
 the issuer as `Origin`, and SvelteKit's CSRF check runs **before any hook** with the trusted origins
-baked in at build time. `svelte.config.js` reads `process.env.ID_ISSUERS` (CSV: every realm the
+baked in at build time. `vite.config.ts` reads `process.env.ID_ISSUERS` (CSV: every realm the
 image's sites sign in at — one image serves every site) and `ID_ISSUER` into `csrf.trustedOrigins`
-(`trustedOriginsFor`); the Dockerfile takes both build args; compose passes `${PACOD_ID_ISSUER}` and
-`${AP_ID_ISSUERS}`. `vite.config.ts` injects the
+(`trustedOriginsFor` in `lib/server/csrf-origins.ts`); the Dockerfile takes both build args; compose
+passes `${PACOD_ID_ISSUER}` and `${AP_ID_ISSUERS}`. `vite.config.ts` also injects the
 list as `__CSRF_TRUSTED_ORIGINS__`, and at startup the server logs `identity.backchannel_logout_refused`
 when the issuer it runs with is not in it — otherwise every back-channel logout fails with a 403 that
 only pacod-id logs. Changing the issuer means **rebuilding** the image, not just restarting it.
@@ -456,8 +456,8 @@ Test).
 unauthenticated `/api/v1/public/agents[/{slug}]` (server-side, direct to `API_INTERNAL_URL`, 1.5 s
 timeout). The API is authoritative whenever it answers (a hidden/unpublished agent disappears from the
 landing cards, `/agents/<slug>` 404s, sitemap drops it); only when it is unreachable do the hand-written
-`$lib/marketing/agents` modules (`starter`, `tax` → profile `taxes`), built-in cards and `AGENT_SLUGS`
-stand in. Card icons are NAMES resolved through `$lib/marketing/agent-icons.ts` (static SVG) — never
+`#lib/marketing/agents` modules (`starter`, `tax` → profile `taxes`), built-in cards and `AGENT_SLUGS`
+stand in. Card icons are NAMES resolved through `#lib/marketing/agent-icons.ts` (static SVG) — never
 markup from data. `llms.txt` still uses the static modules.
 
 ---
@@ -563,8 +563,8 @@ Paraglide JS 2.x, cookie-based (no URL locale prefixes), locales **en (base), bg
 - Catalogs: `frontend/messages/{en,bg,de,ru}.json` — flat snake_case keys, `{placeholder}` interpolation.
   Keep all four **key-complete** (`npm run compile` flags gaps). Generated code in `src/lib/paraglide/`
   is gitignored.
-- Usage: `import { m } from '$lib/paraglide/messages'` → `m.key()` / `m.key({param})`. Switch locale with
-  `setLocale(code)` from `$lib/paraglide/runtime` (reloads → SSR re-render; cookie `PARAGLIDE_LOCALE`).
+- Usage: `import { m } from '#lib/paraglide/messages.js'` → `m.key()` / `m.key({param})`. Switch locale with
+  `setLocale(code)` from `#lib/paraglide/runtime.js` (reloads → SSR re-render; cookie `PARAGLIDE_LOCALE`).
   `handleParaglide` in `hooks.server.ts` resolves the locale and swaps `%lang%` in `app.html`.
 - To add a string: replace the literal with `m.<key>()`, add the key to **all four** JSONs, compile.
 - **`ENABLED_LOCALES`** (CSV, default all four; `lib/i18n/enabled-locales.ts`, read in the root
@@ -655,10 +655,14 @@ on its own domain (TikTok, X) are beyond our reach and can only be cleared in th
 
 Everything below is **per-deployment env**, read at request time in `src/lib/server/site-config.ts`
 and handed to the browser as `data.site` from the root `+layout.server.ts` — a `.svelte` file cannot
-import `$env/dynamic/private`. Full key documentation (the KEY REFERENCE block) lives in
+import `#lib/server/env.ts`. Full key documentation (the KEY REFERENCE block) lives in
 `pacod-api/.env.example`; the frontend reads only what its compose `environment:` block lists (it gets
 **no `env_file`** — handing it the backend `.env` would put database passwords and provider keys in a
 public-facing Node process).
+
+**A new variable must be declared in `src/env.ts`.** SvelteKit 3 passes on only what is declared there;
+any other is `undefined` in the app without an error, whatever the container has set. Server code reads
+them all from `#lib/server/env.ts`. `env.test.ts` fails when the code reads an undeclared one.
 
 **The `PACOD_` prefix.** `.env` holds the site's keys as `PACOD_<KEY>`; `pacod-api/docker-compose.yml`
 maps them onto the **neutral** names the container reads (`GTM_ID`, `YANDEX_METRICA_ID`, …), keeping
@@ -741,15 +745,15 @@ integration's hosts are appended only when its id is set, so a deployment with n
 byte-identical, fully locked-down policy. `YOUTUBE_EMBED_ENABLED` separately opens `frame-src` for
 youtube-nocookie.com; no embed ships today.
 
-> `kit.csp` in `svelte.config.js` is **inert** — SvelteKit only turns it into a `<meta http-equiv>`
+> `csp` in `vite.config.ts` is **inert** — SvelteKit only turns it into a `<meta http-equiv>`
 > when prerendering, and nothing here prerenders; on every other response `handleSecurityHeaders`
-> overwrites the header SvelteKit set. Change `lib/server/csp.ts`, not `svelte.config.js`.
+> overwrites the header SvelteKit set. Change `lib/server/csp.ts`, not `vite.config.ts`.
 
 ### Agent landing pages
 
 `/agents/[slug]` — public, indexable copy per agent, in the `(marketing)` group. The backend's public
 agent list (agent editor → published version → `meta.marketing`) is authoritative; the per-locale TS
-modules in `src/lib/marketing/agents/` (`starter`, `tax`) and `AGENT_SLUGS` in `$lib/seo/routes.ts`
+modules in `src/lib/marketing/agents/` (`starter`, `tax`) and `AGENT_SLUGS` in `#lib/seo/routes.ts`
 are the fallback when the backend is unreachable (see _Visual agent editor_). The landing cards link
 anonymous visitors to the agent page, whose CTA goes to pacod-id's sign-in with
 `next=/chat?agent=<profile>`; signed-in users go straight into the product.
@@ -1116,8 +1120,13 @@ Read the actual logs and trace the code path before proposing a root cause — d
 - **Static values like `/api` are hardcoded** in `client.ts` (not `$env/static/public`) to avoid
   bake-at-build constraints; run-time values (the issuer) reach pages through loads.
 - `npm run check` is **0 errors / 0 warnings** and `npm run lint` (prettier + eslint) passes — keep it that
-  way. (The old `$env/dynamic/private` "noise" was a `tsconfig.json` `include` override hiding
-  SvelteKit's ambient types; it is gone.)
+  way. Svelte stays on 5.61 (`~5.61.1`) for this: 5.62 warns about every `{@const}`, `class:` and `use:`,
+  about 75 places here.
+- **Imports from `src/lib` are `#lib/…` with the file extension** (`imports` in `package.json`; SvelteKit 3
+  deprecates `$lib`). SvelteKit's options are in `vite.config.ts`; there is no `svelte.config.js`.
+- **Never keep a browser function as an object's own** (`this.#fetch = globalThis.fetch`): called as a
+  method, `fetch` throws "Illegal invocation". Wrap it, as `lib/api/client.ts` does. Neither the type check
+  nor the build notices.
 
 ---
 

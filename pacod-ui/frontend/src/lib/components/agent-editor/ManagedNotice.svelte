@@ -5,7 +5,7 @@
 	 * values, and the backend refuses (409) a change to them.
 	 */
 	import { Waypoints } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { fields }: { fields: string[] } = $props();
 </script>

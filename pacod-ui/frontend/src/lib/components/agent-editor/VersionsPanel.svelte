@@ -3,13 +3,13 @@
 	 *  "load into draft". */
 	import { untrack } from 'svelte';
 	import { History, RotateCcw, FileDown } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
-	import Button from '$lib/components/ui/Button.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		deploymentsQuery,
 		versionsQuery,
 		type AgentDetail
-	} from '$lib/features/agent-editor/queries';
+	} from '#lib/features/agent-editor/queries.ts';
 
 	interface Props {
 		agent: AgentDetail;

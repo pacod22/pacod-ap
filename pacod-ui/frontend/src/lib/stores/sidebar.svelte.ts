@@ -5,7 +5,7 @@
  * Only affects the `lg:` breakpoint — on mobile the sidebar is a drawer.
  */
 
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 const KEY = 'sidebar:collapsed';
 

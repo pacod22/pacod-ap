@@ -6,14 +6,14 @@
 	 *
 	 * Lives in the `(marketing)` group so it inherits that header/footer chrome.
 	 */
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { agentPage } from '$lib/marketing/agents';
-	import Seo from '$lib/seo/Seo.svelte';
-	import ShareButtons from '$lib/components/social/ShareButtons.svelte';
-	import { faqPage, breadcrumbs, softwareApplication, jsonLdScript } from '$lib/seo/jsonld';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { agentPage } from '#lib/marketing/agents/index.ts';
+	import Seo from '#lib/seo/Seo.svelte';
+	import ShareButtons from '#lib/components/social/ShareButtons.svelte';
+	import { faqPage, breadcrumbs, softwareApplication, jsonLdScript } from '#lib/seo/jsonld.ts';
 	import { page } from '$app/state';
 	import { ArrowRight, Check } from 'lucide-svelte';
-	import { signInHref } from '$lib/auth-links';
+	import { signInHref } from '#lib/auth-links.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

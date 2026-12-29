@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Check, CreditCard, Sparkles, Crown } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
-	import { createQuotaQuery } from '$lib/features/quota/queries';
+	import { m } from '#lib/paraglide/messages.js';
+	import { createQuotaQuery } from '#lib/features/quota/queries.ts';
 
 	// Real per-user usage comes from the request-based quota (GET /api/v1/quota).
 	// The plan comparison below stays demo billing until a provider is wired up.

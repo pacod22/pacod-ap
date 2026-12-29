@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { Pencil, Eye, RotateCcw, X, Lock } from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		createPromptListQuery,
 		updatePromptMutation,
 		resetPromptMutation,
 		type Prompt
-	} from '$lib/features/agent-prompts/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/agent-prompts/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 	const canEdit = $derived(data.canEdit);

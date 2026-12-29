@@ -1,4 +1,4 @@
-import type { LocalizedDoc, Locale, ContactFormLabels, LegalContext } from '$lib/legal/types';
+import type { LocalizedDoc, Locale, ContactFormLabels, LegalContext } from '#lib/legal/types.ts';
 
 export const contactForm = ({ email }: LegalContext): Record<Locale, ContactFormLabels> => ({
 	en: {

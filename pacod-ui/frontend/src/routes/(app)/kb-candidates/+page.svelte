@@ -1,18 +1,18 @@
 <script lang="ts">
 	import { Check, X, ThumbsDown, FileText, RefreshCw, AlertCircle, Pencil } from 'lucide-svelte';
 	import { useQueryClient } from '@tanstack/svelte-query';
-	import Button from '$lib/components/ui/Button.svelte';
-	import FindingDetail from '$lib/components/FindingDetail.svelte';
-	import { createFindingsQuery, loopKeys, type LoopFinding } from '$lib/features/loop/queries';
+	import Button from '#lib/components/ui/Button.svelte';
+	import FindingDetail from '#lib/components/FindingDetail.svelte';
+	import { createFindingsQuery, loopKeys, type LoopFinding } from '#lib/features/loop/queries.ts';
 	import {
 		fetchCandidate,
 		approveCandidateMutation,
 		rejectCandidateMutation,
 		updateCandidateMutation,
 		type KBCandidate
-	} from '$lib/features/kb-candidates/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/kb-candidates/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 

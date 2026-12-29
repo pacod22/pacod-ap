@@ -19,8 +19,8 @@
 
 import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 import { z } from 'zod';
-import { api } from '$lib/api/client';
-import { DEFAULT_PROFILE_ID } from '$lib/features/profiles/queries';
+import { api } from '#lib/api/client.ts';
+import { DEFAULT_PROFILE_ID } from '#lib/features/profiles/queries.ts';
 
 // ----- Schemas (mirror admin_api/schemas.py) ----------------------
 export const CollectionInfoSchema = z.object({

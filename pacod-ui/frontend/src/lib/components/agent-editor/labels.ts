@@ -3,8 +3,8 @@
  * descriptions (Paraglide keys `node_<type>_label` / `node_<type>_desc`, with the
  * registry's English text as the fallback for a type added before its keys).
  */
-import { m } from '$lib/paraglide/messages';
-import type { NodeType } from '$lib/features/agent-editor/queries';
+import { m } from '#lib/paraglide/messages.js';
+import type { NodeType } from '#lib/features/agent-editor/queries.ts';
 
 /** dataTransfer type a palette item carries while dragged onto the canvas. */
 export const DRAG_MIME = 'application/x-agent-node';

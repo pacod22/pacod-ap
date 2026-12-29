@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { hasRole } from '$lib/types/auth';
-import { identity } from '$lib/server/identity';
+import { hasRole } from '#lib/types/auth.ts';
+import { identity } from '#lib/server/identity.ts';
 
 /**
  * One user's usage drill-down. Admin-only; data is fetched client-side. The

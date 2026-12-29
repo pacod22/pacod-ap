@@ -1,7 +1,7 @@
 /**
  * GET /sitemap.xml
  *
- * Built from `$lib/seo/routes.ts`. Each localized entry
+ * Built from `#lib/seo/routes.ts`. Each localized entry
  * carries `xhtml:link` alternates for the four `?lang=` URLs plus `x-default`
  * for the negotiated bare URL — that is what makes the Bulgarian, German and
  * Russian content discoverable at all, since locale is otherwise a cookie.
@@ -13,13 +13,13 @@
  * A page the site does not render — a legal page redirected to the operator's
  * website or missing, a path outside its allow-list — is never listed.
  */
-import { indexingEnabled, siteUrl } from '$lib/server/site-config';
-import { READING_ROUTES, sitemapRoutes, type SitemapEntry } from '$lib/seo/routes';
-import { fetchPublicAgents } from '$lib/server/public-agents';
-import { unservedLegalPaths } from '$lib/server/legal';
-import { isAllowedPath, site, type Site } from '$lib/server/site';
-import { defaultUrl, localizedUrl } from '$lib/seo/types';
-import { locales, type Locale } from '$lib/paraglide/runtime';
+import { indexingEnabled, siteUrl } from '#lib/server/site-config.ts';
+import { READING_ROUTES, sitemapRoutes, type SitemapEntry } from '#lib/seo/routes.ts';
+import { fetchPublicAgents } from '#lib/server/public-agents.ts';
+import { unservedLegalPaths } from '#lib/server/legal.ts';
+import { isAllowedPath, site, type Site } from '#lib/server/site.ts';
+import { defaultUrl, localizedUrl } from '#lib/seo/types.ts';
+import { locales, type Locale } from '#lib/paraglide/runtime.js';
 import type { RequestHandler } from './$types';
 
 /** Escape the five XML predefined entities. URLs carry `&` once query params appear. */

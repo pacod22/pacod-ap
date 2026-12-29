@@ -12,17 +12,17 @@
 		RefreshCw,
 		Square
 	} from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import FindingDetail from '$lib/components/FindingDetail.svelte';
-	import GatewayConsoleLink from '$lib/components/gateway/GatewayConsoleLink.svelte';
-	import GatewayErrorNotice from '$lib/components/gateway/GatewayErrorNotice.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
+	import FindingDetail from '#lib/components/FindingDetail.svelte';
+	import GatewayConsoleLink from '#lib/components/gateway/GatewayConsoleLink.svelte';
+	import GatewayErrorNotice from '#lib/components/gateway/GatewayErrorNotice.svelte';
 	import {
 		reviewTurnMutation,
 		cancelRunRequestMutation,
 		createRunRequestQuery,
 		createFindingByTurnQuery,
 		isRequestSettled
-	} from '$lib/features/loop/queries';
+	} from '#lib/features/loop/queries.ts';
 	import {
 		createConversationListQuery,
 		createTurnUsageQuery,
@@ -36,10 +36,10 @@
 		type ConversationFilters,
 		type ReviewStatus,
 		type PromoteInput
-	} from '$lib/features/conversations/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
+	} from '#lib/features/conversations/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
 	import { page } from '$app/state';
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 
 	const PAGE_SIZE = 50;
 

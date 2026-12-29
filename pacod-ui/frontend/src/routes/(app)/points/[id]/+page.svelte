@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { ArrowLeft, Trash2, Pencil, X } from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		createPointQuery,
 		deletePointMutation,
 		updatePointMutation,
 		type PointUpdateInput
-	} from '$lib/features/knowledge/queries';
-	import { hasRole } from '$lib/types/auth';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/knowledge/queries.ts';
+	import { hasRole } from '#lib/types/auth.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 

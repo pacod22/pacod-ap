@@ -9,8 +9,8 @@
 	 * requests and turns (no tokens/cost: those are on the "LLM gateway" tabs).
 	 */
 	import { page } from '$app/state';
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import {
 		ChartColumn,
 		ChevronLeft,
@@ -20,13 +20,13 @@
 		ArrowUpDown,
 		Search
 	} from 'lucide-svelte';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { profilesQuery, shortNameFor } from '$lib/features/profiles/queries';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { profilesQuery, shortNameFor } from '#lib/features/profiles/queries.ts';
 	import {
 		createAnalyticsOverviewQuery,
 		createAnalyticsUsersQuery,
 		type UserSortKey
-	} from '$lib/features/analytics/queries';
+	} from '#lib/features/analytics/queries.ts';
 	import {
 		rangeById,
 		bucketFor,
@@ -35,14 +35,14 @@
 		compact,
 		fmtDuration,
 		fmtDateTime
-	} from '$lib/features/analytics/format';
-	import FilterBar from '$lib/features/analytics/FilterBar.svelte';
-	import KpiGrid from '$lib/features/analytics/KpiGrid.svelte';
-	import OverviewCharts from '$lib/features/analytics/OverviewCharts.svelte';
-	import BreakdownTables from '$lib/features/analytics/BreakdownTables.svelte';
-	import DataNotes from '$lib/features/analytics/DataNotes.svelte';
-	import GatewayConsoleLink from '$lib/components/gateway/GatewayConsoleLink.svelte';
-	import GatewayErrorNotice from '$lib/components/gateway/GatewayErrorNotice.svelte';
+	} from '#lib/features/analytics/format.ts';
+	import FilterBar from '#lib/features/analytics/FilterBar.svelte';
+	import KpiGrid from '#lib/features/analytics/KpiGrid.svelte';
+	import OverviewCharts from '#lib/features/analytics/OverviewCharts.svelte';
+	import BreakdownTables from '#lib/features/analytics/BreakdownTables.svelte';
+	import DataNotes from '#lib/features/analytics/DataNotes.svelte';
+	import GatewayConsoleLink from '#lib/components/gateway/GatewayConsoleLink.svelte';
+	import GatewayErrorNotice from '#lib/components/gateway/GatewayErrorNotice.svelte';
 
 	const PAGE_SIZE = 50;
 

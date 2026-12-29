@@ -5,7 +5,7 @@
  * This module is for runtime toggling.
  */
 
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 type Theme = 'light' | 'dark';
 

@@ -34,7 +34,9 @@ export class ApiClient {
 	#baseUrl: string;
 
 	constructor(opts: ApiClientOptions = {}) {
-		this.#fetch = opts.fetch ?? globalThis.fetch;
+		// Not `globalThis.fetch` itself: called as a method of this object, the browser refuses
+		// it with "Illegal invocation".
+		this.#fetch = opts.fetch ?? ((input, init) => globalThis.fetch(input, init));
 		this.#baseUrl = opts.baseUrl ?? API_BASE_URL;
 	}
 

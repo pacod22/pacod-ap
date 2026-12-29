@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { Search, X, ChevronLeft, ChevronRight, AlertCircle } from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { createDebugTurnsQuery } from '$lib/features/debug-console/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { m } from '$lib/paraglide/messages';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { createDebugTurnsQuery } from '#lib/features/debug-console/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	const PAGE_SIZE = 50;
 	let offset = $state(0);

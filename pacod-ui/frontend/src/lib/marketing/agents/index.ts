@@ -1,7 +1,7 @@
 /**
  * Registry of the agent landing pages.
  *
- * `AGENT_SLUGS` in `$lib/seo/routes.ts` must list the same slugs — that is what
+ * `AGENT_SLUGS` in `#lib/seo/routes.ts` must list the same slugs — that is what
  * puts these pages in the sitemap.
  */
 import type { AgentDefinition } from './types';

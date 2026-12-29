@@ -17,9 +17,9 @@
 
 import { Redis } from 'ioredis';
 import type { RedisLike } from '@pacod/id-sveltekit';
-import { env } from '$env/dynamic/private';
-import { createLogger } from '$lib/server/logger';
-import { DEFAULT_SITE_ID, siteId } from '$lib/server/site';
+import { env } from '#lib/server/env.ts';
+import { createLogger } from '#lib/server/logger.ts';
+import { DEFAULT_SITE_ID, siteId } from '#lib/server/site.ts';
 
 const logger = createLogger('session');
 

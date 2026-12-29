@@ -14,7 +14,7 @@
 		ChartColumn
 	} from 'lucide-svelte';
 	import { useQueryClient } from '@tanstack/svelte-query';
-	import Button from '$lib/components/ui/Button.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		createUserListQuery,
 		createUserMutation,
@@ -27,16 +27,16 @@
 		userErrorMessage,
 		type User,
 		type UserPatch
-	} from '$lib/features/users/queries';
-	import { resetUserQuotaMutation } from '$lib/features/redis/queries';
+	} from '#lib/features/users/queries.ts';
+	import { resetUserQuotaMutation } from '#lib/features/redis/queries.ts';
 	import {
 		profilesQuery,
 		userProfilesQuery,
 		assignProfileMutation,
 		removeProfileMutation
-	} from '$lib/features/profiles/queries';
-	import { hasRole } from '$lib/types/auth';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/profiles/queries.ts';
+	import { hasRole } from '#lib/types/auth.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 

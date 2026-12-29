@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import AppShell from '$lib/components/layout/AppShell.svelte';
-	import type { MyProfile } from '$lib/features/profiles/queries';
+	import AppShell from '#lib/components/layout/AppShell.svelte';
+	import type { MyProfile } from '#lib/features/profiles/queries.ts';
 
 	let {
 		data,

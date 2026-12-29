@@ -9,8 +9,8 @@
 		Waypoints,
 		Boxes
 	} from 'lucide-svelte';
-	import { theme } from '$lib/stores/theme.svelte';
-	import { m } from '$lib/paraglide/messages';
+	import { theme } from '#lib/stores/theme.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	// Grafana dashboards, served same-origin under /monitoring (Caddy → pacod-grafana).
 	// `kiosk` hides Grafana's own chrome for a clean embed; `theme` follows the app

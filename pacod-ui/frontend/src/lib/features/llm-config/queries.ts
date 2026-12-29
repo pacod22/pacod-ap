@@ -15,7 +15,7 @@
 
 import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 import { z } from 'zod';
-import { api } from '$lib/api/client';
+import { api } from '#lib/api/client.ts';
 import { CallParamsSchema, templateKeys } from './templates';
 
 // ----- Schemas (mirror admin_api/schemas.py) -----------------------------

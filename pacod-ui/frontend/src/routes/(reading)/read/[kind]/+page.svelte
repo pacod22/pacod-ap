@@ -9,14 +9,14 @@
 	 */
 	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import CameraCapture from '$lib/components/reading/CameraCapture.svelte';
-	import GuideImage from '$lib/components/reading/GuideImage.svelte';
-	import HoldToReveal from '$lib/components/reading/HoldToReveal.svelte';
-	import PhotoCropper from '$lib/components/reading/PhotoCropper.svelte';
-	import { createReading, streamReading } from '$lib/features/readings';
-	import { useReadingApp } from '$lib/features/readings/context';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import CameraCapture from '#lib/components/reading/CameraCapture.svelte';
+	import GuideImage from '#lib/components/reading/GuideImage.svelte';
+	import HoldToReveal from '#lib/components/reading/HoldToReveal.svelte';
+	import PhotoCropper from '#lib/components/reading/PhotoCropper.svelte';
+	import { createReading, streamReading } from '#lib/features/readings/index.ts';
+	import { useReadingApp } from '#lib/features/readings/context.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -150,7 +150,7 @@
 					if (ev.line) stageLine = ev.line;
 				}
 			});
-			await goto(`/readings/${reading.id}`, { replaceState: true });
+			await goto(`/readings/${reading.id}`, { replace: true });
 		} catch (e) {
 			failure = (e as Error).message || m.reading_error_generic();
 			step = 'ask';

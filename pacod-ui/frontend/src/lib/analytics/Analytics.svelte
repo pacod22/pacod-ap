@@ -5,7 +5,7 @@
 	 * Mounted once in the root `+layout.svelte`. Nothing here runs on the server
 	 * (`$effect` is browser-only), and nothing loads until the visitor has
 	 * decided — `hasAnalyticsConsent()` / `hasMarketingConsent()` in
-	 * `$lib/consent.ts` remain the definition of that, and this component is the
+	 * `#lib/consent.ts` remain the definition of that, and this component is the
 	 * only consumer.
 	 *
 	 * Two properties worth keeping when editing:
@@ -18,8 +18,8 @@
 	 *     reloaded page then simply never loads the tag again.
 	 */
 	import { afterNavigate } from '$app/navigation';
-	import { cookieConsent } from '$lib/stores/cookie-consent.svelte';
-	import type { PublicSiteConfig } from '$lib/server/site-config';
+	import { cookieConsent } from '#lib/stores/cookie-consent.svelte.ts';
+	import type { PublicSiteConfig } from '#lib/server/site-config.ts';
 	import {
 		initGoogleConsentDefaults,
 		updateGoogleConsent,

@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { hasRole } from '$lib/types/auth';
+import { hasRole } from '#lib/types/auth.ts';
 
 /**
  * Usage analytics — who uses what, per site, agent and user. Admin-only like

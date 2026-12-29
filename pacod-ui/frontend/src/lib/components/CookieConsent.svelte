@@ -9,11 +9,11 @@
 	// in law: "analytics" (audience measurement) and "marketing" (advertising and
 	// remarketing pixels). Enforced via hasAnalyticsConsent() / hasMarketingConsent().
 	import { untrack } from 'svelte';
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import { page } from '$app/state';
 	import { Cookie } from 'lucide-svelte';
-	import { cookieConsent, persistConsent } from '$lib/stores/cookie-consent.svelte';
-	import type { ConsentState } from '$lib/consent';
+	import { cookieConsent, persistConsent } from '#lib/stores/cookie-consent.svelte.ts';
+	import type { ConsentState } from '#lib/consent.ts';
 
 	let { initial }: { initial: ConsentState } = $props();
 

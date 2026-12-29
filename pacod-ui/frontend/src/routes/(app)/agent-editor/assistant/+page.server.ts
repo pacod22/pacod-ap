@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { hasRole } from '$lib/types/auth';
-import { AssistantStateSchema } from '$lib/features/agent-editor/queries';
+import { hasRole } from '#lib/types/auth.ts';
+import { AssistantStateSchema } from '#lib/features/agent-editor/queries.ts';
 
 // Global LLM configuration of the agent editor's AI assistant — superuser only,
 // like the rest of the editor (backend: require_superuser).

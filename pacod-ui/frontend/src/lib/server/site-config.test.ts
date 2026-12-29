@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEnv: Record<string, string | undefined> = {};
-vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
+vi.mock('#lib/server/env.ts', () => ({ env: mockEnv }));
 
 const { parseEventMap, indexNowKey, brandIcons, publicSiteConfig, siteText } =
 	await import('./site-config');

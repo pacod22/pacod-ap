@@ -9,9 +9,9 @@
  * `@id` anchors let the graph reference itself: the WebSite points its publisher
  * at the Organization instead of duplicating it on every page.
  */
-import { PLACEHOLDER_OPERATOR, type Operator } from '$lib/legal/operator';
-import type { Locale } from '$lib/paraglide/runtime';
-import type { PublicSiteConfig } from '$lib/server/site-config';
+import { PLACEHOLDER_OPERATOR, type Operator } from '#lib/legal/operator.ts';
+import type { Locale } from '#lib/paraglide/runtime.js';
+import type { PublicSiteConfig } from '#lib/server/site-config.ts';
 
 /** Stable node ids, so Organization/WebSite can be referenced rather than repeated. */
 export const organizationId = (origin: string) => `${origin}/#organization`;

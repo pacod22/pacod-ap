@@ -12,8 +12,8 @@
  * reachable only inside the Docker network, like the FastAPI /metrics endpoints.
  */
 
-import { register, activeSessions } from '$lib/server/metrics';
-import { identity } from '$lib/server/identity';
+import { register, activeSessions } from '#lib/server/metrics.ts';
+import { identity } from '#lib/server/identity.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async () => {

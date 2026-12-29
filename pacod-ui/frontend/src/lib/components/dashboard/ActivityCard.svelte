@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Activity as ActivityIcon } from 'lucide-svelte';
-	import { createActivityQuery } from '$lib/features/activity/queries';
-	import { m } from '$lib/paraglide/messages';
+	import { createActivityQuery } from '#lib/features/activity/queries.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	const activity = createActivityQuery();
 </script>

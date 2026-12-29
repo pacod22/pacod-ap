@@ -1,6 +1,6 @@
 <script lang="ts">
 	/** The caveats every analytics view needs next to its numbers. */
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import { Info } from 'lucide-svelte';
 
 	let { profileActive }: { profileActive: boolean } = $props();

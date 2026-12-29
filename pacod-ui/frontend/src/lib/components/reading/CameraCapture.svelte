@@ -22,8 +22,8 @@
 	 */
 	import { onDestroy } from 'svelte';
 	import { page } from '$app/state';
-	import { m } from '$lib/paraglide/messages';
-	import { useReadingApp } from '$lib/features/readings/context';
+	import { m } from '#lib/paraglide/messages.js';
+	import { useReadingApp } from '#lib/features/readings/context.ts';
 
 	interface Props {
 		/** The alignment overlay (the slot's `capture.guide`). */

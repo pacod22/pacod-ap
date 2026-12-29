@@ -2,10 +2,10 @@
 	// The archive: kept readings, the credits strip, and the only place a reading
 	// can be deleted. Deletion removes the photos from disk too, which is why it
 	// asks first.
-	import { invalidateAll } from '$app/navigation';
-	import { m } from '$lib/paraglide/messages';
-	import { deleteReading, photoUrl, type Reading } from '$lib/features/readings';
-	import { useReadingApp } from '$lib/features/readings/context';
+	import { refreshAll } from '$app/navigation';
+	import { m } from '#lib/paraglide/messages.js';
+	import { deleteReading, photoUrl, type Reading } from '#lib/features/readings/index.ts';
+	import { useReadingApp } from '#lib/features/readings/context.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -35,7 +35,7 @@
 		try {
 			await deleteReading(id);
 			confirming = null;
-			await invalidateAll();
+			await refreshAll();
 		} finally {
 			working = false;
 		}

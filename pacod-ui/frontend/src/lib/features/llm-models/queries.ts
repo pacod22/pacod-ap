@@ -14,7 +14,7 @@
 
 import { createQuery } from '@tanstack/svelte-query';
 import { z } from 'zod';
-import { api } from '$lib/api/client';
+import { api } from '#lib/api/client.ts';
 
 // ----- Schemas (mirror admin_api/schemas.py) -----------------------------
 export const LlmModelSchema = z.object({

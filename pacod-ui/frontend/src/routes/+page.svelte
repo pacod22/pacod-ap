@@ -1,23 +1,23 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { AGENT_ICONS } from '$lib/marketing/agent-icons';
+	import { AGENT_ICONS } from '#lib/marketing/agent-icons.ts';
 	// PACOD public landing page. Ported from the Claude Design "PACOD Landing Page"
 	// onto the app's Fiscus tokens + Paraglide i18n. Theme-aware: colours map to
 	// --color-* tokens (which flip with data-theme); brand showcase panels keep a
 	// literal teal so their white text stays readable in dark mode.
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale, setLocale, type Locale } from '$lib/paraglide/runtime';
-	import { companyLine, operatorOf } from '$lib/legal/operator';
-	import LanguageSwitcher from '$lib/components/layout/LanguageSwitcher.svelte';
-	import { theme } from '$lib/stores/theme.svelte';
-	import { userLabel, userInitial, hasAnyRole } from '$lib/types/auth';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale, setLocale, type Locale } from '#lib/paraglide/runtime.js';
+	import { companyLine, operatorOf } from '#lib/legal/operator.ts';
+	import LanguageSwitcher from '#lib/components/layout/LanguageSwitcher.svelte';
+	import { theme } from '#lib/stores/theme.svelte.ts';
+	import { userLabel, userInitial, hasAnyRole } from '#lib/types/auth.ts';
 	import { Sun, Moon, ChevronDown, Settings, LogOut } from 'lucide-svelte';
-	import Seo from '$lib/seo/Seo.svelte';
-	import SocialLinks from '$lib/components/social/SocialLinks.svelte';
-	import WhatsAppButton from '$lib/components/social/WhatsAppButton.svelte';
-	import { trackConversion } from '$lib/analytics/track';
-	import { onlyEnabled } from '$lib/i18n/enabled-locales';
-	import { SIGN_OUT_PATH, signInHref } from '$lib/auth-links';
+	import Seo from '#lib/seo/Seo.svelte';
+	import SocialLinks from '#lib/components/social/SocialLinks.svelte';
+	import WhatsAppButton from '#lib/components/social/WhatsAppButton.svelte';
+	import { trackConversion } from '#lib/analytics/track.ts';
+	import { onlyEnabled } from '#lib/i18n/enabled-locales.ts';
+	import { SIGN_OUT_PATH, signInHref } from '#lib/auth-links.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -130,7 +130,7 @@
 	// agents the platform ships: the `starter` demo agent and the optional tax
 	// example.
 	//
-	// `slug` points at the agent's public landing page (`$lib/marketing/agents`).
+	// `slug` points at the agent's public landing page (`#lib/marketing/agents/index.ts`).
 	// Anonymous visitors and crawlers follow that; a signed-in user still goes
 	// straight into the product via `appHref`, because sending someone who has
 	// already signed up to a sales page is a regression.

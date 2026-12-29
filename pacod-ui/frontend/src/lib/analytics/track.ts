@@ -9,9 +9,9 @@
  * Ids come from the `TagIds` of THIS deployment (`data.site.tags`), so a page
  * only ever reports to the accounts configured for it.
  */
-import { browser } from '$app/environment';
-import { cookieConsent } from '$lib/stores/cookie-consent.svelte';
-import type { TagIds } from '$lib/server/site-config';
+import { browser } from '$app/env';
+import { cookieConsent } from '#lib/stores/cookie-consent.svelte.ts';
+import type { TagIds } from '#lib/server/site-config.ts';
 import type { ConversionEvent } from './events';
 
 export type { ConversionEvent } from './events';

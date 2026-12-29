@@ -7,7 +7,7 @@
  *   <SITES_DIR>/<site>/static/              files served at /site-assets/ (icons, images)
  *
  * `<site>` is `SITE_ID` (default `pacod`). Without `SITES_DIR` nothing here is read:
- * the compiled placeholders (`$lib/legal/company.ts`) and documents stand in, as
+ * the compiled placeholders (`#lib/legal/company.ts`) and documents stand in, as
  * they always did.
  *
  * **Fail closed.** With `SITES_DIR` set, the directory and `operator.json` must
@@ -36,8 +36,8 @@
 import { readdirSync, realpathSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { z } from 'zod';
-import { baseLocale, locales, type Locale } from '$lib/paraglide/runtime';
-import { PLACEHOLDER_OPERATOR, type Operator } from '$lib/legal/operator';
+import { baseLocale, locales, type Locale } from '#lib/paraglide/runtime.js';
+import { PLACEHOLDER_OPERATOR, type Operator } from '#lib/legal/operator.ts';
 import { isMissing, read, readStrict, SiteDataError, zodProblems } from './data-file';
 import { DEFAULT_SITE_ID, parseSite, siteDir, siteId, sitesDir, type Site } from './site';
 

@@ -9,7 +9,7 @@
  *
  * `ANALYTICS_TRACKING_ENABLED=false` switches both sinks off.
  */
-import { env } from '$env/dynamic/private';
+import { env } from '#lib/server/env.ts';
 import { logger } from './logger';
 
 const FLUSH_INTERVAL_MS = 10_000;

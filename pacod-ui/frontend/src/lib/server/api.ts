@@ -11,13 +11,13 @@
  * where the session cookie is exchanged for the Bearer token.
  */
 
-import { env } from '$env/dynamic/private';
-import { createLogger, elapsed, stripQuery } from '$lib/server/logger';
+import { env } from '#lib/server/env.ts';
+import { createLogger, elapsed, stripQuery } from '#lib/server/logger.ts';
 
 const logger = createLogger('api');
-import { isAdminApiPath } from '$lib/server/admin-paths';
-import { currentSite, INTERNAL_HEADER, SITE_HEADER } from '$lib/server/site';
-import type { ClientContext } from '$lib/server/auth';
+import { isAdminApiPath } from '#lib/server/admin-paths.ts';
+import { currentSite, INTERNAL_HEADER, SITE_HEADER } from '#lib/server/site.ts';
+import type { ClientContext } from '#lib/server/auth.ts';
 
 const BACKEND = env.API_INTERNAL_URL ?? 'http://localhost:8000';
 const ADMIN_BACKEND = env.ADMIN_API_INTERNAL_URL ?? 'http://localhost:3001';

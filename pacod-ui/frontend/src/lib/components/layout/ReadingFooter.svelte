@@ -3,11 +3,11 @@
 	// The reading app's footer: a centred line at the end of the page, on the
 	// reading app's own tokens. The site's legal pages, never the platform's agents;
 	// "get the app" when there is an app to get (the layout's `appOffered`).
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { companyLine, operatorOf } from '$lib/legal/operator';
-	import { cookieConsent } from '$lib/stores/cookie-consent.svelte';
-	import { useReadingApp } from '$lib/features/readings/context';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { companyLine, operatorOf } from '#lib/legal/operator.ts';
+	import { cookieConsent } from '#lib/stores/cookie-consent.svelte.ts';
+	import { useReadingApp } from '#lib/features/readings/context.ts';
 
 	const app = useReadingApp();
 	const year = String(new Date().getFullYear());

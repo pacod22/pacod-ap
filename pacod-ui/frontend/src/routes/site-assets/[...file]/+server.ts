@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { error } from '@sveltejs/kit';
-import { siteAssetFile } from '$lib/server/site-data';
+import { siteAssetFile } from '#lib/server/site-data.ts';
 import type { RequestHandler } from './$types';
 
 const TYPES: Record<string, string> = {

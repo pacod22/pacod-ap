@@ -1,9 +1,9 @@
 import { renderSVG } from 'uqr';
 import type { PageServerLoad } from './$types';
-import { logger } from '$lib/server/logger';
-import { site } from '$lib/server/site';
-import { absoluteUrl, siteText } from '$lib/server/site-config';
-import { PublicAppInfoSchema, type PublicAppInfo } from '$lib/features/app-releases/public';
+import { logger } from '#lib/server/logger.ts';
+import { site } from '#lib/server/site.ts';
+import { absoluteUrl, siteText } from '#lib/server/site-config.ts';
+import { PublicAppInfoSchema, type PublicAppInfo } from '#lib/features/app-releases/public.ts';
 
 /**
  * "Get the app" (/app): the platform's Android app — the current test build

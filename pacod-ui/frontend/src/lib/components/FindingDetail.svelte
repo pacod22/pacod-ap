@@ -17,15 +17,15 @@
 		Check,
 		AlertTriangle
 	} from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import type { LoopFinding, TurnAnalysis } from '$lib/features/loop/queries';
+	import Button from '#lib/components/ui/Button.svelte';
+	import type { LoopFinding, TurnAnalysis } from '#lib/features/loop/queries.ts';
 	import {
 		createGoldenTestMutation,
 		updateFindingDispositionMutation
-	} from '$lib/features/loop/queries';
-	import { createCandidateMutation } from '$lib/features/kb-candidates/queries';
-	import { createDirectiveMutation } from '$lib/features/directives/queries';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/loop/queries.ts';
+	import { createCandidateMutation } from '#lib/features/kb-candidates/queries.ts';
+	import { createDirectiveMutation } from '#lib/features/directives/queries.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let {
 		finding,

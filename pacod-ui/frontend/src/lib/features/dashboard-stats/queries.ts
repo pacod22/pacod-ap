@@ -8,7 +8,7 @@
 
 import { createQuery } from '@tanstack/svelte-query';
 import { z } from 'zod';
-import { api } from '$lib/api/client';
+import { api } from '#lib/api/client.ts';
 
 export const DashboardStatsSchema = z.object({
 	sources_total: z.number(),

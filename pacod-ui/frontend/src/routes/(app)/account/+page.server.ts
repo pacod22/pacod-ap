@@ -1,9 +1,9 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { createLogger } from '$lib/server/logger';
+import { createLogger } from '#lib/server/logger.ts';
 
 const logger = createLogger('account');
-import { identity } from '$lib/server/identity';
+import { identity } from '#lib/server/identity.ts';
 
 export interface NewsletterSubscriptionInfo {
 	profile_id: string;

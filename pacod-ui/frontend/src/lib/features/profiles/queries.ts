@@ -18,8 +18,8 @@
 
 import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 import { z } from 'zod';
-import { env } from '$env/dynamic/public';
-import { api } from '$lib/api/client';
+import { PUBLIC_DEFAULT_PROFILE_ID } from '$app/env/public';
+import { api } from '#lib/api/client.ts';
 
 /**
  * The platform's default profile: the generic `starter` demo agent, unless the
@@ -29,7 +29,7 @@ import { api } from '$lib/api/client';
  * Admin pages fall back to it when no scope is selected; it is the one profile
  * that can never be deleted.
  */
-export const DEFAULT_PROFILE_ID = env.PUBLIC_DEFAULT_PROFILE_ID?.trim() || 'starter';
+export const DEFAULT_PROFILE_ID = PUBLIC_DEFAULT_PROFILE_ID?.trim() || 'starter';
 
 // ----- Schemas (mirror admin_api/schemas.py ProfileRead) ----------------
 export const ProfileSchema = z.object({

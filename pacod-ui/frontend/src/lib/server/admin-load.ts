@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { ZodSchema } from 'zod';
-import { hasRole } from '$lib/types/auth';
+import { hasRole } from '#lib/types/auth.ts';
 
 /**
  * The SSR load every admin list page repeated verbatim: 403 unless admin, fetch

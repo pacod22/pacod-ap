@@ -7,15 +7,15 @@
 	// On a reading site (site.json `kind: reading`) the brand is the site's and the
 	// footer links only its own pages: the platform's agents are not served there.
 	// The copyright line names the site on every site.
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale, setLocale, type Locale } from '$lib/paraglide/runtime';
-	import { companyLine, operatorOf } from '$lib/legal/operator';
-	import LanguageSwitcher from '$lib/components/layout/LanguageSwitcher.svelte';
-	import SocialLinks from '$lib/components/social/SocialLinks.svelte';
-	import WhatsAppButton from '$lib/components/social/WhatsAppButton.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale, setLocale, type Locale } from '#lib/paraglide/runtime.js';
+	import { companyLine, operatorOf } from '#lib/legal/operator.ts';
+	import LanguageSwitcher from '#lib/components/layout/LanguageSwitcher.svelte';
+	import SocialLinks from '#lib/components/social/SocialLinks.svelte';
+	import WhatsAppButton from '#lib/components/social/WhatsAppButton.svelte';
 	import { page } from '$app/state';
-	import { onlyEnabled } from '$lib/i18n/enabled-locales';
-	import { theme } from '$lib/stores/theme.svelte';
+	import { onlyEnabled } from '#lib/i18n/enabled-locales.ts';
+	import { theme } from '#lib/stores/theme.svelte.ts';
 	import { Sun, Moon } from 'lucide-svelte';
 
 	let { children }: { children: import('svelte').Snippet } = $props();

@@ -20,7 +20,7 @@ export interface SitemapEntry {
 	localized: boolean;
 }
 
-/** Built-in agent page slugs (`$lib/marketing/agents`) — the sitemap's fallback when
+/** Built-in agent page slugs (`#lib/marketing/agents/index.ts`) — the sitemap's fallback when
  *  the backend's public agent list is unreachable. */
 export const AGENT_SLUGS = ['starter', 'tax'] as const;
 

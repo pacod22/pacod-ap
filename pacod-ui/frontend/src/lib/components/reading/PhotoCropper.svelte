@@ -15,7 +15,7 @@
 	 * which keeps the letterbox out of the pointer maths entirely — the box IS the
 	 * picture, so a pointer offset within it is already image space.
 	 */
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 
 	interface Props {
 		/** Object URL of the ORIGINAL photo — cropping is always from the full frame. */

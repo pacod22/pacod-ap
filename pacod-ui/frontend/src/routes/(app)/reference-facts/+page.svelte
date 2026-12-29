@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { DEFAULT_PROFILE_ID } from '$lib/features/profiles/queries';
+	import { DEFAULT_PROFILE_ID } from '#lib/features/profiles/queries.ts';
 	import { Plus, Trash2, Pencil, X, Check, Search, Download, Upload } from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		VALUE_TYPES,
 		createReferenceFactListQuery,
@@ -16,10 +16,10 @@
 		type ReferenceFact,
 		type ReferenceFactFields,
 		type ValueType
-	} from '$lib/features/reference-facts/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
+	} from '#lib/features/reference-facts/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 
 	let filterCategory = $state('');
 	let filterYear = $state('');

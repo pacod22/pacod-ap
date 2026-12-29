@@ -6,8 +6,8 @@
 		createDebugTurnStepsQuery,
 		fetchDebugInteraction,
 		type DebugInteractionRead
-	} from '$lib/features/debug-console/queries';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/debug-console/queries.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	const turnId = $derived(page.params.turn_id ?? '');
 

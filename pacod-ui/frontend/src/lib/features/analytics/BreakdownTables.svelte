@@ -1,6 +1,6 @@
 <script lang="ts">
 	/** By-domain, by-domain×agent and by-model tables, shared by both analytics pages. */
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import type { Overview } from './queries';
 	import { num, usd, compact, pct, fmtDuration, avgDwell, siteLabel } from './format';
 

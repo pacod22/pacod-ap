@@ -1,7 +1,7 @@
 <script lang="ts">
 	/** KPI tiles shared by the analytics overview and the per-user page. */
-	import { m } from '$lib/paraglide/messages';
-	import GatewayConsoleLink from '$lib/components/gateway/GatewayConsoleLink.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import GatewayConsoleLink from '#lib/components/gateway/GatewayConsoleLink.svelte';
 	import type { Metrics } from './queries';
 	import { num, usd, compact, pct, fmtDuration, errorRate, avgDwell } from './format';
 

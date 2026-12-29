@@ -20,7 +20,7 @@
  * before this handler runs.
  */
 
-import { hasRole } from '$lib/types/auth';
+import { hasRole } from '#lib/types/auth.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals }) => {

@@ -7,7 +7,7 @@
 	 * `{#if}` around it toggles) the old chart is destroyed and a new one built,
 	 * so it never keeps drawing into a detached canvas.
 	 */
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import {
 		Chart,
 		BarController,

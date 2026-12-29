@@ -32,7 +32,7 @@
 <script lang="ts">
 	import { Handle, Position } from '@xyflow/svelte';
 	import { CircleAlert, TriangleAlert } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import { categoryLabel } from './labels';
 
 	let { data }: { data: NodeCardData } = $props();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trustedOriginsFor } from '../../../svelte.config.js';
+import { trustedOriginsFor } from './csrf-origins';
 
 describe('the CSRF trusted origins (build time)', () => {
 	it('take every issuer of ID_ISSUERS and ID_ISSUER, as origins, once each', () => {

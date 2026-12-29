@@ -5,7 +5,7 @@
 	// Shared by the floating LanguageChip and the language row on /me, so
 	// the four SVGs exist once. `size` scales both axes; the 3:2 ratio is fixed
 	// by the viewBox.
-	import type { Locale } from '$lib/paraglide/runtime';
+	import type { Locale } from '#lib/paraglide/runtime.js';
 
 	let { code, size = '1.125rem' }: { code: Locale; size?: string } = $props();
 </script>

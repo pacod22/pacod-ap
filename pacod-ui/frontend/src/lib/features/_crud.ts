@@ -6,7 +6,7 @@
  */
 import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 import type { ZodSchema } from 'zod';
-import { api } from '$lib/api/client';
+import { api } from '#lib/api/client.ts';
 
 export interface CrudKeys<F> {
 	all: readonly string[];

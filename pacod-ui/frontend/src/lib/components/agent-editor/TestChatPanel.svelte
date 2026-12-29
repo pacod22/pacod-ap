@@ -5,14 +5,14 @@
 	 * rendering on purpose: this is a test console, not the product chat.
 	 */
 	import { Send, RefreshCw, Square } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
-	import Button from '$lib/components/ui/Button.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		isAbortError,
 		resolveChatError,
 		streamChat,
 		type ConversationMessage
-	} from '$lib/features/chat';
+	} from '#lib/features/chat/index.ts';
 
 	interface Props {
 		profileId: string;

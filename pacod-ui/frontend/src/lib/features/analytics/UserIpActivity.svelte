@@ -5,7 +5,7 @@
 	 * on the backend. Admin-only, like the page it sits on. Not filtered by the
 	 * page's range/site/profile filters: the log has its own retention window.
 	 */
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import { ChevronLeft, ChevronRight } from 'lucide-svelte';
 	import {
 		ACTIVITY_ACTIONS,

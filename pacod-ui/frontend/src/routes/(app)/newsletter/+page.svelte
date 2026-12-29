@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { Plus, Trash2, Check, X, Play, Send, RefreshCw } from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		createNewsletterConfigQuery,
 		updateNewsletterConfigMutation,
@@ -21,9 +21,9 @@
 		type NewsletterRunRequest,
 		type NewsletterSource,
 		type SourceCreateInput
-	} from '$lib/features/newsletter/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { m } from '$lib/paraglide/messages';
+	} from '#lib/features/newsletter/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	let { data } = $props();
 

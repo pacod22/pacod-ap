@@ -1,8 +1,12 @@
 import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
-import { signInHref } from '$lib/auth-links';
-import { getLocale } from '$lib/paraglide/runtime';
-import { MyProfileListSchema, chatProfiles, type MyProfile } from '$lib/features/profiles/queries';
+import { signInHref } from '#lib/auth-links.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import {
+	MyProfileListSchema,
+	chatProfiles,
+	type MyProfile
+} from '#lib/features/profiles/queries.ts';
 
 /**
  * Belt-and-suspenders. hooks.server.ts already redirects unauthenticated

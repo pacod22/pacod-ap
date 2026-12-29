@@ -3,8 +3,8 @@
 	// defined in (marketing)/+layout.svelte. Prose strings are trusted, static,
 	// hand-authored content (see types.ts) rendered with {@html}; interactive
 	// pieces are typed blocks rendered as real markup.
-	import { m } from '$lib/paraglide/messages';
-	import { cookieConsent } from '$lib/stores/cookie-consent.svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import { cookieConsent } from '#lib/stores/cookie-consent.svelte.ts';
 	import type { LegalDoc } from './types';
 
 	let { doc }: { doc: LegalDoc } = $props();

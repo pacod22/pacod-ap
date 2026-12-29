@@ -7,9 +7,9 @@
 	 * The same URLs feed the Organization `sameAs` in the site JSON-LD, so search
 	 * engines and visitors are told the same thing from one source.
 	 */
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import { BRAND_ICONS, type BrandKey } from './brand-icons';
-	import type { PublicSiteConfig } from '$lib/server/site-config';
+	import type { PublicSiteConfig } from '#lib/server/site-config.ts';
 
 	let {
 		site,

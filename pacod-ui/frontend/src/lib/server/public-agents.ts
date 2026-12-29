@@ -7,11 +7,11 @@
  * The API is authoritative whenever it answers: an agent an admin hid or
  * unpublished must disappear from the landing page, its /agents page and the
  * sitemap. Only when it is UNREACHABLE (`null`) do callers fall back to the
- * hand-written modules in `$lib/marketing/agents`, so a backend blip never
+ * hand-written modules in `#lib/marketing/agents/index.ts`, so a backend blip never
  * blanks the public site.
  */
-import { env } from '$env/dynamic/private';
-import type { AgentDefinition, AgentPage } from '$lib/marketing/agents';
+import { env } from '#lib/server/env.ts';
+import type { AgentDefinition, AgentPage } from '#lib/marketing/agents/index.ts';
 
 const TIMEOUT_MS = 1500;
 

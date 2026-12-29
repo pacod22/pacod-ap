@@ -4,13 +4,13 @@
 	// What is NOT here is the point: no agent list, no profile picker, no
 	// newsletter section, no roles or user id. The reading app knows one agent,
 	// and the visitor never learns there are others.
-	import { SIGN_OUT_PATH } from '$lib/auth-links';
-	import { getLocale, setLocale, type Locale } from '$lib/paraglide/runtime';
-	import { m } from '$lib/paraglide/messages';
-	import LanguageFlag from '$lib/components/reading/LanguageFlag.svelte';
+	import { SIGN_OUT_PATH } from '#lib/auth-links.ts';
+	import { getLocale, setLocale, type Locale } from '#lib/paraglide/runtime.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import LanguageFlag from '#lib/components/reading/LanguageFlag.svelte';
 	import { page } from '$app/state';
-	import { userLabel, userInitial } from '$lib/types/auth';
-	import { useReadingApp } from '$lib/features/readings/context';
+	import { userLabel, userInitial } from '#lib/types/auth.ts';
+	import { useReadingApp } from '#lib/features/readings/context.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

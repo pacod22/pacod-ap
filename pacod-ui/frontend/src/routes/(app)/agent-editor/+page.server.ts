@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { hasRole } from '$lib/types/auth';
-import { AgentListSchema, RegistrySchema } from '$lib/features/agent-editor/queries';
+import { hasRole } from '#lib/types/auth.ts';
+import { AgentListSchema, RegistrySchema } from '#lib/features/agent-editor/queries.ts';
 
 // The visual agent editor is SUPERUSER-only (backend: require_superuser on every
 // /api/v1/agent-editor route — this gate only keeps the page from rendering).

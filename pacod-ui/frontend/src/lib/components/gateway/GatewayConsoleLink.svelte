@@ -5,9 +5,9 @@
 	 * sends X-Frame-Options: DENY. Renders nothing without an http(s) URL.
 	 */
 	import { ExternalLink } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
-	import { safeExternalUrl } from '$lib/utils/external-url';
-	import { cn } from '$lib/utils/cn';
+	import { m } from '#lib/paraglide/messages.js';
+	import { safeExternalUrl } from '#lib/utils/external-url.ts';
+	import { cn } from '#lib/utils/cn.ts';
 
 	let {
 		href,

@@ -5,13 +5,13 @@
 	// Three states, not two: being signed in and having a reading agent are
 	// separate facts. A signed-in visitor without one gets an explanation rather
 	// than the door, whose button would lead in a circle back here.
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { page } from '$app/state';
-	import { signInHref } from '$lib/auth-links';
-	import Seo from '$lib/seo/Seo.svelte';
-	import { svgDataUrl } from '$lib/features/readings';
-	import { useReadingApp } from '$lib/features/readings/context';
+	import { signInHref } from '#lib/auth-links.ts';
+	import Seo from '#lib/seo/Seo.svelte';
+	import { svgDataUrl } from '#lib/features/readings/index.ts';
+	import { useReadingApp } from '#lib/features/readings/context.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

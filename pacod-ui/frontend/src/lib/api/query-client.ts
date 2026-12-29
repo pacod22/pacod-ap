@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/svelte-query';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 /**
  * Single QueryClient per app instance. SSR-friendly: the query cache

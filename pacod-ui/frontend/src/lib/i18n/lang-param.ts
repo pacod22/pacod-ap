@@ -22,7 +22,7 @@
  * while the client walks the strategy array in order. Listing
  * `custom-searchparam` FIRST in `vite.config.ts` is what makes the two agree.
  */
-import { locales, type Locale } from '$lib/paraglide/runtime';
+import { locales, type Locale } from '#lib/paraglide/runtime.js';
 
 /** The Paraglide strategy name. Must match the entry in `vite.config.ts`. */
 export const LANG_PARAM_STRATEGY = 'custom-searchparam';

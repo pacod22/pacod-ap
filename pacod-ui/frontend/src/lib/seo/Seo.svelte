@@ -12,9 +12,9 @@
 	 * so they live in the root `+layout.svelte`.
 	 */
 	import { page } from '$app/state';
-	import { getLocale, locales, type Locale } from '$lib/paraglide/runtime';
-	import { localeFromSearch } from '$lib/i18n/lang-param';
-	import type { PublicSiteConfig } from '$lib/server/site-config';
+	import { getLocale, locales, type Locale } from '#lib/paraglide/runtime.js';
+	import { localeFromSearch } from '#lib/i18n/lang-param.ts';
+	import type { PublicSiteConfig } from '#lib/server/site-config.ts';
 	import { OG_LOCALE, normalizePath, localizedUrl, defaultUrl, type SeoMeta } from './types';
 
 	let {

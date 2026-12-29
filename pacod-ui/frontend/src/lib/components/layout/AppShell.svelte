@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import SiteFooter from '$lib/components/layout/SiteFooter.svelte';
+	import SiteFooter from '#lib/components/layout/SiteFooter.svelte';
 	import {
 		Database,
 		Boxes,
@@ -40,14 +40,14 @@
 		Camera,
 		TabletSmartphone
 	} from 'lucide-svelte';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { profilesQuery, shortNameFor, type MyProfile } from '$lib/features/profiles/queries';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { cn } from '$lib/utils/cn';
-	import { userLabel, userInitial, hasRole, type User, type Role } from '$lib/types/auth';
-	import { theme } from '$lib/stores/theme.svelte';
-	import { sidebar } from '$lib/stores/sidebar.svelte';
-	import { m } from '$lib/paraglide/messages';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { profilesQuery, shortNameFor, type MyProfile } from '#lib/features/profiles/queries.ts';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { cn } from '#lib/utils/cn.ts';
+	import { userLabel, userInitial, hasRole, type User, type Role } from '#lib/types/auth.ts';
+	import { theme } from '#lib/stores/theme.svelte.ts';
+	import { sidebar } from '#lib/stores/sidebar.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import LanguageSwitcher from './LanguageSwitcher.svelte';
 
 	interface Props {

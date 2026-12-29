@@ -6,7 +6,7 @@
 	 * select, exactly like the LLM Usage tab: when set, the select is replaced by
 	 * a read-only indicator.
 	 */
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import { X } from 'lucide-svelte';
 	import { ANALYTICS_SITES, createAnalyticsSitesQuery } from './queries';
 	import { RANGES, DEFAULT_RANGE, siteLabel } from './format';

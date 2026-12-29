@@ -8,8 +8,8 @@
 	 * Superusers change the connection; admins see it and may test it.
 	 */
 	import { CircleCheck, CircleX, Plug, RotateCcw } from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { m } from '$lib/paraglide/messages';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import {
 		BROKER_NUMBER_FIELDS,
 		BROKER_TEXT_FIELDS,
@@ -23,7 +23,7 @@
 		type BrokerNumberField,
 		type BrokerProbe,
 		type BrokerTextField
-	} from '$lib/features/broker/queries';
+	} from '#lib/features/broker/queries.ts';
 
 	let { initial, canEdit }: { initial: BrokerConfig; canEdit: boolean } = $props();
 

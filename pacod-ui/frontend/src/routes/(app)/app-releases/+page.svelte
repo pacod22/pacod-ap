@@ -13,7 +13,7 @@
 	 * another package). Uploads are chunked (see uploadApk).
 	 */
 	import { X } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import {
 		createAppReleaseListQuery,
 		deleteReleaseMutation,
@@ -28,8 +28,8 @@
 		type AppRelease,
 		type MobileAppSettings,
 		type NoteLanguage
-	} from '$lib/features/app-releases/queries';
-	import { androidVersion, formatBytes } from '$lib/features/app-releases/format';
+	} from '#lib/features/app-releases/queries.ts';
+	import { androidVersion, formatBytes } from '#lib/features/app-releases/format.ts';
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import type { PageData } from './$types';
 

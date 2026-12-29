@@ -1,16 +1,16 @@
 <script lang="ts">
-	import ManagedNotice from '$lib/components/agent-editor/ManagedNotice.svelte';
+	import ManagedNotice from '#lib/components/agent-editor/ManagedNotice.svelte';
 	import { untrack } from 'svelte';
 	import { Zap, Save, Trash2, BarChart3 } from 'lucide-svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import { m } from '$lib/paraglide/messages';
+	import Button from '#lib/components/ui/Button.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 	import {
 		createResponseCacheQuery,
 		updateResponseCacheMutation,
 		clearResponseCacheMutation,
 		type ResponseCachePatch
-	} from '$lib/features/response-cache/queries';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
+	} from '#lib/features/response-cache/queries.ts';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
 
 	let { data } = $props();
 

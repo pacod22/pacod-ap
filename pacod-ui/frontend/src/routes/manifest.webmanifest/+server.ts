@@ -5,8 +5,8 @@
  * colours and the start page follow each site (`SITE_NAME`, site.json), so a new
  * deployment needs no new asset.
  */
-import { publicSiteConfig } from '$lib/server/site-config';
-import { site } from '$lib/server/site';
+import { publicSiteConfig } from '#lib/server/site-config.ts';
+import { site } from '#lib/server/site.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = ({ url, setHeaders }) => {

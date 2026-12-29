@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mainLlmsTxt } from './llms';
-import { AGENT_PAGES } from '$lib/marketing/agents';
-import { PLACEHOLDER_OPERATOR } from '$lib/legal/operator';
+import { AGENT_PAGES } from '#lib/marketing/agents/index.ts';
+import { PLACEHOLDER_OPERATOR } from '#lib/legal/operator.ts';
 
 const main = { origin: 'https://www.pacod.io', siteName: 'PACOD' };
 

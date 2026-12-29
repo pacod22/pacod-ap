@@ -6,7 +6,7 @@
 
 import { createQuery } from '@tanstack/svelte-query';
 import { z } from 'zod';
-import { api } from '$lib/api/client';
+import { api } from '#lib/api/client.ts';
 
 export const ActivitySchema = z.object({
 	last_24h: z.number(),

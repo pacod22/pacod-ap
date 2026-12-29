@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { DEFAULT_PROFILE_ID } from '$lib/features/profiles/queries';
-	import { browser } from '$app/environment';
+	import { DEFAULT_PROFILE_ID } from '#lib/features/profiles/queries.ts';
+	import { browser } from '$app/env';
 	import { Plus, Trash2, Pencil, Layers } from 'lucide-svelte';
-	import { hasRole } from '$lib/types/auth';
-	import Button from '$lib/components/ui/Button.svelte';
+	import { hasRole } from '#lib/types/auth.ts';
+	import Button from '#lib/components/ui/Button.svelte';
 	import {
 		profilesQuery,
 		gatewayAgentsQuery,
@@ -15,9 +15,9 @@
 		type GatewayBadge,
 		type Profile,
 		type ProfileCreateInput
-	} from '$lib/features/profiles/queries';
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
+	} from '#lib/features/profiles/queries.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 
 	// Native language names for the per-locale short-name inputs (endonyms — not
 	// translated, matching the language switcher).

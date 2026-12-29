@@ -19,8 +19,8 @@
 
 import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 import { z } from 'zod';
-import { api } from '$lib/api/client';
-import { createCrudResource, filterParams } from '$lib/features/_crud';
+import { api } from '#lib/api/client.ts';
+import { createCrudResource, filterParams } from '#lib/features/_crud.ts';
 
 // ----- Schemas (mirror admin_api/schemas.py ReferenceFact*) ---------------
 export const VALUE_TYPES = [

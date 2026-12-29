@@ -11,7 +11,7 @@
  */
 
 import { z } from 'zod';
-import { createCrudResource } from '$lib/features/_crud';
+import { createCrudResource } from '#lib/features/_crud.ts';
 
 // ----- Schemas (mirror admin_api/schemas.py DirectiveRead) ---------------
 export const DirectiveSchema = z.object({

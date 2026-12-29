@@ -2,12 +2,12 @@
 	/** One user's usage: KPIs, a daily chart, breakdowns, top pages/API routes, errors,
 	 *  IP addresses and the activity log. Devices (sign-in sessions) are pacod-id's: a link. */
 	import { page } from '$app/state';
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { ArrowLeft, UserRound } from 'lucide-svelte';
-	import { selectedProfile } from '$lib/stores/selectedProfile.svelte';
-	import { profilesQuery, shortNameFor } from '$lib/features/profiles/queries';
-	import { createAnalyticsUserQuery } from '$lib/features/analytics/queries';
+	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
+	import { profilesQuery, shortNameFor } from '#lib/features/profiles/queries.ts';
+	import { createAnalyticsUserQuery } from '#lib/features/analytics/queries.ts';
 	import {
 		rangeById,
 		bucketFor,
@@ -19,15 +19,15 @@
 		fmtDateTime,
 		siteLabel,
 		COLORS
-	} from '$lib/features/analytics/format';
-	import FilterBar from '$lib/features/analytics/FilterBar.svelte';
-	import KpiGrid from '$lib/features/analytics/KpiGrid.svelte';
-	import BreakdownTables from '$lib/features/analytics/BreakdownTables.svelte';
-	import DataNotes from '$lib/features/analytics/DataNotes.svelte';
-	import TimeSeriesChart from '$lib/features/analytics/TimeSeriesChart.svelte';
-	import UserIpActivity from '$lib/features/analytics/UserIpActivity.svelte';
-	import GatewayConsoleLink from '$lib/components/gateway/GatewayConsoleLink.svelte';
-	import GatewayErrorNotice from '$lib/components/gateway/GatewayErrorNotice.svelte';
+	} from '#lib/features/analytics/format.ts';
+	import FilterBar from '#lib/features/analytics/FilterBar.svelte';
+	import KpiGrid from '#lib/features/analytics/KpiGrid.svelte';
+	import BreakdownTables from '#lib/features/analytics/BreakdownTables.svelte';
+	import DataNotes from '#lib/features/analytics/DataNotes.svelte';
+	import TimeSeriesChart from '#lib/features/analytics/TimeSeriesChart.svelte';
+	import UserIpActivity from '#lib/features/analytics/UserIpActivity.svelte';
+	import GatewayConsoleLink from '#lib/components/gateway/GatewayConsoleLink.svelte';
+	import GatewayErrorNotice from '#lib/components/gateway/GatewayErrorNotice.svelte';
 	import type { PageData } from './$types';
 
 	let { data: pageData }: { data: PageData } = $props();

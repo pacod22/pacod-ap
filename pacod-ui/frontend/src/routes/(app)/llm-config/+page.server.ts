@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { hasRole } from '$lib/types/auth';
-import { LLMConfigSchema } from '$lib/features/llm-config/queries';
+import { hasRole } from '#lib/types/auth.ts';
+import { LLMConfigSchema } from '#lib/features/llm-config/queries.ts';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!hasRole(locals.user, 'admin')) {

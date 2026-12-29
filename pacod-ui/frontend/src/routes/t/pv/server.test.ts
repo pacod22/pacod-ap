@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const pushed: unknown[] = [];
-vi.mock('$lib/server/telemetry-sink', () => ({
+vi.mock('#lib/server/telemetry-sink.ts', () => ({
 	pageViewSink: { push: (row: unknown) => pushed.push(row) }
 }));
-vi.mock('$lib/server/site', () => ({ currentSite: () => 'pacod' }));
+vi.mock('#lib/server/site.ts', () => ({ currentSite: () => 'pacod' }));
 
 import { POST } from './+server';
-import { CONSENT_COOKIE, serializeConsent } from '$lib/consent';
+import { CONSENT_COOKIE, serializeConsent } from '#lib/consent.ts';
 
 const PV = '0b8f7c6e-2d4a-4f1b-9a3e-5c6d7e8f9a0b';
 const BROWSER = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15';

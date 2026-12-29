@@ -79,8 +79,8 @@ pacod-ap runs next to two sibling projects, both Apache-2.0:
 └── pacod-gw/    the gateway (includes vendor/pacod-id)
 ```
 
-On the host: Docker with Compose v2, GNU make, Python 3, `openssl`, `curl` and `jq`; Node 22 for
-the frontend tests; a Rust toolchain for `make gw-smoke` (it builds the gateway's smoke client);
+On the host: Docker with Compose v2, GNU make, Python 3, `openssl`, `curl` and `jq`; Node 22 (22.17 or
+later) for the frontend tests; a Rust toolchain for `make gw-smoke` (it builds the gateway's smoke client);
 `rsync` and `uv` only to re-vendor pacod-id. Docker needs about 8 GB of memory and 20 GB of disk
 for the full stack (the CPU ingestion image alone is ~10 GB; `LOCAL_EMBEDDINGS_BACKEND=hash` in
 `pacod-api/.env.local` skips the 2 GB embedding model).

@@ -5,8 +5,8 @@
 	 * Renders nothing when there is no error.
 	 */
 	import { AlertTriangle } from 'lucide-svelte';
-	import { m } from '$lib/paraglide/messages';
-	import { cn } from '$lib/utils/cn';
+	import { m } from '#lib/paraglide/messages.js';
+	import { cn } from '#lib/utils/cn.ts';
 
 	let {
 		error,

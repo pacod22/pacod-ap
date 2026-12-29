@@ -5,9 +5,9 @@
 	 * production release with "Show on landing page" ticked appears on the public
 	 * site (and in the sitemap) without a frontend deploy.
 	 */
-	import { m } from '$lib/paraglide/messages';
-	import type { AgentGraph, Issue } from '$lib/features/agent-editor/queries';
-	import { AGENT_ICONS, AGENT_ICON_NAMES } from '$lib/marketing/agent-icons';
+	import { m } from '#lib/paraglide/messages.js';
+	import type { AgentGraph, Issue } from '#lib/features/agent-editor/queries.ts';
+	import { AGENT_ICONS, AGENT_ICON_NAMES } from '#lib/marketing/agent-icons.ts';
 
 	interface Props {
 		graph: AgentGraph;

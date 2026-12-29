@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Zap, TrendingUp } from 'lucide-svelte';
-	import { createQuotaQuery } from '$lib/features/quota/queries';
-	import { m } from '$lib/paraglide/messages';
+	import { createQuotaQuery } from '#lib/features/quota/queries.ts';
+	import { m } from '#lib/paraglide/messages.js';
 
 	// Self-contained: TanStack Query dedupes by key, so multiple instances
 	// (dashboard + account) share one fetch.

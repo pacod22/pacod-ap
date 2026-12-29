@@ -10,10 +10,10 @@
  * but the queue stub ships inside our own bundle, so the CSP only has to allow
  * the vendor's HOST — no inline-script allowance is needed for tracking.
  *
- * Hosts must be permitted by the CSP; see `$lib/server/csp.ts`, which derives
+ * Hosts must be permitted by the CSP; see `#lib/server/csp.ts`, which derives
  * them from the same env ids that gate the loaders here.
  */
-import type { TagIds } from '$lib/server/site-config';
+import type { TagIds } from '#lib/server/site-config.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type AnyWindow = Window & Record<string, any>;

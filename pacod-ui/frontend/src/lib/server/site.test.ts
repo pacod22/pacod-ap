@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEnv: Record<string, string | undefined> = {};
-vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
+vi.mock('#lib/server/env.ts', () => ({ env: mockEnv }));
 
 const { currentSite, defaultSite, isAllowedPath, parseSite, redirectFor, site } =
 	await import('./site');
