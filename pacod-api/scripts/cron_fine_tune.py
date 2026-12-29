@@ -37,10 +37,9 @@ Model format note
 -----------------
 Training uses sentence-transformers. The saved checkpoint (SentenceTransformer
 layout: modules.json + 1_Pooling/ + transformer weights) is passed verbatim
-to the embeddings service POST /reload which loads it via BGEM3FlagModel.
-BGEM3FlagModel calls AutoModel.from_pretrained() on the root directory and
-only uses the dense CLS embedding path, so it loads successfully from a
-SentenceTransformer save; sparse/colbert heads are re-initialised but unused.
+to the embeddings service POST /reload which loads it via BGEEmbedder
+(app/core/bge.py). That calls AutoModel.from_pretrained() on the root directory
+and uses the dense CLS embedding, so it loads from a SentenceTransformer save.
 Verify this round-trip on your hardware before trusting production deploys.
 """
 

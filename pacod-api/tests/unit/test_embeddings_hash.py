@@ -1,7 +1,7 @@
 """Tests for the BGE embedding backend.
 
-FlagEmbedding is never imported — BGEBackend is constructed via object.__new__
-so __init__ (and its lazy FlagEmbedding import) is skipped entirely. The
+No model is loaded — BGEBackend is constructed via object.__new__ so __init__
+(and its lazy torch and transformers imports) is skipped entirely. The
 underlying model objects are replaced with MagicMocks.
 """
 
@@ -13,7 +13,8 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-from embeddings_service.server import VECTOR_DIM, BGEBackend
+from embeddings_service import server
+from embeddings_service.server import VECTOR_DIM, BGEBackend, ONNXReranker
 
 
 def _make_backend(mock_embedder: MagicMock, mock_reranker: MagicMock) -> BGEBackend:
@@ -21,7 +22,7 @@ def _make_backend(mock_embedder: MagicMock, mock_reranker: MagicMock) -> BGEBack
     backend = object.__new__(BGEBackend)
     backend._embedder = mock_embedder
     backend._reranker = mock_reranker
-    backend._onnx_reranker = False  # FlagReranker path (set by __init__ normally)
+    backend._onnx_reranker = False  # PyTorch reranker path (set by __init__ normally)
     return backend
 
 
@@ -100,14 +101,60 @@ class TestBGERerank:
         assert result == []
         mock_reranker.compute_score.assert_not_called()
 
-    async def test_scalar_score_wrapped_in_list(self, backend, mock_reranker):
-        mock_reranker.compute_score.return_value = 0.5
-        scores = await backend.rerank("query", ["single doc"])
-        assert scores == [0.5]
-
     async def test_scores_are_floats(self, backend, mock_reranker):
         import numpy as np
 
         mock_reranker.compute_score.return_value = [np.float32(0.75)]
         scores = await backend.rerank("query", ["doc"])
         assert isinstance(scores[0], float)
+
+
+class TestRerankerChoice:
+    """Which reranker __init__ picks; the models themselves are replaced."""
+
+    @pytest.fixture
+    def onnx(self, monkeypatch):
+        reranker = MagicMock()
+        reranker.return_value.compute_score.return_value = [0.9]
+        onnx = MagicMock()
+        monkeypatch.setattr(server, "BGEEmbedder", MagicMock())
+        monkeypatch.setattr(server, "BGEReranker", reranker)
+        monkeypatch.setattr(server, "ONNXReranker", onnx)
+        monkeypatch.setenv("EMBEDDINGS_DEVICE", "cpu")
+        return onnx
+
+    def test_pytorch_by_default(self, onnx, monkeypatch):
+        monkeypatch.delenv("RERANKER_BACKEND", raising=False)
+        monkeypatch.setenv("RERANKER_ONNX_PATH", "/models/int8")
+        assert BGEBackend()._onnx_reranker is False
+        onnx.assert_not_called()
+
+    def test_onnx_with_a_model_path(self, onnx, monkeypatch):
+        monkeypatch.setenv("RERANKER_BACKEND", "onnx_int8")
+        monkeypatch.setenv("RERANKER_ONNX_PATH", "/models/int8")
+        assert BGEBackend()._onnx_reranker is True
+        onnx.assert_called_once_with("/models/int8")
+
+    def test_onnx_without_a_model_path_uses_pytorch(self, onnx, monkeypatch):
+        monkeypatch.setenv("RERANKER_BACKEND", "onnx_int8")
+        monkeypatch.setenv("RERANKER_ONNX_PATH", "")
+        assert BGEBackend()._onnx_reranker is False
+        onnx.assert_not_called()
+
+
+class TestOnnxModelFile:
+    def test_model_onnx_wins(self, tmp_path):
+        for name in ("model.onnx", "model_quantized.onnx"):
+            (tmp_path / name).touch()
+        assert ONNXReranker._model_file(tmp_path).name == "model.onnx"
+
+    def test_the_only_file_whatever_its_name(self, tmp_path):
+        (tmp_path / "model_quantized.onnx").touch()
+        assert ONNXReranker._model_file(tmp_path).name == "model_quantized.onnx"
+
+    @pytest.mark.parametrize("names", [(), ("a.onnx", "b.onnx")])
+    def test_none_or_several_is_an_error(self, tmp_path, names):
+        for name in names:
+            (tmp_path / name).touch()
+        with pytest.raises(RuntimeError, match="RERANKER_ONNX_PATH"):
+            ONNXReranker._model_file(tmp_path)

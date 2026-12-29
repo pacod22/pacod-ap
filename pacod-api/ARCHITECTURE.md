@@ -452,10 +452,10 @@ flowchart LR
 ### The embeddings service
 
 `embeddings_service/server.py` is a standalone FastAPI service with backends selected by
-`EMBEDDINGS_BACKEND`: `bge` (bge-m3 + bge-reranker via FlagEmbedding) and `hash` (deterministic, CI).
+`EMBEDDINGS_BACKEND`: `bge` (bge-m3 + bge-reranker, `app/core/bge.py`) and `hash` (deterministic, CI).
 It is **shared by all profiles** — every collection lives in the same 1024-dim space, so profiles are
 same-dimension by construction. The reranker can additionally run as ONNX-Runtime INT8 on the CPU
-path; the bi-encoder stays a reloadable FlagEmbedding model so the (manual) fine-tune's `/reload`
+path; the bi-encoder stays a reloadable PyTorch model so the (manual) fine-tune's `/reload`
 hot-swap keeps working.
 
 ### Ingestion
@@ -1089,7 +1089,7 @@ improvement_loop/         per-profile review engine (worker + runner + pipeline 
                           collect/redact/triage/evidence/analyze/judge/remediate/cluster/entail/verify_fixes)
 newsletter_worker/        per-profile news digest worker
 mcp_server/               get_fact / list_facts over reference_facts, filtered by profile_id
-embeddings_service/       bge-m3 embed + rerank (FlagEmbedding / ONNX / hash) — shared across profiles
+embeddings_service/       bge-m3 embed + rerank (PyTorch / ONNX / hash) — shared across profiles
 authz/                    pacod.yaml — the app's roles and permissions for pacod-id (+ test vectors)
 vendor/                   the vendored pacod_id client wheel
 docker/                   per-service Dockerfiles, Caddyfiles, pacod-id config, postgres init

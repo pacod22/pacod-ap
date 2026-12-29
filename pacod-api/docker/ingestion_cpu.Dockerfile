@@ -15,21 +15,25 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /srv
 
 # CPU-only PyTorch — excludes CUDA/ROCm kernels, ~1.5 GB smaller than the GPU wheel.
-RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
+# torch and transformers have the versions of embeddings.Dockerfile, which embeds the questions
+# that are compared with the chunks embedded here.
+RUN pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
 
-# FlagEmbedding for bge-m3 inline embedding + application runtime deps.
+# transformers for bge-m3 inline embedding (app/core/bge.py) + application runtime deps.
 # marker-pdf and Surya are intentionally omitted — PDFs are extracted with
 # pypdf (text-only) in the CPU pipeline to avoid loading 2-4 GB of layout
 # models onto a memory-constrained host.
+# pip and setuptools replace versions with known vulnerabilities: the first comes with the base
+# image, the second is required by torch and comes from its index.
 RUN pip install \
+    pip==26.3.1 \
+    setuptools==84.2.1 \
     fastapi==0.139.0 \
     uvicorn[standard]==0.32.0 \
     pydantic==2.13.4 \
     pydantic-settings==2.14.2 \
     python-multipart==0.0.32 \
-    "FlagEmbedding>=1.2.0,<1.3.0" \
-    "transformers>=4.40.0,<4.47.0" \
-    peft \
+    transformers==5.27.1 \
     qdrant-client==1.12.1 \
     "sqlalchemy[asyncio]==2.0.36" \
     asyncpg==0.30.0 \
@@ -51,9 +55,10 @@ RUN mkdir -p /srv/documents
 # not silently block for 3-10 minutes on a 2.3 GB HuggingFace download.
 # It sits BEFORE the code is copied: a layer after a COPY is rebuilt whenever that code
 # changes, which re-downloaded the model (and wrote another 2.3 GB layer) on every edit.
+# So it cannot use app/core/bge.py, whose model_dir() skips the same ONNX export (2.3 GB).
 RUN python -c "\
-from FlagEmbedding import BGEM3FlagModel; \
-BGEM3FlagModel('BAAI/bge-m3', use_fp16=False, device='cpu'); \
+from huggingface_hub import snapshot_download; \
+snapshot_download('BAAI/bge-m3', ignore_patterns=['onnx/*']); \
 print('bge-m3 pre-download OK')"
 
 COPY app ./app

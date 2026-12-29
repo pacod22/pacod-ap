@@ -1,8 +1,8 @@
 """Inline CPU embedder for BAAI/bge-m3.
 
 Loads the model directly in the ingestion process — no separate HTTP
-embeddings service needed.  Dense-only encoding: sparse and ColBERT heads
-are disabled to save CPU time and memory on 8 GB hosts.
+embeddings service needed.  The calculation is the service's own
+(app/core/bge.py): dense vectors only, no sparse or ColBERT heads.
 
 Design notes
 ------------
@@ -10,9 +10,6 @@ Design notes
   fp32 runs faster on CPU-only machines.
 - batch_size=2 inside _encode_sync: keeps peak tensor memory low while
   the caller controls how many texts are passed per call.
-- return_sparse=False, return_colbert_vecs=False: bge-m3 computes all
-  three vector types by default; skipping the unused heads saves ~50%
-  compute and intermediate memory.
 - gc.collect() after each encode call: reclaims PyTorch intermediate
   tensors before control returns to the asyncio event loop.
 
@@ -48,21 +45,16 @@ class CpuEmbedder:
     def _ensure_loaded(self) -> None:
         if self._model is not None:
             return
-        from FlagEmbedding import BGEM3FlagModel  # type: ignore[import]
+        from app.core.bge import BGEEmbedder
 
         log.info("cpu_embedder_loading", model=self._model_path)
         # use_fp16=False: no hardware fp16 acceleration on CPU; fp32 is faster
-        self._model = BGEM3FlagModel(self._model_path, use_fp16=False, device="cpu")
+        self._model = BGEEmbedder(self._model_path, use_fp16=False, device="cpu")
         log.info("cpu_embedder_ready", model=self._model_path)
 
     def _encode_sync(self, texts: list[str]) -> list[list[float]]:
         self._ensure_loaded()
-        result = self._model.encode(
-            texts,
-            batch_size=2,  # small batch keeps peak memory low
-            return_sparse=False,  # skip sparse head — ~30% CPU saving
-            return_colbert_vecs=False,  # skip ColBERT head — ~20% CPU saving
-        )
+        result = self._model.encode(texts, batch_size=2)  # small batch keeps peak memory low
         vecs = [v.tolist() for v in result["dense_vecs"]]
         gc.collect()  # reclaim intermediate tensors before returning
         return vecs
