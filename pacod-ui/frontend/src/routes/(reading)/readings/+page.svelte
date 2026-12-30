@@ -57,7 +57,7 @@
 
 	{#if quota?.request_enabled}
 		<div class="credits">
-			<span class="ring">{quota.request_remaining}</span>
+			<span class="credits-ring">{quota.request_remaining}</span>
 			<div class="credits-text">
 				<strong
 					>{m.reading_credits_left({
@@ -154,7 +154,8 @@
 		background: var(--r-accent-soft);
 		border: 1.5px solid color-mix(in srgb, var(--r-accent) 35%, transparent);
 	}
-	.ring {
+	/* Not `ring`: that is a Tailwind utility, whose box-shadow drew a second circle. */
+	.credits-ring {
 		flex: none;
 		width: 2.625rem;
 		height: 2.625rem;

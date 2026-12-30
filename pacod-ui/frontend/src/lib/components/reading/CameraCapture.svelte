@@ -492,7 +492,7 @@
 				</div>
 			</div>
 		{:else if guide === 'circle'}
-			<div class="ring">
+			<div class="guide-ring">
 				{#each Array(total) as _, i (i)}
 					<span
 						class="mark"
@@ -663,7 +663,8 @@
 		place-items: center;
 		pointer-events: none;
 	}
-	.ring {
+	/* Not `ring`: that is a Tailwind utility, whose box-shadow drew a second circle. */
+	.guide-ring {
 		position: relative;
 		width: var(--ring-d);
 		aspect-ratio: 1;
