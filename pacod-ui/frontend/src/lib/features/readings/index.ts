@@ -3,7 +3,7 @@
  *
  * Everything a reading needs, in the order it needs it:
  *   fetchSpec       GET    /api/v1/reading-spec                the agent's kinds, slots, texts, look
- *   createReading   POST   /api/v1/readings                    multipart upload
+ *   createReading   POST   /api/v1/readings                    multipart upload (photos, or a draw)
  *   streamReading   POST   /api/v1/readings/{id}/interpret     SSE: stage → result → done
  *   fetchReading    GET    /api/v1/readings/{id}
  *   fetchPhotos     GET    /api/v1/readings/{id}/photos/{slot} its photos, to read them again
@@ -12,6 +12,7 @@
  *   generateAudio   POST   /api/v1/readings/{id}/audio
  *   shareReading    POST   /api/v1/readings/{id}/share
  *   fetchPublicReading  GET /api/v1/public/readings/{slug}     no auth
+ *   fetchLibrary    GET    /api/v1/reading-library/{lib}       the agent's library: its entries' heads
  *   fetchEntry      GET    /api/v1/reading-library/{lib}/{entry}  an entry of the agent's library
  *
  * What a reading is about (its kinds, their photo slots, the guide, the waiting
@@ -77,6 +78,17 @@ export interface LibrarySpec {
 	reversed: string | null;
 }
 
+/** The kind's library as a deck to draw from on the screen, instead of a photo (draw.ts). */
+export interface DrawSpec {
+	intro: Localized;
+	/** What every entry looks like from behind; '' → a plain back. */
+	back_svg: string;
+	/** Width / height of one thing. */
+	aspect: number;
+	/** The share of the deck that lies upside down, 0..1. */
+	reversed: number;
+}
+
 export interface KindSpec {
 	id: string;
 	label: Localized;
@@ -102,6 +114,8 @@ export interface KindSpec {
 	refusals?: { key: string; text: Localized }[];
 	/** The id of the library its symbols are entries of. */
 	library?: string | null;
+	/** Set → it can be drawn on the screen as well as photographed. */
+	draw?: DrawSpec | null;
 }
 
 export interface ThemeSpec {
@@ -250,6 +264,13 @@ export interface ReadingResult {
 	closing_line: string;
 }
 
+/** One thing of a draw: which entry of the library lies at which place, and which way up. */
+export interface DrawnThing {
+	position: string;
+	entry: string;
+	reversed: boolean;
+}
+
 export interface Reading {
 	id: string;
 	profile_id: string;
@@ -268,6 +289,8 @@ export interface Reading {
 	/** Why the photo was turned down (a `failed` reading): the key of one of the kind's
 	 *  refusals ('' when none fits) and what the reader saw. */
 	refusal?: { reason: string; detail: string } | null;
+	/** Set on a reading that was drawn on the screen; its photo is a picture of the draw. */
+	drawn?: DrawnThing[] | null;
 }
 
 export interface LibraryEntryHead {
@@ -304,6 +327,8 @@ export interface PublicReading {
 	result: ReadingResult | null;
 	has_audio: boolean;
 	created_at: string;
+	/** Drawn on the screen, so its photo is a picture of the draw. */
+	drawn?: boolean;
 	/** The kind's label in the reading's language, and the agent's themes and look. */
 	kind_label: string | null;
 	themes: { key: string; label: string; color: string }[];
@@ -368,6 +393,8 @@ export interface CreateReadingInput {
 	language: string;
 	question?: string | null;
 	photos: Blob[];
+	/** What was drawn on the screen; `photos` is then the one picture of it (compose.ts). */
+	drawn?: DrawnThing[] | null;
 	/** Agent-editor variant; 'dev' (admins only) runs the dev deployment. */
 	agentVariant?: 'prod' | 'dev';
 }
@@ -385,6 +412,7 @@ export async function createReading(input: CreateReadingInput): Promise<Reading>
 	if (input.profileId) form.append('profile_id', input.profileId);
 	if (input.question) form.append('question', input.question);
 	if (input.agentVariant === 'dev') form.append('agent_variant', 'dev');
+	if (input.drawn) form.append('drawn', JSON.stringify(input.drawn));
 	input.photos.forEach((blob, i) => form.append('files', blob, `${i}.jpg`));
 
 	const res = await fetch('/api/v1/readings', {
@@ -630,6 +658,22 @@ export function entrySections(
 		.map((s, i) => ({ s, i }))
 		.sort((a, b) => rank(a.s.key) - rank(b.s.key) || a.i - b.i)
 		.map(({ s }) => ({ ...s, text: entry.texts[s.key], lay: s.key === lay }));
+}
+
+/** Every entry of a library without its texts: what a deck is made of. */
+export async function fetchLibrary(
+	library: string,
+	agent: { profileId: string; variant?: 'prod' | 'dev' },
+	signal?: AbortSignal
+): Promise<LibraryInfo> {
+	const q = new URLSearchParams({ profile_id: agent.profileId });
+	if (agent.variant === 'dev') q.set('agent_variant', agent.variant);
+	const res = await fetch(`/api/v1/reading-library/${encodeURIComponent(library)}?${q}`, {
+		credentials: 'same-origin',
+		signal
+	});
+	if (!res.ok) throw await failure(res);
+	return (await res.json()) as LibraryInfo;
 }
 
 export async function fetchEntry(

@@ -61,7 +61,7 @@
 		<article class="r-rise">
 			<AnnotatedPhoto
 				src={publicPhotoUrl(data.slug)}
-				alt={m.reading_annotated_alt()}
+				alt={reading.drawn ? t('drawn_alt', m.reading_drawn_alt()) : m.reading_annotated_alt()}
 				symbols={result.symbols}
 				photoIndex={0}
 			/>

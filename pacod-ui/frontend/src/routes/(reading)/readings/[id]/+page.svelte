@@ -72,6 +72,8 @@
 		[result?.title, ...(result?.narrative ?? []), result?.closing_line].filter(Boolean).join('. ')
 	);
 	let hasPhoto = $derived(reading.photos.length > 0);
+	// Drawn on the screen: the photo is a picture of the draw, and is not called a photo.
+	const ofDraw = $derived(!!reading.drawn);
 	const one = $derived(reading.photos.length === 1);
 	// Where this reading's own photos are read once more; null hides the button.
 	const again = $derived(
@@ -112,14 +114,20 @@
 				<p class="r-display">{m.reading_not_ready_title()}</p>
 				<!-- Not `reading.error`: that is the technical cause, for the admin page. -->
 				<p class="empty-sub">
-					{reading.status === 'failed' ? m.reading_error_generic() : m.reading_not_ready_sub()}
+					{reading.status === 'failed'
+						? m.reading_error_generic()
+						: ofDraw
+							? app.kt(kind, 'drawn_unread', m.reading_drawn_unread())
+							: m.reading_not_ready_sub()}
 				</p>
 			{/if}
 			{#if refusal && kind}
 				<a class="r-btn r-btn-primary" href={freshHref(reading)}>{m.reading_another_photo()}</a>
 			{:else if again}
 				<a class="r-btn r-btn-primary" href={again}>
-					{app.t('read_photos', one ? m.reading_read_photo() : m.reading_read_photos())}
+					{ofDraw
+						? app.kt(kind, 'drawn_read', m.reading_drawn_read())
+						: app.t('read_photos', one ? m.reading_read_photo() : m.reading_read_photos())}
 				</a>
 			{/if}
 			<a class="r-btn {again || (refusal && kind) ? 'r-btn-ghost' : 'r-btn-primary'}" href="/read">
@@ -188,7 +196,9 @@
 				{#if hasPhoto}
 					<AnnotatedPhoto
 						src={photoUrl(reading.id, 0)}
-						alt={m.reading_annotated_alt()}
+						alt={ofDraw
+							? app.kt(kind, 'drawn_alt', m.reading_drawn_alt())
+							: m.reading_annotated_alt()}
 						{symbols}
 						photoIndex={0}
 						place={placeOf}
@@ -220,6 +230,7 @@
 						line={result.closing_line || result.narrative[0] || ''}
 						{shareSlug}
 						{hasPhoto}
+						{ofDraw}
 						onSlugChange={(slug) => (slugOverride = slug)}
 					/>
 				{:else}
@@ -229,7 +240,9 @@
 						</button>
 						{#if again}
 							<a class="r-btn r-btn-ghost" href={again}>
-								{app.t('read_again', one ? m.reading_read_again_one() : m.reading_read_again())}
+								{ofDraw
+									? app.kt(kind, 'drawn_again', m.reading_drawn_again())
+									: app.t('read_again', one ? m.reading_read_again_one() : m.reading_read_again())}
 							</a>
 						{/if}
 						<a class="r-btn r-btn-ghost" href="/read">{m.reading_another_reading()}</a>
