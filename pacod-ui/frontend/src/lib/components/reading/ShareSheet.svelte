@@ -26,11 +26,22 @@
 		line: string;
 		shareSlug: string | null;
 		hasPhoto: boolean;
+		/** The photo is a picture of what was drawn on the screen. */
+		ofDraw?: boolean;
 		/** The downloaded card's file name, e.g. `<brand>-<id>.png`. */
 		fileName: string;
 		onSlugChange: (slug: string | null) => void;
 	}
-	let { readingId, title, line, shareSlug, hasPhoto, fileName, onSlugChange }: Props = $props();
+	let {
+		readingId,
+		title,
+		line,
+		shareSlug,
+		hasPhoto,
+		ofDraw = false,
+		fileName,
+		onSlugChange
+	}: Props = $props();
 
 	const app = useReadingApp();
 
@@ -83,18 +94,27 @@
 		if (hasPhoto) {
 			try {
 				const img = await loadImage(photoUrl(readingId, 0));
-				// Cover-fit the photo into the top 60% of the card.
+				// The photo fills the top 60% of the card and is cut off there; a draw is shown
+				// whole, it is all of it the subject.
 				const boxH = H * 0.6;
-				const scale = Math.max(W / img.width, boxH / img.height);
+				const fit = ofDraw ? Math.min : Math.max;
+				const scale = fit(W / img.width, boxH / img.height);
 				const w = img.width * scale;
 				const h = img.height * scale;
+				ctx.save();
+				ctx.beginPath();
+				ctx.rect(0, 0, W, boxH);
+				ctx.clip();
 				ctx.drawImage(img, (W - w) / 2, (boxH - h) / 2, w, h);
-				// Fade it into the card's ground so the text below has somewhere to sit.
-				const fade = ctx.createLinearGradient(0, boxH * 0.45, 0, boxH);
-				fade.addColorStop(0, withAlpha(look.dark, 0));
-				fade.addColorStop(1, look.dark);
-				ctx.fillStyle = fade;
-				ctx.fillRect(0, boxH * 0.45, W, boxH * 0.55);
+				ctx.restore();
+				if (!ofDraw) {
+					// Fade it into the card's ground so the text below has somewhere to sit.
+					const fade = ctx.createLinearGradient(0, boxH * 0.45, 0, boxH);
+					fade.addColorStop(0, withAlpha(look.dark, 0));
+					fade.addColorStop(1, look.dark);
+					ctx.fillStyle = fade;
+					ctx.fillRect(0, boxH * 0.45, W, boxH * 0.55);
+				}
 			} catch {
 				/* no photo on the card — the words still carry it */
 			}
@@ -232,7 +252,7 @@
 		width={W}
 		height={H}
 		class="preview"
-		aria-label={m.reading_share_card_alt()}
+		aria-label={ofDraw ? m.reading_share_card_alt_drawn() : m.reading_share_card_alt()}
 	></canvas>
 
 	<div class="actions">

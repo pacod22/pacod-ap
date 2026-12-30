@@ -25,7 +25,14 @@
       {"key": "not_pebbles", "when": "there are no pebbles in the picture", "text": {"en": "I see no pebbles.", "de": "Ich sehe keine Kiesel."}},
       {"key": "layout", "when": "they do not lie in a row", "text": {"en": "Lay them in a row.", "de": "Leg sie in eine Reihe."}}
     ],
-    "library": "shapes"
+    "library": "shapes",
+    "draw": {
+      "intro": {"en": "Reach into the bag, three times.", "de": "Greif dreimal in den Beutel."},
+      "back_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 3\"><rect width=\"4\" height=\"3\"/></svg>",
+      "aspect": 1.25,
+      "reversed": 0.5,
+      "plan": "No photo — three pebbles taken out of a bag."
+    }
   },
   "library": {
     "id": "shapes",

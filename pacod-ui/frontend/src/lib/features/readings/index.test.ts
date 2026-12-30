@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+	createReading,
 	entrySections,
 	fetchEntry,
+	fetchLibrary,
 	fetchPhotos,
 	fill,
 	freshHref,
@@ -279,5 +281,33 @@ describe('fetchPhotos', () => {
 			code: 'not_found',
 			httpStatus: 404
 		});
+	});
+});
+
+describe('a draw', () => {
+	const drawn = [{ position: 'left', entry: 'ring', reversed: true }];
+	const answer = (body: unknown) =>
+		vi.fn<typeof fetch>(async () => new Response(JSON.stringify(body), { status: 200 }));
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('is sent beside its picture, and only when there is one', async () => {
+		const fetched = answer({ id: 'r1' });
+		vi.stubGlobal('fetch', fetched);
+		const input = { kind: 'pebbles', language: 'en', photos: [new Blob(['x'])] };
+		await createReading({ ...input, drawn });
+		await createReading({ ...input, drawn: null });
+		const [first, second] = fetched.mock.calls.map(([, init]) => init!.body as FormData);
+		expect(JSON.parse(first.get('drawn') as string)).toEqual(drawn);
+		expect(first.getAll('files')).toHaveLength(1);
+		expect(second.has('drawn')).toBe(false);
+	});
+
+	it("is made of the library of the reading's agent", async () => {
+		const fetched = answer({ entries: [] });
+		vi.stubGlobal('fetch', fetched);
+		await fetchLibrary('the shapes', { profileId: 'garden', variant: 'dev' });
+		expect(fetched.mock.calls[0][0]).toBe(
+			'/api/v1/reading-library/the%20shapes?profile_id=garden&agent_variant=dev'
+		);
 	});
 });

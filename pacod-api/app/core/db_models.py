@@ -1264,6 +1264,9 @@ class Reading(Base):
     title: Mapped[str | None] = mapped_column(Text, nullable=True)
     narrative: Mapped[str | None] = mapped_column(Text, nullable=True)
     result_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON-as-TEXT
+    # What was drawn on the screen instead of photographed (app/readings/drawn.py),
+    # JSON-as-TEXT: [{position, entry, reversed}]. NULL = read from its photos.
+    drawn_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     audio_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     audio_status: Mapped[str | None] = mapped_column(
         String(16), nullable=True

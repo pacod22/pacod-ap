@@ -1,6 +1,8 @@
 <script lang="ts">
 	/**
-	 * A reading: guide → capture → review → ask → working, then the result.
+	 * A reading: guide → capture → review → ask → working, then the result. A kind that can
+	 * be drawn on the screen (`draw`) starts with the choice: way → draw → ask → working, or
+	 * the photo's way.
 	 *
 	 * One route with a step machine rather than several routes, because the
 	 * photos live in memory as Blobs until the user commits: a navigation between
@@ -14,25 +16,34 @@
 	 * the question kept, and the same photos cannot be sent again as they are.
 	 *
 	 * With `?from=` (`data.from`) the photos are those of an existing reading, read
-	 * again: the flow opens at `ask` and has no guide, capture or review.
+	 * again: the flow opens at `ask` and has no guide, capture or review. The draw of a
+	 * drawn one is sent along: its picture is not a photo to be looked at.
 	 */
 	import { onDestroy, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import CameraCapture from '#lib/components/reading/CameraCapture.svelte';
+	import DrawSpread from '#lib/components/reading/DrawSpread.svelte';
 	import GuideImage from '#lib/components/reading/GuideImage.svelte';
 	import HoldToReveal from '#lib/components/reading/HoldToReveal.svelte';
 	import PhotoCropper from '#lib/components/reading/PhotoCropper.svelte';
 	import {
 		createReading,
+		fetchLibrary,
 		fetchPhotos,
 		freshHref,
 		PHOTO_REFUSED,
 		streamReading,
+		type DrawnThing,
+		type DrawSpec,
+		type KindSpec,
+		type LayoutSpec,
+		type LibraryEntryHead,
 		type Reading,
 		type ReadingError
 	} from '#lib/features/readings/index.ts';
+	import { shuffle, type Face } from '#lib/features/readings/draw.ts';
 	import { assessPhoto, type QualityReason } from '#lib/features/readings/quality.ts';
 	import { useReadingApp } from '#lib/features/readings/context.ts';
 	import type { PageData } from './$types';
@@ -47,8 +58,16 @@
 	const total = $derived(slots.length);
 	const brand = $derived(app.t('brand', m.reading_brand()));
 
-	type Step = 'guide' | 'capture' | 'review' | 'ask' | 'working';
-	let step = $state<Step>(untrack(() => (data.from ? 'ask' : 'guide')));
+	/** The kind as one that can be drawn; null when it is only photographed. */
+	const drawable = $derived(
+		kind.draw && kind.layout && kind.library
+			? (kind as KindSpec & { draw: DrawSpec; layout: LayoutSpec; library: string })
+			: null
+	);
+
+	type Step = 'way' | 'draw' | 'guide' | 'capture' | 'review' | 'ask' | 'working';
+	const firstStep = (): Step => (data.from ? 'ask' : drawable ? 'way' : 'guide');
+	let step = $state<Step>(untrack(firstStep));
 
 	interface Shot {
 		/** What will be uploaded — the crop, once there is one. */
@@ -69,6 +88,54 @@
 	let failure = $state('');
 	/** The photos the reader turned down, and why. */
 	let refused = $state.raw<{ text: string; detail: string; photos: Blob[] } | null>(null);
+
+	// ---- Drawing on the screen -------------------------------------------------
+	let library = $state.raw<LibraryEntryHead[] | null>(null);
+	let libraryFailed = $state(false);
+	let deck = $state.raw<Face[]>([]);
+	let taken = $state.raw<number[]>([]);
+	/** What was drawn, and its picture; null on the photo's way. */
+	let drawn = $state.raw<{ things: DrawnThing[]; picture: Blob } | null>(null);
+
+	function shuffleDeck() {
+		drawn = null;
+		taken = [];
+		deck = shuffle(
+			(library ?? []).map((e) => e.id),
+			drawable?.draw.reversed ?? 0
+		);
+	}
+
+	async function startDraw() {
+		step = 'draw';
+		if (!drawable || library) return;
+		const flow = data.kindId;
+		libraryFailed = false;
+		try {
+			const { entries } = await fetchLibrary(drawable.library, {
+				profileId: data.agent!.id,
+				variant: data.variant
+			});
+			// Asked for twice (there and back while it loaded): the first one is being drawn from.
+			if (flow !== data.kindId || library) return;
+			if (entries.length < drawable.layout.positions.length) throw new Error('too few entries');
+			library = entries;
+			shuffleDeck();
+		} catch {
+			libraryFailed = flow === data.kindId && !library;
+		}
+	}
+
+	function keepDraw(things: DrawnThing[], picture: Blob) {
+		drawn = { things, picture };
+		step = 'ask';
+	}
+
+	/** The other way's draw must not be sent with the photos. */
+	function startPhoto() {
+		drawn = null;
+		step = 'guide';
+	}
 
 	// ---- Reading a reading's photos again --------------------------------------
 	// A finished reading is sent afresh and becomes a new one: interpreting it again
@@ -109,7 +176,11 @@
 	const index = $derived(shots.length); // which shot we are on
 	// The photos of a reading being read again are all it has, however many slots
 	// the kind has by now.
-	const complete = $derived(data.from ? storedPhotos !== null : shots.length >= total);
+	const complete = $derived(
+		data.from ? storedPhotos !== null : drawn !== null || shots.length >= total
+	);
+	/** The question is about a draw, this one's or that of the reading read again. */
+	const ofDraw = $derived(data.from ? !!data.from.drawn : drawn !== null);
 	const slot = $derived(slots[Math.min(index, total - 1)]);
 	const one = $derived(total === 1);
 	const checking = $derived(shots.some((s) => s.checking));
@@ -160,7 +231,12 @@
 		draftId = unfinished(from);
 		failure = '';
 		refused = null;
-		step = from ? 'ask' : 'guide';
+		library = null;
+		libraryFailed = false;
+		deck = [];
+		taken = [];
+		drawn = null;
+		step = untrack(firstStep);
 	});
 
 	/** A photo as it will be sent, checked first where its slot asks for that. */
@@ -235,7 +311,10 @@
 		failure = '';
 		refused = null;
 		progress = 4;
-		stageLine = app.l(kind.opening, m.reading_stage_opening());
+		stageLine = app.l(
+			kind.opening,
+			ofDraw ? m.reading_library_loading() : m.reading_stage_opening()
+		);
 		try {
 			let id = draftId;
 			if (!id) {
@@ -244,7 +323,8 @@
 					profileId: data.agent!.id,
 					language: getLocale(),
 					question: question.trim() || null,
-					photos: storedPhotos ?? shots.map((s) => s.blob),
+					photos: storedPhotos ?? (drawn ? [drawn.picture] : shots.map((s) => s.blob)),
+					drawn: data.from ? data.from.drawn : drawn?.things,
 					agentVariant: data.variant
 				});
 				id = reading.id;
@@ -290,17 +370,25 @@
 <main class="r-shell r-shell-wide">
 	<!-- Progress rail, present on every step -->
 	<div class="rail">
-		<a class="back" href={backHref} aria-label={m.reading_back()}>←</a>
+		{#if drawable && (step === 'draw' || step === 'guide')}
+			<button class="back" onclick={() => (step = 'way')} aria-label={m.reading_back()}>←</button>
+		{:else}
+			<a class="back" href={backHref} aria-label={m.reading_back()}>←</a>
+		{/if}
 		<div class="bar">
 			<div
 				class="bar-fill"
-				style="width:{step === 'guide'
-					? 12
-					: step === 'capture'
-						? 12 + (index / total) * 58
-						: step === 'review'
-							? 78
-							: 92}%"
+				style="width:{step === 'way'
+					? 4
+					: step === 'guide'
+						? 12
+						: step === 'draw'
+							? 12 + (taken.length / (kind.layout?.positions.length ?? 1)) * 66
+							: step === 'capture'
+								? 12 + (index / total) * 58
+								: step === 'review'
+									? 78
+									: 92}%"
 			></div>
 		</div>
 		<span class="rail-count">
@@ -308,7 +396,41 @@
 		</span>
 	</div>
 
-	{#if step === 'guide'}
+	{#if step === 'way'}
+		<section class="r-rise">
+			<h1 class="r-display step-title">{app.kt(kind, 'way_title', m.reading_way_title())}</h1>
+			<div class="ways">
+				<button class="way" onclick={startDraw}>
+					<strong class="r-display">{app.kt(kind, 'way_draw', m.reading_way_draw())}</strong>
+					<span>{app.kt(kind, 'way_draw_sub', m.reading_way_draw_sub())}</span>
+				</button>
+				<button class="way" onclick={startPhoto}>
+					<strong class="r-display">{app.kt(kind, 'way_photo', m.reading_way_photo())}</strong>
+					<span>{app.kt(kind, 'way_photo_sub', m.reading_way_photo_sub())}</span>
+				</button>
+			</div>
+		</section>
+	{:else if step === 'draw' && drawable}
+		<section class="r-rise">
+			<h1 class="r-display step-title">{app.kt(kind, 'draw_title', m.reading_draw_title())}</h1>
+			{#if library}
+				{#if app.l(drawable.draw.intro)}<p class="lede">{app.l(drawable.draw.intro)}</p>{/if}
+				<DrawSpread
+					kind={drawable}
+					entries={library}
+					{deck}
+					bind:taken
+					onShuffle={shuffleDeck}
+					onDone={keepDraw}
+				/>
+			{:else if libraryFailed}
+				<p class="lede" role="alert">{m.reading_library_failed()}</p>
+				<button class="r-btn r-btn-ghost" onclick={startDraw}>{m.reading_photos_retry()}</button>
+			{:else}
+				<p class="lede" role="status">{m.reading_library_loading()}</p>
+			{/if}
+		</section>
+	{:else if step === 'guide'}
 		<section class="r-rise">
 			<h1 class="r-display step-title">{app.kt(kind, 'guide_title', m.reading_guide_title())}</h1>
 			<GuideImage svg={kind.guide.svg} caption={app.l(kind.guide.caption)} />
@@ -462,7 +584,9 @@
 		</section>
 	{:else if step === 'ask'}
 		<section class="ask r-dark r-rise">
-			{#if !data.from || storedPhotos}
+			{#if ofDraw && (!data.from || storedPhotos)}
+				<p class="r-eyebrow">{app.kt(kind, 'drawn_ready', m.reading_drawn_ready())}</p>
+			{:else if !data.from || storedPhotos}
 				<p class="r-eyebrow">
 					{(storedPhotos?.length ?? shots.length) === 1
 						? m.reading_photos_ready_one()
@@ -470,7 +594,12 @@
 				</p>
 			{:else if !photosProblem}
 				<p class="r-eyebrow" role="status">
-					{app.t('photos_fetching', one ? m.reading_photo_fetching() : m.reading_photos_fetching())}
+					{ofDraw
+						? m.reading_library_loading()
+						: app.t(
+								'photos_fetching',
+								one ? m.reading_photo_fetching() : m.reading_photos_fetching()
+							)}
 				</p>
 			{/if}
 			<h1 class="r-display ask-title">{app.kt(kind, 'ask_title', m.reading_ask_title())}</h1>
@@ -495,13 +624,13 @@
 
 			<p class="cost-note">
 				{m.reading_one_credit()}
-				{#if kind.refusals?.length}<br />{m.reading_refusal_counts()}{/if}
+				{#if kind.refusals?.length && !ofDraw}<br />{m.reading_refusal_counts()}{/if}
 			</p>
 			{#if turnedDown && data.from}
 				<div class="failure" role="alert">{@render refusal()}</div>
 				<a class="r-btn r-btn-ghost" href={freshHref(data.from)}>{anew(0)}</a>
 			{/if}
-			{#if failure}<p class="failure">{failure}</p>{/if}
+			{#if failure}<p class="failure" role="alert">{failure}</p>{/if}
 			{#if photosProblem === 'gone'}
 				<p class="failure" role="alert">
 					{app.t('photos_gone', one ? m.reading_photo_gone() : m.reading_photos_gone())}
@@ -516,6 +645,10 @@
 			{/if}
 			{#if data.from}
 				<a class="r-btn-quiet back-link" href={backHref}>{m.reading_back()}</a>
+			{:else if ofDraw}
+				<button class="r-btn-quiet" onclick={() => (step = 'draw')}>
+					{app.kt(kind, 'drawn_back', m.reading_drawn_back())}
+				</button>
 			{:else}
 				<button class="r-btn-quiet" onclick={() => (step = 'review')}
 					>{one ? m.reading_back_to_photo() : m.reading_back_to_photos()}</button
@@ -566,6 +699,13 @@
 		gap: 0.625rem;
 		padding: 0.5rem 0 1rem;
 	}
+	button.back {
+		padding: 0;
+		border: none;
+		background: none;
+		font-family: inherit;
+		cursor: pointer;
+	}
 	.back {
 		text-decoration: none;
 		color: var(--r-ink);
@@ -608,6 +748,41 @@
 	.centred {
 		display: block;
 		margin: 0.375rem auto 0;
+	}
+
+	.ways {
+		display: grid;
+		gap: 0.75rem;
+	}
+	@media (min-width: 640px) {
+		.ways {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	.way {
+		display: flex;
+		flex-direction: column;
+		gap: 0.375rem;
+		padding: 1.25rem;
+		border: 1.5px solid var(--r-ink-16);
+		border-radius: var(--r-radius-card);
+		background: var(--r-raised);
+		color: var(--r-ink);
+		font-family: var(--r-font-body);
+		text-align: left;
+		cursor: pointer;
+		transition: border-color 0.15s ease;
+	}
+	.way:hover {
+		border-color: var(--r-accent);
+	}
+	.way strong {
+		font-size: 1.1875rem;
+	}
+	.way span {
+		font-size: 0.875rem;
+		line-height: 1.5;
+		color: var(--r-ink-60);
 	}
 
 	.examples {

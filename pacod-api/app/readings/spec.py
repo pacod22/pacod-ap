@@ -28,6 +28,8 @@ admin Readings page (``PUT /api/v1/reading-config/spec``).
                                   "x": 0.05, "y": 0.3, "w": 0.25, "h": 0.4}]},
         "refusals": [{"key": "layout", "when": "for the model: …", "text": {"en": "…"}}],
         "library": "<id of one of the spec's libraries>",
+        "draw": {"intro": {...}, "back_svg": "<svg …>",  # laid out on the screen, no photo
+                 "aspect": 0.6, "reversed": 0.3, "plan": "No photo: …"},
         "question_placeholder": {...}, "opening": {...},
         "stages": [[12, {"en": "…"}], [40, {...}]],   # the waiting screen's lines
         "texts": {"key": {"en": "…"}}             # the kind's other UI copy
@@ -56,8 +58,8 @@ Localised texts are ``{language: text}``; a missing language falls back to Engli
 then to any language present. A kind's prompt is a ``str.format`` template: the keys
 are ``{photo_plan}``, ``{question_block}`` and ``{language}``, and every literal brace
 (the JSON skeleton of the answer) is doubled. The prompt never leaves the server:
-``public_view`` drops it, the photo plan and the refusals' ``when`` before the spec
-goes to a browser.
+``public_view`` drops it, the photo plan, the draw's ``plan`` and the refusals' ``when``
+before the spec goes to a browser.
 
 A kind with ``refusals`` may turn a photo down instead of reading it, and one with a
 ``layout`` must (its refusal ``layout``): the engine appends the contract for that to
@@ -66,6 +68,9 @@ camera's outline (``capture.guide: "layout"``). ``capture.quality: "detail"`` ha
 front end look at the photo itself before it is sent, and ``capture.upload: "first"``
 offers a file before the camera. All of it is optional: a kind without these fields
 reads whatever it is given, as before.
+
+A kind with a ``draw`` can also be read without a photo (``drawn.py``): the front end
+shuffles its library, and the person draws an entry for each place of its layout.
 
 A kind's prompt can be overridden, most specific first, by an agent-editor version
 (the vision node's per-kind prompts, ``ReadingConfig.prompts``) or by an
@@ -199,6 +204,21 @@ class RefusalSpec(_Model):
     text: Localized = Field(min_length=1)
 
 
+class DrawSpec(_Model):
+    """The kind's library as a deck: shuffled and drawn from on the screen, one entry for
+    each place of the kind's layout, instead of a photo (``drawn.py``)."""
+
+    intro: Localized = {}
+    # What every entry looks like from behind; "" → a plain back of the front end's.
+    back_svg: str = ""
+    # Width / height of one thing (of the entries' pictures).
+    aspect: float = Field(default=1.0, ge=0.25, le=4)
+    # The share of the deck that lies upside down.
+    reversed: float = Field(default=0.0, ge=0, le=1)
+    # For the model, in the prompt's {photo_plan}; never public.
+    plan: str = Field(default="", max_length=600)
+
+
 class KindSpec(_Model):
     id: str = Field(pattern=_KIND_ID)
     label: Localized = {}
@@ -215,6 +235,7 @@ class KindSpec(_Model):
     layout: LayoutSpec | None = None
     refusals: list[RefusalSpec] = Field(default=[], max_length=MAX_REFUSALS)
     library: str | None = Field(default=None, pattern=_LIBRARY_ID)
+    draw: DrawSpec | None = None
 
     @field_validator("prompt")
     @classmethod
@@ -238,6 +259,8 @@ class KindSpec(_Model):
             raise ValueError(f"kind {self.id!r}: a layout needs a refusal {LAYOUT_REFUSAL!r}")
         if self.layout is None and any(s.capture.guide == "layout" for s in self.slots):
             raise ValueError(f"kind {self.id!r}: capture.guide 'layout' needs a layout")
+        if self.draw is not None and (self.layout is None or self.library is None):
+            raise ValueError(f"kind {self.id!r}: a draw needs a layout and a library")
         return self
 
     def refusal(self, key: str) -> RefusalSpec | None:
@@ -373,12 +396,14 @@ class ReadingSpec(_Model):
         return tuple(t.key for t in self.themes)
 
     def public_view(self) -> dict:
-        """The spec as the front end gets it: no prompt, no photo plan, and of a refusal
-        only what the person reads."""
+        """The spec as the front end gets it: no prompt, no photo plan, no plan of a draw,
+        and of a refusal only what the person reads."""
         data = self.model_dump(mode="json")
         for kind in data["kinds"]:
             kind.pop("prompt", None)
             kind.pop("photo_plan", None)
+            if kind["draw"]:
+                kind["draw"].pop("plan", None)
             for refusal in kind["refusals"]:
                 refusal.pop("when", None)
         data.pop("format", None)
@@ -522,7 +547,14 @@ async def save_spec(
     await upsert_setting_rows(
         session_scope,
         profile_id,
-        [(SETTING_KEY, json.dumps(spec.model_dump(mode="json"), ensure_ascii=False))],
+        # Only what the document names: a field's default written out would be one an older
+        # image does not know, and going back to it would lose the whole spec.
+        [
+            (
+                SETTING_KEY,
+                json.dumps(spec.model_dump(mode="json", exclude_unset=True), ensure_ascii=False),
+            )
+        ],
         updated_by,
     )
     await invalidate(redis, profile_id)

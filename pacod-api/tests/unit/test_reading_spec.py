@@ -342,6 +342,18 @@ class TestLoad:
         assert items[0][0] == "reading.spec"
         assert (await spec_mod.load_spec(redis, "garden")).spec.kind_ids == ("leaf",)
 
+    async def test_only_what_the_document_names_is_stored(self, redis, monkeypatch):
+        """A default written out is a field an older image refuses, and with it the whole
+        spec: going back to one would leave the agent without any."""
+        stored = []
+
+        async def fake_upsert(scope, profile_id, items, updated_by):
+            stored.append(json.loads(items[0][1]))
+
+        monkeypatch.setattr(spec_mod, "upsert_setting_rows", fake_upsert)
+        await spec_mod.save_spec(spec_data(), profile_id="garden", redis=redis)
+        assert stored == [spec_data()]
+
     async def test_save_refuses_an_invalid_spec_and_writes_nothing(self, redis, monkeypatch):
         async def fake_upsert(*a, **k):  # pragma: no cover - must not be reached
             raise AssertionError("written")

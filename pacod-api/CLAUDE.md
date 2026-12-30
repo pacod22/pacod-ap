@@ -1888,7 +1888,9 @@ a `draft` row) → `POST /readings/{id}/interpret` (SSE `stage{pct,line}` …, `
   `scripts/seed_reading_spec.py --profile <id> --file reading.json [--replace]` (`seed_profile` does it
   for a `reading.json` beside `profile.json`); replace from the admin Readings page
   (`PUT /api/v1/reading-config/spec`, validated, 422 `invalid_reading_spec`). `public_view()` drops
-  the prompts and photo plans before anything reaches a browser (`GET /api/v1/reading-spec`). A
+  the prompts and photo plans before anything reaches a browser (`GET /api/v1/reading-spec`). Stored
+  is only what the document names, no defaults: an older image refuses a field it does not know, even
+  an empty one, so going back means loading the older document first, then the older images. A
   released reading agent's public view is also served without a session
   (`GET /api/v1/public/reading-spec/{id}`; anything else is 404): a reading site's door shows it
   before sign-in.
@@ -1912,6 +1914,16 @@ a `draft` row) → `POST /readings/{id}/interpret` (SSE `stage{pct,line}` …, `
   `scripts/seed_reading_library.py --profile <id> --file library.json [--replace]` **before** the spec
   that names it, or `PUT /api/v1/reading-config/library`; replaced whole, 422
   `invalid_reading_library`. Example: `tests/fixtures/reading/{pebbles,library}.json`.
+- **Drawn readings** (`app/readings/drawn.py`). A kind with a `layout` and a `library` can have a
+  `draw` (`intro`, `back_svg`, `aspect` of one entry, `reversed` share, `plan` for the model, never
+  public): the browser draws entries face down instead of taking a photo. `POST /readings` takes the
+  draw as the form field `drawn` (JSON list of `position`, `entry`, `reversed`) beside exactly one
+  file, the picture of it the browser composed; anything but every place once with different, known
+  entries is 400 `bad_draw`. The draw (`readings.drawn_json`) is the data and the picture is only
+  shown: `/interpret` parses the draw **before** the credit, sends text and no image, cannot be
+  refused, and takes place, name, orientation and frame of each symbol from the draw, only the
+  meaning from the model. `frame()` must stay the same formula as pacod-ui's `draw.ts`. The prompt of
+  photographed readings does not change with any of this.
 - **A kind's prompt**, most specific first: the agent-editor version's `vision.interpret.prompts[kind]`
   → an `app_settings` row `prompt.reading_<kind>` → the spec's. A broken override is skipped (logged).
   A stored graph with `reading_<kind>` fields on the vision node still loads: a before-validator folds

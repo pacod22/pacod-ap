@@ -4,7 +4,7 @@
     GET    /api/v1/public/reading-spec/{id}        ditto, a released agent's (NO AUTH)
     GET    /api/v1/reading-library/{lib}           a library of the spec: its entries' heads
     GET    /api/v1/reading-library/{lib}/{entry}   one entry, with its texts
-    POST   /api/v1/readings                        upload photos, create a draft
+    POST   /api/v1/readings                        upload photos (or a draw), create a draft
     POST   /api/v1/readings/{id}/interpret         SSE: read them (the one LLM call)
     GET    /api/v1/readings                        the caller's archive
     GET    /api/v1/readings/{id}                   one reading
@@ -45,6 +45,7 @@ import secrets
 import time
 import uuid
 from collections.abc import AsyncIterator
+from dataclasses import asdict
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
@@ -78,7 +79,7 @@ from app.core.logging import get_logger
 from app.core.metrics import record_guard_rejection
 from app.guards.auth import AuthGuard
 from app.guards.quota import QuotaGuard
-from app.readings import contract, images, interpret, library, storage, tts
+from app.readings import contract, drawn, images, interpret, library, storage, tts
 from app.readings.config import ReadingConfig, get_reading_config
 from app.readings.messages import (
     DEFAULT_LANGUAGE,
@@ -127,6 +128,14 @@ class RefusalOut(BaseModel):
     detail: str = ""
 
 
+class DrawnOut(BaseModel):
+    """One thing of a reading that was drawn on the screen (``drawn.py``)."""
+
+    position: str
+    entry: str
+    reversed: bool = False
+
+
 class ReadingOut(BaseModel):
     id: str
     profile_id: str
@@ -144,6 +153,9 @@ class ReadingOut(BaseModel):
     error: str | None = None
     # Set on a ``failed`` reading whose photo was refused; ``error`` is then its code.
     refusal: RefusalOut | None = None
+    # Set on a reading that was drawn, not photographed: what lies where. Its photo is
+    # then the front end's picture of the draw.
+    drawn: list[DrawnOut] | None = None
 
 
 class ShareOut(BaseModel):
@@ -163,6 +175,8 @@ class PublicReadingOut(BaseModel):
     result: dict | None = None
     has_audio: bool = False
     created_at: datetime
+    # Drawn on the screen: the photo is a picture of the draw.
+    drawn: bool = False
     kind_label: str | None = None
     themes: list[dict] = []
     look: dict | None = None
@@ -356,6 +370,7 @@ def _to_out(row: Reading, photos: list[ReadingPhoto]) -> ReadingOut:
         completed_at=row.completed_at,
         error=contract.REFUSED_CODE if refusal else row.error,
         refusal=RefusalOut(reason=refusal.reason, detail=refusal.detail) if refusal else None,
+        drawn=drawn.stored(row.drawn_json),
     )
 
 
@@ -496,6 +511,7 @@ async def create_reading(
     agent_variant: str = Form("prod"),
     language: str = Form("en"),
     question: str | None = Form(None),
+    drawn_things: str | None = Form(None, alias="drawn"),
     files: list[UploadFile] = File(...),
     credentials: HTTPAuthorizationCredentials | None = Depends(_http_bearer),
     auth: AuthGuard = Depends(get_auth_guard),
@@ -507,6 +523,10 @@ async def create_reading(
     The throttle is checked here as well as at interpret time: without it an
     upload loop could fill the volume without ever spending a reading credit.
     Drafts that are never interpreted are reaped (see ``reap_readings``).
+
+    ``drawn`` (JSON, ``app/readings/drawn.py``) says what was drawn on the screen, for a
+    kind with a ``draw``. The one file is then the front end's picture of it, stored as
+    the reading's photo and never read.
     """
     lang = pick_language(language, lang)
     user = await _authenticate(credentials, auth, lang)
@@ -530,6 +550,16 @@ async def create_reading(
         raise reading_error(400, "no_photos", lang, spec=spec)
     if len(files) > cfg.max_photos:
         raise reading_error(400, "too_many_photos", lang, spec=spec, max_photos=cfg.max_photos)
+    things = None
+    if drawn_things:
+        entries = await library.load_heads(quota_guard.redis, profile.id, kind_spec.library)
+        try:
+            things = drawn.parse(drawn_things, kind_spec, entries)
+            if len(files) != 1:
+                raise drawn.BadDrawError("one picture of the draw")
+        except drawn.BadDrawError as e:
+            log.info("reading_draw_refused", kind=kind, error=str(e))
+            raise reading_error(400, "bad_draw", lang, spec=spec) from None
 
     from app.core.config import get_settings
 
@@ -587,6 +617,7 @@ async def create_reading(
                 status="draft",
                 language=(language or "en")[:8],
                 question=(question or None),
+                drawn_json=drawn.encode(things) if things else None,
                 created_at=now,
                 agent_variant=variant,
                 agent_version_id=agent.version_id,
@@ -617,6 +648,7 @@ async def create_reading(
         user_id=user.user_id,
         kind=kind,
         photos=len(stored),
+        drawn=things is not None,
     )
     return ReadingOut(
         id=reading_id,
@@ -636,6 +668,7 @@ async def create_reading(
             for s in stored
         ],
         created_at=now,
+        drawn=[DrawnOut(**asdict(t)) for t in things] if things else None,
     )
 
 
@@ -657,6 +690,9 @@ async def interpret_reading(
     the stream is live, failures arrive as an ``error`` event. So does a photo the
     reader turns down (code ``photo_refused``, with ``reason`` and ``detail``): the call
     was made, so it is paid for like a reading, but it is not one.
+
+    A reading that was drawn (``drawn.py``) is read from its draw: the call carries no
+    picture, and there is nothing to turn down.
     """
     user = await _authenticate(credentials, auth, lang)
     row = await _load_owned(reading_id, user, lang)
@@ -685,10 +721,21 @@ async def interpret_reading(
         # The kind was taken out of the spec after this draft was uploaded.
         raise reading_error(400, "bad_kind", lang, spec=spec, kinds=", ".join(spec.kind_ids))
 
+    entries = await library.load_heads(quota_guard.redis, profile.id, kind_spec.library)
+    things = None
+    if row.drawn_json:
+        # Checked again: the spec and its library may have changed since. Before the credit,
+        # because nothing can be read without the entries.
+        try:
+            things = drawn.parse(row.drawn_json, kind_spec, entries)
+        except drawn.BadDrawError as e:
+            log.warning("reading_draw_stale", reading_id=reading_id, error=str(e))
+            raise reading_error(400, "bad_draw", lang, spec=spec) from None
+
     # The credit is spent here, and only here — one reading, one credit.
     await _quota(quota_guard, user.user_id, reserve=True, profile_id=profile.id, lang=lang)
-    photos = await _photos_of(reading_id)
-    if not photos:
+    photos = [] if things else await _photos_of(reading_id)
+    if not photos and not things:
         raise reading_error(400, "no_photos", lang, spec=spec, key="reading_has_no_photos")
 
     # The version pinned at upload, not whatever is deployed now.
@@ -696,13 +743,16 @@ async def interpret_reading(
     cfg = await _reading_config(agent, quota_guard.redis, profile.id)
     runtime = agent.runtime
     vision = cfg.vision(runtime)
-    entries = await library.load_heads(quota_guard.redis, profile.id, kind_spec.library)
     system = interpret.system_prompt(
         prompt_for(loaded, kind_spec, cfg.prompts),
-        photo_plan=kind_spec.photo_plan,
+        photo_plan=drawn.photo_plan(kind_spec) if things else kind_spec.photo_plan,
         language=row.language,
         question=row.question,
-        contract=contract.contract_block(kind_spec, entries, language_name(row.language)),
+        contract=(
+            drawn.drawn_block(kind_spec, things, entries)
+            if things
+            else contract.contract_block(kind_spec, entries, language_name(row.language))
+        ),
     )
     model = vision.model
     debug_enabled = await is_debug_audit_enabled(redis=quota_guard.redis)
@@ -729,6 +779,7 @@ async def interpret_reading(
                     request={
                         "kind": row.kind,
                         "photos": len(photos),
+                        **({"drawn": drawn.stored(row.drawn_json)} if things else {}),
                         "language": row.language,
                         "question": row.question,
                         "model": model,
@@ -756,7 +807,7 @@ async def interpret_reading(
                                 mime=p.mime,
                             )
                         )
-                if not inputs:
+                if not inputs and not things:
                     raise _PhotosGoneError("The photographs are no longer on file")
 
                 with usage_scope() as usage:
@@ -770,7 +821,13 @@ async def interpret_reading(
                         **vision.extras(),
                     )
                     answer = interpret.parse_result(raw)
-                    verdict = contract.judge(kind_spec, answer)
+                    if things:
+                        verdict = contract.Verdict(seen=drawn.seen(things))
+                        answer["symbols"] = drawn.symbols(
+                            kind_spec, things, entries, answer.get("symbols")
+                        )
+                    else:
+                        verdict = contract.judge(kind_spec, answer)
                     total = usage.total()
                     await record_usage_events(
                         user_id=user.user_id,
@@ -827,7 +884,14 @@ async def interpret_reading(
                     session_id=reading_id,
                     profile_id=profile.id,
                     event_type="reading_completed",
-                    detail=json.dumps({"kind": row.kind, "photos": len(inputs), "model": model}),
+                    detail=json.dumps(
+                        {
+                            "kind": row.kind,
+                            "photos": len(inputs),
+                            "model": model,
+                            **({"drawn": True} if things else {}),
+                        }
+                    ),
                     turn_id=reading_id,
                     response=(result.get("title") or "")[:8000],
                     duration_ms=int((completed - started).total_seconds() * 1000),
@@ -1272,6 +1336,7 @@ async def public_reading(slug: str, lang: str = Depends(request_language)):
         result=_result_of(row),
         has_audio=has_audio,
         created_at=row.created_at,
+        drawn=bool(row.drawn_json),
         kind_label=localized(kind_spec.label, row.language) or None if kind_spec else None,
         themes=[
             {"key": t.key, "label": localized(t.label, row.language), "color": t.color}

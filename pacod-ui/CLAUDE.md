@@ -363,7 +363,7 @@ front end never shows one: `(app)/+layout.server.ts` filters `my-profiles` throu
 | Path | What |
 |---|---|
 | `/read` | the door (signed out) or the chooser over the spec's kinds; `?agent=` / `?agent_variant=dev` pick the agent. The door's words are the spec's `brand`, `tagline` (a newline breaks it), `enter`, `account_note` and `sigil` (the emblem's text, in the hand font) |
-| `/read/[kind]` | guide → capture → review → ask → working (SSE `stage{pct,line}`) → the result. `?from=<reading id>` (+ `agent=`) reads that reading's stored photos again, starting at ask |
+| `/read/[kind]` | guide → capture → review → ask → working (SSE `stage{pct,line}`) → the result. A kind with a `draw` starts with a choice: way → draw → ask, or the photo's way. `?from=<reading id>` (+ `agent=`) reads that reading's stored photos again, starting at ask |
 | `/readings`, `/readings/[id]` | the user's archive, one reading (audio, share, "Read these photos again"); an unfinished one opens too, and offers to read its photos |
 | `/library/[library]`, `/library/[library]/[entry]` | the entries of one of the agent's libraries: all by group with a search by name, or one (session needed; costs no credit) |
 | `/me` | credits, language, sign-out, link to the issuer's `/account` |
@@ -385,6 +385,14 @@ front end never shows one: `(app)/+layout.server.ts` filters `my-profiles` throu
   replays the stored answer; the old one keeps its text, recording and link. A `draft` or `failed`
   one is interpreted under its own id, with the question it was stored with (shown read-only). Its
   photos are fetched first all the same: `/interpret` takes the credit before it looks for the files.
+- **Drawing on the screen** (`DrawSpread`, `features/readings/draw.ts`, `compose.ts`), for a kind with
+  a `draw`. Order and orientation are settled at the shuffle (`crypto.getRandomValues`, no modulo
+  bias), so the tap really picks; the page owns the deck, so the way back from the question keeps it.
+  An entry's picture is fetched only when it is taken. The deck is one Tab stop with arrow keys; a
+  button is the strip of a card that is left to see (at least 24 px). `composeDraw` makes the picture
+  that is stored where a photo would be, and fails rather than leave a hole. `frameOf` is the
+  server's `frame()`: change both or the marks miss the cards. `reading.drawn` is set on such a
+  reading: its texts do not say "photo", and `?from=` sends the draw along with the picture.
 - **Photos are checked before they are sent**, because a photo that reaches the agent is paid for.
   A slot with `capture.quality: 'detail'` runs `features/readings/quality.ts` in the browser: the
   frame is cut into tiles and only those with the most contrast are judged (blurred, dark, washed

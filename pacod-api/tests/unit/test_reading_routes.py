@@ -514,6 +514,7 @@ def _patch_interpret(monkeypatch, *, photo_bytes: bytes | None):
         profile_id="garden",
         agent_variant=None,
         agent_version_id=None,
+        drawn_json=None,
     )
 
     async def noop(*a, **k):
@@ -690,7 +691,7 @@ class TestARefusedPhoto:
         seen = SimpleNamespace(audits=[], usage=[], credits=0, written=[], calls=0, tokens=0)
         row = SimpleNamespace(
             id="r1", status="draft", kind="pebbles", language="de", question=None, error=None,
-            profile_id="garden", agent_variant=None, agent_version_id=None,
+            profile_id="garden", agent_variant=None, agent_version_id=None, drawn_json=None,
         )  # fmt: skip
 
         async def fake_load(reading_id, user, lang="en"):

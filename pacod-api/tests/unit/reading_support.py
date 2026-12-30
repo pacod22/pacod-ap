@@ -8,6 +8,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from app.readings.library import EntryHead, parse_library
 from app.readings.spec import ReadingSpec, parse_spec
 
 SPEC_PATH = Path(__file__).resolve().parents[1] / "fixtures" / "reading" / "spec.json"
@@ -25,7 +26,8 @@ def example_spec() -> ReadingSpec:
 
 def pebbles_data() -> dict:
     """The example spec with a third kind, "pebbles": three things laid in a pattern
-    (left, middle, right), refusals (not_pebbles, layout) and the library "shapes"."""
+    (left, middle, right), refusals (not_pebbles, layout), the library "shapes" and a
+    draw from it."""
     data = spec_data()
     extra = json.loads((SPEC_PATH.parent / "pebbles.json").read_text())
     data["kinds"].append(extra["kind"])
@@ -40,6 +42,14 @@ def pebbles_spec() -> ReadingSpec:
 def library_data() -> dict:
     """The entries of the library "shapes": ring, egg, wedge."""
     return json.loads((SPEC_PATH.parent / "library.json").read_text())
+
+
+def library_heads() -> list[EntryHead]:
+    """The same entries as ``library.load_heads`` gives them."""
+    return [
+        EntryHead(e.id, e.group, e.name, e.brief, e.image, e.keywords)
+        for e in parse_library(library_data()).entries
+    ]
 
 
 def jpeg(width=800, height=600, colour=(120, 90, 60), *, exif: bytes | None = None) -> bytes:
