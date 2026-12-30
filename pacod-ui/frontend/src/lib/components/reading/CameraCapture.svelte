@@ -754,7 +754,6 @@
 	}
 	.hand-marks .mark {
 		position: static;
-		transform: none;
 		margin: 0;
 	}
 	.ring-inner {
@@ -776,18 +775,19 @@
 		color: color-mix(in srgb, var(--r-accent) 90%, transparent);
 	}
 
-	/* One dot per shot, placed around the ring: done (the "good" colour), current
-	   (the accent, pulsing), still to come (outline). The "which shot am I on" cue. */
+	/* One dot per shot, on the ring's line, clockwise from the top: done (the "good"
+	   colour), current (the accent, pulsing), still to come (outline). The "which shot
+	   am I on" cue. Placed with top/left, because the pulse animates `transform`.
+	   Both add: Chromium gets `50% - cos(0deg) * var(--mark-r)` wrong by 2.5px. */
 	.mark {
+		--mark-r: calc(var(--ring-d) / 2 - 1.25px);
 		position: absolute;
-		top: 50%;
-		left: 50%;
+		top: calc(50% + sin(var(--angle) - 90deg) * var(--mark-r));
+		left: calc(50% + sin(var(--angle)) * var(--mark-r));
 		width: 1.125rem;
 		height: 1.125rem;
 		border-radius: 999px;
 		border: 2px dashed color-mix(in srgb, var(--r-on-dark) 40%, transparent);
-		transform: rotate(var(--angle)) translateY(-50%) translateY(-0.5px);
-		transform-origin: 0 0;
 		margin: -0.5625rem 0 0 -0.5625rem;
 	}
 	.mark.done {
