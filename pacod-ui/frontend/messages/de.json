@@ -2161,6 +2161,7 @@
 	"app_releases_file_help": "Version, Paket und Mindest-Android werden aus der Datei selbst gelesen (max. {max} MB).",
 	"app_releases_file_package": "Erwartetes Paket: {package}.",
 	"app_releases_file_any_package": "Jedes Paket wird angenommen (APP_RELEASE_PACKAGE_NAME ist nicht gesetzt).",
+	"app_releases_file_version_hint": "Der neueste Upload hat versionCode {code}, diese Datei braucht also einen höheren. Setze ihn vor dem Build in der build.gradle.kts der App; Umbenennen der Datei ändert ihn nicht.",
 	"app_releases_file_name": "Dateiname beim Download",
 	"app_releases_file_name_help": "Unter diesem Namen wird ein Download gespeichert. {placeholder} wird durch die Version ersetzt.",
 	"reading_footer_app": "Hol dir die App"
