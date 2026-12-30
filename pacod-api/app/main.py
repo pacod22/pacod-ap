@@ -69,6 +69,8 @@ _MIGRATIONS: list[str] = [
     "ALTER TABLE users DROP COLUMN IF EXISTS email_verified",
     "ALTER TABLE users DROP COLUMN IF EXISTS terms_accepted_at",
     "ALTER TABLE users DROP COLUMN IF EXISTS terms_version",
+    # Readings drawn on the screen (app/readings/drawn.py).
+    "ALTER TABLE readings ADD COLUMN IF NOT EXISTS drawn_json TEXT",
 ]
 
 # Statements that must run on EVERY boot because the app can legitimately undo their

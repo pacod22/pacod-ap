@@ -72,6 +72,8 @@ _DEFAULTS: dict[str, str] = {
     "unreadable_photo": "Photo {n} is not a readable image.",
     "already_processing": "This reading is already being read.",
     "reading_failed": "The reading failed. Please try again.",
+    # What was drawn does not fit the kind, or an entry has left the library since.
+    "bad_draw": "What was drawn cannot be read. Please draw again.",
     # A photo the reader turned down for a reason the spec has no words for.
     "photo_refused": "This photo cannot be read. Please take another one.",
     "library_not_found": "There is no such collection.",
