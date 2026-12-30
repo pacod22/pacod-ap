@@ -83,7 +83,7 @@
 		onpointerleave={cancel}
 		onkeydown={keyFire}
 	>
-		<svg class="ring" viewBox="0 0 160 160" aria-hidden="true">
+		<svg class="dial-ring" viewBox="0 0 160 160" aria-hidden="true">
 			<circle cx="80" cy="80" r="76" class="halo" />
 			<circle cx="80" cy="80" r="68" class="track" />
 			<circle
@@ -123,7 +123,8 @@
 		cursor: not-allowed;
 	}
 
-	.ring {
+	/* Not `ring`: that is a Tailwind utility, whose box-shadow drew a square here. */
+	.dial-ring {
 		position: absolute;
 		inset: 0;
 		width: 100%;
