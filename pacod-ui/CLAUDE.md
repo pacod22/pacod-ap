@@ -363,8 +363,8 @@ front end never shows one: `(app)/+layout.server.ts` filters `my-profiles` throu
 | Path | What |
 |---|---|
 | `/read` | the door (signed out) or the chooser over the spec's kinds; `?agent=` / `?agent_variant=dev` pick the agent. The door's words are the spec's `brand`, `tagline` (a newline breaks it), `enter`, `account_note` and `sigil` (the emblem's text, in the hand font) |
-| `/read/[kind]` | guide → capture → review → ask → working (SSE `stage{pct,line}`) → the result |
-| `/readings`, `/readings/[id]` | the user's archive, one reading (audio, share) |
+| `/read/[kind]` | guide → capture → review → ask → working (SSE `stage{pct,line}`) → the result. `?from=<reading id>` (+ `agent=`) reads that reading's stored photos again, starting at ask |
+| `/readings`, `/readings/[id]` | the user's archive, one reading (audio, share, "Read these photos again"); an unfinished one opens too, and offers to read its photos |
 | `/me` | credits, language, sign-out, link to the issuer's `/account` |
 | `/r/[slug]` | public share (no session; `/api/v1/public/readings/*` is in `PUBLIC_API_PREFIXES`) |
 
@@ -379,6 +379,11 @@ front end never shows one: `(app)/+layout.server.ts` filters `my-profiles` throu
   /api/v1/public/reading-spec/{id}`, server-side only, hence not in `PUBLIC_API_PREFIXES`), so a
   reading site's door wears its agent's look and words. It never lets a reading start:
   `/read/[kind]` still needs an agent of one's own.
+- **Reading the photos again** (`rereadHref`, `fetchPhotos` in `features/readings/index.ts`). A
+  `ready` reading is uploaded afresh and becomes a **new** reading, because `/interpret` on it only
+  replays the stored answer; the old one keeps its text, recording and link. A `draft` or `failed`
+  one is interpreted under its own id, with the question it was stored with (shown read-only). Its
+  photos are fetched first all the same: `/interpret` takes the credit before it looks for the files.
 - **Look.** `styles/reading.css` defines neutral `--r-*` tokens scoped to `.reading-app` (the tints
   derive via `color-mix`). The spec's `look.palette` overrides base tokens and `look.fonts` the
   `--r-font-*` families (`lookStyle`, which re-checks the server's rules). `/r/[slug]` passes the

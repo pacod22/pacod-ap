@@ -14,7 +14,7 @@
 	import AnnotatedPhoto from '#lib/components/reading/AnnotatedPhoto.svelte';
 	import ReadingAudio from '#lib/components/reading/ReadingAudio.svelte';
 	import ShareSheet from '#lib/components/reading/ShareSheet.svelte';
-	import { photoUrl, type Reading } from '#lib/features/readings/index.ts';
+	import { photoUrl, rereadHref, type Reading } from '#lib/features/readings/index.ts';
 	import { useReadingApp } from '#lib/features/readings/context.ts';
 	import type { PageData } from './$types';
 
@@ -50,6 +50,10 @@
 		[result?.title, ...(result?.narrative ?? []), result?.closing_line].filter(Boolean).join('. ')
 	);
 	let hasPhoto = $derived(reading.photos.length > 0);
+	// Where this reading's own photos are read once more; null hides the button.
+	const again = $derived(
+		rereadHref(reading, { agents: data.agents, agent: data.agent, spec: app.spec })
+	);
 	let takenOn = $derived(
 		new Date(reading.created_at).toLocaleDateString(undefined, {
 			day: 'numeric',
@@ -74,8 +78,18 @@
 	{#if reading.status !== 'ready' || !result}
 		<section class="r-card empty">
 			<p class="r-display">{m.reading_not_ready_title()}</p>
-			<p class="empty-sub">{reading.error || m.reading_not_ready_sub()}</p>
-			<a class="r-btn r-btn-primary" href="/read">{m.reading_try_again()}</a>
+			<!-- Not `reading.error`: that is the technical cause, for the admin page. -->
+			<p class="empty-sub">
+				{reading.status === 'failed' ? m.reading_error_generic() : m.reading_not_ready_sub()}
+			</p>
+			{#if again}
+				<a class="r-btn r-btn-primary" href={again}>
+					{app.t('read_photos', m.reading_read_photos())}
+				</a>
+			{/if}
+			<a class="r-btn {again ? 'r-btn-ghost' : 'r-btn-primary'}" href="/read">
+				{m.reading_try_again()}
+			</a>
 		</section>
 	{:else}
 		<div class="r-two-pane">
@@ -172,6 +186,11 @@
 						<button class="r-btn r-btn-primary" onclick={() => (sharing = true)}>
 							{m.reading_keep_or_pass()}
 						</button>
+						{#if again}
+							<a class="r-btn r-btn-ghost" href={again}>
+								{app.t('read_again', m.reading_read_again())}
+							</a>
+						{/if}
 						<a class="r-btn r-btn-ghost" href="/read">{m.reading_another_reading()}</a>
 					</div>
 				{/if}

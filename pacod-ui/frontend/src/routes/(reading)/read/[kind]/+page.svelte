@@ -6,8 +6,11 @@
 	 * photos live in memory as Blobs until the user commits: a navigation between
 	 * steps would discard them. What is photographed, in how many shots and with
 	 * which overlay is the kind's (the agent's reading spec).
+	 *
+	 * With `?from=` (`data.from`) the photos are those of an existing reading, read
+	 * again: the flow opens at `ask` and has no guide, capture or review.
 	 */
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -15,7 +18,13 @@
 	import GuideImage from '#lib/components/reading/GuideImage.svelte';
 	import HoldToReveal from '#lib/components/reading/HoldToReveal.svelte';
 	import PhotoCropper from '#lib/components/reading/PhotoCropper.svelte';
-	import { createReading, streamReading } from '#lib/features/readings/index.ts';
+	import {
+		createReading,
+		fetchPhotos,
+		streamReading,
+		type Reading,
+		type ReadingError
+	} from '#lib/features/readings/index.ts';
 	import { useReadingApp } from '#lib/features/readings/context.ts';
 	import type { PageData } from './$types';
 
@@ -30,7 +39,7 @@
 	const brand = $derived(app.t('brand', m.reading_brand()));
 
 	type Step = 'guide' | 'capture' | 'review' | 'ask' | 'working';
-	let step = $state<Step>('guide');
+	let step = $state<Step>(untrack(() => (data.from ? 'ask' : 'guide')));
 
 	interface Shot {
 		/** What will be uploaded — the crop, once there is one. */
@@ -42,13 +51,51 @@
 		cropped: boolean;
 	}
 	let shots = $state<Shot[]>([]);
-	let question = $state('');
+	let question = $state(untrack(() => data.from?.question ?? ''));
 	let progress = $state(0);
 	let stageLine = $state('');
 	let failure = $state('');
 
+	// ---- Reading a reading's photos again --------------------------------------
+	// A finished reading is sent afresh and becomes a new one: interpreting it again
+	// only replays the answer it has. One that failed or was never asked is still a
+	// draft on the server, so it is interpreted as it stands, with the question it
+	// was stored with.
+	let storedPhotos = $state.raw<Blob[] | null>(null);
+	let photosProblem = $state<'' | 'gone' | 'failed'>('');
+	let fetchAttempt = $state(0);
+	const unfinished = (r: Reading | null) => (r && r.status !== 'ready' ? r.id : null);
+	/** The draft to interpret instead of uploading; its question is fixed. */
+	let draftId = $state<string | null>(untrack(() => unfinished(data.from)));
+
+	const backHref = $derived(data.from ? `/readings/${data.from.id}` : '/read');
+	const fromId = $derived(data.from?.id);
+
+	// Fetched for a draft as well, although only its id is sent: interpreting takes
+	// the credit before it finds that the photos are missing.
+	$effect(() => {
+		void fetchAttempt;
+		const source = fromId ? untrack(() => data.from) : null;
+		storedPhotos = null;
+		photosProblem = '';
+		if (!source) return;
+		const abort = new AbortController();
+		fetchPhotos(source, abort.signal).then(
+			(photos) => {
+				if (!abort.signal.aborted) storedPhotos = photos;
+			},
+			(e) => {
+				if (abort.signal.aborted) return;
+				photosProblem = (e as ReadingError).httpStatus === 404 ? 'gone' : 'failed';
+			}
+		);
+		return () => abort.abort();
+	});
+
 	const index = $derived(shots.length); // which shot we are on
-	const complete = $derived(shots.length >= total);
+	// The photos of a reading being read again are all it has, however many slots
+	// the kind has by now.
+	const complete = $derived(data.from ? storedPhotos !== null : shots.length >= total);
 	const slot = $derived(slots[Math.min(index, total - 1)]);
 	const slotTitle = (i: number) => app.l(slots[i]?.title, m.reading_photo_n({ n: i + 1 }));
 
@@ -60,23 +107,26 @@
 		if (cropSrc) URL.revokeObjectURL(cropSrc);
 	});
 
-	// Switching kind mid-flow starts a new reading: the shots taken for one kind
-	// mean nothing for another. Handled on the *transition*, not in a cleanup, so
-	// it never fires on the success path. A plain variable, not $state: the
-	// effect must not re-run because of its own bookkeeping.
-	let lastKind: string | undefined;
+	// Switching kind (or the reading being read again) mid-flow starts over: the
+	// shots taken for one kind mean nothing for another. Handled on the
+	// *transition*, not in a cleanup, so it never fires on the success path. A plain
+	// variable, not $state: the effect must not re-run because of its own bookkeeping.
+	let lastFlow: string | undefined;
 	$effect(() => {
-		const current = data.kindId;
-		if (lastKind === undefined || current === lastKind) {
-			lastKind = current;
+		const current = `${data.kindId}/${fromId ?? ''}`;
+		if (lastFlow === undefined || current === lastFlow) {
+			lastFlow = current;
 			return;
 		}
-		lastKind = current;
+		lastFlow = current;
 		closeCrop();
 		shots.forEach((s) => URL.revokeObjectURL(s.url));
 		shots = [];
-		question = '';
-		step = 'guide';
+		const from = untrack(() => data.from);
+		question = from?.question ?? '';
+		draftId = unfinished(from);
+		failure = '';
+		step = from ? 'ask' : 'guide';
 	});
 
 	function keep(blob: Blob) {
@@ -134,23 +184,31 @@
 		progress = 4;
 		stageLine = app.l(kind.opening, m.reading_stage_opening());
 		try {
-			const reading = await createReading({
-				kind: kind.id,
-				profileId: data.agent!.id,
-				language: getLocale(),
-				question: question.trim() || null,
-				photos: shots.map((s) => s.blob),
-				agentVariant: data.variant
-			});
+			let id = draftId;
+			if (!id) {
+				const reading = await createReading({
+					kind: kind.id,
+					profileId: data.agent!.id,
+					language: getLocale(),
+					question: question.trim() || null,
+					photos: storedPhotos ?? shots.map((s) => s.blob),
+					agentVariant: data.variant
+				});
+				id = reading.id;
+				// Should reading them fail now, asking again takes up this draft.
+				if (data.from) draftId = id;
+			}
 			// The waiting screen's lines are the agent's, sent by the server in the
 			// reading's language.
-			await streamReading(reading.id, (ev) => {
+			await streamReading(id, (ev) => {
 				if (ev.type === 'stage') {
 					progress = ev.pct;
 					if (ev.line) stageLine = ev.line;
 				}
 			});
-			await goto(`/readings/${reading.id}`, { replace: true });
+			// Refreshed after a re-read: the way back is a link to a reading, and the
+			// copy its hover preloaded is from before this one was finished.
+			await goto(`/readings/${id}`, { replace: true, refreshAll: !!data.from });
 		} catch (e) {
 			failure = (e as Error).message || m.reading_error_generic();
 			step = 'ask';
@@ -165,7 +223,7 @@
 <main class="r-shell r-shell-wide">
 	<!-- Progress rail, present on every step -->
 	<div class="rail">
-		<a class="back" href="/read" aria-label={m.reading_back()}>←</a>
+		<a class="back" href={backHref} aria-label={m.reading_back()}>←</a>
 		<div class="bar">
 			<div
 				class="bar-fill"
@@ -282,7 +340,15 @@
 		</section>
 	{:else if step === 'ask'}
 		<section class="ask r-dark r-rise">
-			<p class="r-eyebrow">{m.reading_photos_ready({ count: shots.length })}</p>
+			{#if !data.from || storedPhotos}
+				<p class="r-eyebrow">
+					{m.reading_photos_ready({ count: storedPhotos?.length ?? shots.length })}
+				</p>
+			{:else if !photosProblem}
+				<p class="r-eyebrow" role="status">
+					{app.t('photos_fetching', m.reading_photos_fetching())}
+				</p>
+			{/if}
 			<h1 class="r-display ask-title">{app.kt(kind, 'ask_title', m.reading_ask_title())}</h1>
 
 			<label class="question">
@@ -291,6 +357,7 @@
 					bind:value={question}
 					rows="2"
 					maxlength="400"
+					readonly={draftId !== null}
 					placeholder={app.l(kind.question_placeholder, m.reading_question_placeholder())}
 				></textarea>
 			</label>
@@ -304,9 +371,21 @@
 
 			<p class="cost-note">{m.reading_one_credit()}</p>
 			{#if failure}<p class="failure">{failure}</p>{/if}
-			<button class="r-btn-quiet" onclick={() => (step = 'review')}
-				>{m.reading_back_to_photos()}</button
-			>
+			{#if photosProblem === 'gone'}
+				<p class="failure" role="alert">{app.t('photos_gone', m.reading_photos_gone())}</p>
+			{:else if photosProblem}
+				<p class="failure" role="alert">{app.t('photos_failed', m.reading_photos_failed())}</p>
+				<button class="r-btn r-btn-ghost" onclick={() => (fetchAttempt += 1)}>
+					{m.reading_photos_retry()}
+				</button>
+			{/if}
+			{#if data.from}
+				<a class="r-btn-quiet back-link" href={backHref}>{m.reading_back()}</a>
+			{:else}
+				<button class="r-btn-quiet" onclick={() => (step = 'review')}
+					>{m.reading_back_to_photos()}</button
+				>
+			{/if}
 		</section>
 	{:else}
 		<section class="working r-dark">
@@ -608,6 +687,10 @@
 		color: var(--r-on-dark);
 		font: 400 0.8125rem var(--r-font-body);
 	}
+	.question textarea:read-only {
+		border-style: dashed;
+		color: var(--r-on-dark-60);
+	}
 	.question textarea::placeholder {
 		color: color-mix(in srgb, var(--r-on-dark) 30%, transparent);
 	}
@@ -620,6 +703,9 @@
 		margin: 0;
 		font-size: 0.75rem;
 		color: var(--r-accent-light);
+	}
+	.back-link {
+		text-decoration: none;
 	}
 
 	/* ---------- Working ---------- */

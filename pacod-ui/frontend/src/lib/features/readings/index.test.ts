@@ -1,5 +1,16 @@
-import { describe, expect, it } from 'vitest';
-import { fill, kindOf, localized, lookStyle, svgDataUrl, type ReadingSpec } from './index';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+	fetchPhotos,
+	fill,
+	kindOf,
+	localized,
+	lookStyle,
+	rereadHref,
+	svgDataUrl,
+	type ReadingPhoto,
+	type ReadingSpec,
+	type ReadingStatus
+} from './index';
 
 describe('localized', () => {
 	it('prefers the locale, then English, then any language, then the fallback', () => {
@@ -61,5 +72,77 @@ describe('lookStyle', () => {
 
 	it('is empty without a look', () => {
 		expect(lookStyle(null)).toBe('');
+	});
+});
+
+const photo = (slot: number): ReadingPhoto => ({
+	slot,
+	label: null,
+	width: 10,
+	height: 10,
+	quality: null
+});
+
+describe('rereadHref', () => {
+	const spec = { kinds: [{ id: 'leaf' }] } as unknown as ReadingSpec;
+	const visitor = { agents: [{ id: 'garden' }, { id: 'other' }], agent: { id: 'garden' }, spec };
+	const reading = {
+		id: 'r1',
+		kind: 'leaf',
+		profile_id: 'garden',
+		status: 'ready' as ReadingStatus,
+		photos: [photo(0)]
+	};
+
+	it('leads to the question step of the same kind, with the same agent', () => {
+		for (const status of ['ready', 'failed', 'draft'] as const) {
+			expect(rereadHref({ ...reading, status }, visitor)).toBe('/read/leaf?from=r1&agent=garden');
+		}
+	});
+
+	it('is null while the photos are being read, and without any', () => {
+		expect(rereadHref({ ...reading, status: 'processing' }, visitor)).toBeNull();
+		expect(rereadHref({ ...reading, photos: [] }, visitor)).toBeNull();
+	});
+
+	it('is null without the agent, or once the agent has dropped the kind', () => {
+		expect(rereadHref({ ...reading, profile_id: 'gone' }, visitor)).toBeNull();
+		expect(rereadHref({ ...reading, kind: 'stone' }, visitor)).toBeNull();
+		expect(rereadHref(reading, { ...visitor, spec: null })).toBeNull();
+	});
+
+	it("does not judge another agent's kinds by the current agent's spec", () => {
+		expect(rereadHref({ ...reading, kind: 'shell', profile_id: 'other' }, visitor)).toBe(
+			'/read/shell?from=r1&agent=other'
+		);
+	});
+});
+
+describe('fetchPhotos', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('returns the photos in slot order, whatever order they are listed in', async () => {
+		vi.stubGlobal('fetch', async (url: string) => new Response(url));
+		const blobs = await fetchPhotos({ id: 'r1', photos: [photo(2), photo(0), photo(1)] });
+		expect(await Promise.all(blobs.map((b) => b.text()))).toEqual([
+			'/api/v1/readings/r1/photos/0',
+			'/api/v1/readings/r1/photos/1',
+			'/api/v1/readings/r1/photos/2'
+		]);
+	});
+
+	it('fails with status 404 when one of them is gone', async () => {
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/1')
+				? new Response(JSON.stringify({ detail: { code: 'not_found', message: 'No photo' } }), {
+						status: 404
+					})
+				: new Response('jpeg')
+		);
+		await expect(fetchPhotos({ id: 'r1', photos: [photo(0), photo(1)] })).rejects.toMatchObject({
+			name: 'ReadingError',
+			code: 'not_found',
+			httpStatus: 404
+		});
 	});
 });

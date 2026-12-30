@@ -6,6 +6,7 @@
  *   createReading   POST   /api/v1/readings                    multipart upload
  *   streamReading   POST   /api/v1/readings/{id}/interpret     SSE: stage → result → done
  *   fetchReading    GET    /api/v1/readings/{id}
+ *   fetchPhotos     GET    /api/v1/readings/{id}/photos/{slot} its photos, to read them again
  *   listReadings    GET    /api/v1/readings                    the archive
  *   deleteReading   DELETE /api/v1/readings/{id}
  *   generateAudio   POST   /api/v1/readings/{id}/audio
@@ -425,6 +426,48 @@ export async function deleteReading(id: string): Promise<void> {
 
 export function photoUrl(readingId: string, slot: number): string {
 	return `/api/v1/readings/${readingId}/photos/${slot}`;
+}
+
+// ---------------------------------------------------------------------------
+// Reading the photos again
+// ---------------------------------------------------------------------------
+
+/**
+ * Where a reading's own photos are sent to the agent once more, or null when there
+ * is nothing to send, they are being read right now, or the visitor no longer has
+ * the agent or the agent no longer has the kind.
+ *
+ * The agent is named in the link because the layout would otherwise pick its
+ * default one. `spec` is `agent`'s, so it says nothing about another agent's kinds.
+ */
+export function rereadHref(
+	reading: Pick<Reading, 'id' | 'kind' | 'profile_id' | 'status' | 'photos'>,
+	visitor: {
+		agents: { id: string }[];
+		agent: { id: string } | null;
+		spec: ReadingSpec | null;
+	}
+): string | null {
+	if (reading.status === 'processing' || !reading.photos.length) return null;
+	if (!visitor.agents.some((a) => a.id === reading.profile_id)) return null;
+	if (visitor.agent?.id === reading.profile_id && !kindOf(visitor.spec, reading.kind)) return null;
+	const q = new URLSearchParams({ from: reading.id, agent: reading.profile_id });
+	return `/read/${encodeURIComponent(reading.kind)}?${q}`;
+}
+
+/** A reading's stored photos in slot order. A photo that is gone fails with status 404. */
+export async function fetchPhotos(
+	reading: Pick<Reading, 'id' | 'photos'>,
+	signal?: AbortSignal
+): Promise<Blob[]> {
+	const slots = reading.photos.map((p) => p.slot).sort((a, b) => a - b);
+	return Promise.all(
+		slots.map(async (slot) => {
+			const res = await fetch(photoUrl(reading.id, slot), { credentials: 'same-origin', signal });
+			if (!res.ok) throw await failure(res);
+			return res.blob();
+		})
+	);
 }
 
 // ---------------------------------------------------------------------------
