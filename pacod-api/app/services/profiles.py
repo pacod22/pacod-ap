@@ -74,6 +74,7 @@ PROFILE_SCOPED_TABLES = (
     # so a profile teardown cleans it even if the rows were orphaned.
     "readings",
     "reading_photos",
+    "reading_entries",
 )
 # Every ORM table with a `profile_id` column must be listed above (profile delete
 # cascades by iterating this tuple). tests/unit/test_profile_scoped_tables.py

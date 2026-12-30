@@ -1317,6 +1317,29 @@ class ReadingPhoto(Base):
     )
 
 
+class ReadingEntry(Base):
+    """One entry of a reading agent's library (app/readings/library.py).
+
+    ``library`` is the id of one of the libraries of the agent's reading spec. The
+    entry's texts are apart from the rest, so that a list of a library (and the list a
+    prompt carries) reads no text it does not show. Replaced whole, never edited in place.
+    """
+
+    __tablename__ = "reading_entries"
+
+    profile_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    library: Mapped[str] = mapped_column(String(32), primary_key=True)
+    entry_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    ordinal: Mapped[int] = mapped_column(Integer, default=0)
+    group_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    head_json: Mapped[str] = mapped_column(Text)  # JSON-as-TEXT: name, brief, image, keywords
+    texts_json: Mapped[str] = mapped_column(Text)  # JSON-as-TEXT: {section: {language: text}}
+    updated_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, server_default=func.now()
+    )
+
+
 class AppRelease(Base):
     """One uploaded build of the platform's Android app (an APK).
 

@@ -18,13 +18,24 @@ admin Readings page (``PUT /api/v1/reading-config/spec``).
         "photo_plan": "Photo 0 — the top of the leaf. …",
         "slots": [{"label": "top",                # stored in reading_photos.label
                    "title": {...}, "hint": {...},
-                   "capture": {"guide": "circle|hand|none", "auto": "none|skin"},
+                   "capture": {"guide": "circle|hand|layout|none", "auto": "none|skin",
+                               "quality": "none|detail", "upload": "fallback|first"},
                    "crop": "round|square|free"}],
-        "guide": {"svg": "<svg …>", "caption": {...}, "good": {...}, "bad": {...}},
+        "guide": {"svg": "<svg …>", "caption": {...}, "good": {...}, "bad": {...},
+                  "steps": [{"en": "…"}]},        # numbered instructions, before the photo
+        "layout": {"aspect": 1.0,                 # where things must lie in the photo
+                   "positions": [{"id": "left", "label": {...},
+                                  "x": 0.05, "y": 0.3, "w": 0.25, "h": 0.4}]},
+        "refusals": [{"key": "layout", "when": "for the model: …", "text": {"en": "…"}}],
+        "library": "<id of one of the spec's libraries>",
         "question_placeholder": {...}, "opening": {...},
         "stages": [[12, {"en": "…"}], [40, {...}]],   # the waiting screen's lines
         "texts": {"key": {"en": "…"}}             # the kind's other UI copy
       }],
+      "libraries": [{"id": "shapes", "label": {...}, "entry_label": {...},
+                     "groups": [{"id": "round", "label": {...}}],
+                     "sections": [{"key": "upright", "label": {...}}],
+                     "reversed": "upside_down"}],  # see library.py: the entries themselves
       "themes": [{"key": "growth", "label": {...}, "color": "#7a8a5e"}],
       "messages": {"reading_not_found": {"en": "…"}},   # the API's texts (messages.py)
       "already_read": {...},
@@ -45,7 +56,16 @@ Localised texts are ``{language: text}``; a missing language falls back to Engli
 then to any language present. A kind's prompt is a ``str.format`` template: the keys
 are ``{photo_plan}``, ``{question_block}`` and ``{language}``, and every literal brace
 (the JSON skeleton of the answer) is doubled. The prompt never leaves the server:
-``public_view`` drops it, and the photo plan, before the spec goes to a browser.
+``public_view`` drops it, the photo plan and the refusals' ``when`` before the spec
+goes to a browser.
+
+A kind with ``refusals`` may turn a photo down instead of reading it, and one with a
+``layout`` must (its refusal ``layout``): the engine appends the contract for that to
+the kind's prompt and checks the answer (``contract.py``). ``layout`` also draws the
+camera's outline (``capture.guide: "layout"``). ``capture.quality: "detail"`` has the
+front end look at the photo itself before it is sent, and ``capture.upload: "first"``
+offers a file before the camera. All of it is optional: a kind without these fields
+reads whatever it is given, as before.
 
 A kind's prompt can be overridden, most specific first, by an agent-editor version
 (the vision node's per-kind prompts, ``ReadingConfig.prompts``) or by an
@@ -80,6 +100,7 @@ PROMPT_KEYS = ("photo_plan", "question_block", "language")
 _KIND_ID = r"^[a-z][a-z0-9_]{0,15}$"  # readings.kind is String(16)
 _SLOT_LABEL = r"^[a-z0-9][a-z0-9_]{0,31}$"  # reading_photos.label is String(32)
 _KEY = r"^[a-z][a-z0-9_]{0,63}$"
+_LIBRARY_ID = r"^[a-z][a-z0-9_-]{0,31}$"  # reading_entries.library is String(32)
 _LANG = r"^[a-z]{2,3}$"
 _CSS_VAR = r"^--[a-z0-9-]{1,64}$"
 # A palette value goes into a style attribute: no character that could end the
@@ -90,6 +111,14 @@ _FONT_NAME = re.compile(r"^[A-Za-z0-9 _-]{0,64}$")
 MAX_KINDS = 8
 MAX_SLOTS = 10
 MAX_THEMES = 6
+MAX_POSITIONS = 12
+MAX_REFUSALS = 12
+MAX_STEPS = 12
+MAX_LIBRARIES = 8
+
+# The refusal a kind with a layout must have: the engine's own check of what the model
+# saw at each position ends in it.
+LAYOUT_REFUSAL = "layout"
 
 Localized = dict[Annotated[str, Field(pattern=_LANG)], str]
 
@@ -100,9 +129,15 @@ class _Model(BaseModel):
 
 class SlotCapture(_Model):
     # An overlay the camera draws to frame the subject.
-    guide: Literal["circle", "hand", "none"] = "none"
+    # "layout": the outlines of the kind's ``layout``, numbered in its order.
+    guide: Literal["circle", "hand", "layout", "none"] = "none"
     # "skin": take the photo by itself once enough skin-coloured pixels fill the guide.
     auto: Literal["none", "skin"] = "none"
+    # "detail": the front end checks sharpness, light and size where the photo has the most
+    # detail, and says so before anything is sent (and paid for).
+    quality: Literal["none", "detail"] = "none"
+    # "first": a file is offered before the camera (or beside it, on a phone).
+    upload: Literal["fallback", "first"] = "fallback"
 
 
 class SlotSpec(_Model):
@@ -118,6 +153,50 @@ class GuideSpec(_Model):
     caption: Localized = {}
     good: Localized = {}
     bad: Localized = {}
+    # What to do before the photo is taken, in order.
+    steps: list[Localized] = Field(default=[], max_length=MAX_STEPS)
+
+
+class PositionSpec(_Model):
+    """A place in the photo: its box in fractions of the frame (``LayoutSpec.aspect``)."""
+
+    id: str = Field(pattern=_KEY)
+    label: Localized = {}
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    w: float = Field(gt=0, le=1)
+    h: float = Field(gt=0, le=1)
+
+    @model_validator(mode="after")
+    def _inside(self) -> PositionSpec:
+        if self.x + self.w > 1.0001 or self.y + self.h > 1.0001:
+            raise ValueError(f"position {self.id!r} runs out of the frame")
+        return self
+
+
+class LayoutSpec(_Model):
+    # Width / height of the frame the positions are fractions of.
+    aspect: float = Field(default=1.0, ge=0.4, le=2.5)
+    positions: list[PositionSpec] = Field(min_length=2, max_length=MAX_POSITIONS)
+
+    @model_validator(mode="after")
+    def _unique(self) -> LayoutSpec:
+        ids = [p.id for p in self.positions]
+        if len(ids) != len(set(ids)):
+            raise ValueError("position ids must be unique")
+        return self
+
+    @property
+    def position_ids(self) -> tuple[str, ...]:
+        return tuple(p.id for p in self.positions)
+
+
+class RefusalSpec(_Model):
+    """A reason to turn a photo down: ``when`` tells the model, ``text`` the person."""
+
+    key: str = Field(pattern=_KEY)
+    when: str = Field(min_length=1, max_length=600)
+    text: Localized = Field(min_length=1)
 
 
 class KindSpec(_Model):
@@ -133,6 +212,9 @@ class KindSpec(_Model):
     opening: Localized = {}
     stages: list[tuple[Annotated[int, Field(ge=0, le=100)], Localized]] = []
     texts: dict[Annotated[str, Field(pattern=_KEY)], Localized] = {}
+    layout: LayoutSpec | None = None
+    refusals: list[RefusalSpec] = Field(default=[], max_length=MAX_REFUSALS)
+    library: str | None = Field(default=None, pattern=_LIBRARY_ID)
 
     @field_validator("prompt")
     @classmethod
@@ -145,6 +227,58 @@ class KindSpec(_Model):
         labels = [s.label for s in self.slots]
         if len(labels) != len(set(labels)):
             raise ValueError(f"kind {self.id!r}: slot labels must be unique")
+        return self
+
+    @model_validator(mode="after")
+    def _refusals_and_layout(self) -> KindSpec:
+        keys = [r.key for r in self.refusals]
+        if len(keys) != len(set(keys)):
+            raise ValueError(f"kind {self.id!r}: refusal keys must be unique")
+        if self.layout is not None and LAYOUT_REFUSAL not in keys:
+            raise ValueError(f"kind {self.id!r}: a layout needs a refusal {LAYOUT_REFUSAL!r}")
+        if self.layout is None and any(s.capture.guide == "layout" for s in self.slots):
+            raise ValueError(f"kind {self.id!r}: capture.guide 'layout' needs a layout")
+        return self
+
+    def refusal(self, key: str) -> RefusalSpec | None:
+        return next((r for r in self.refusals if r.key == key), None)
+
+
+class GroupSpec(_Model):
+    id: str = Field(pattern=_KEY)
+    label: Localized = {}
+
+
+class SectionSpec(_Model):
+    key: str = Field(pattern=_KEY)
+    label: Localized = {}
+
+
+class LibrarySpec(_Model):
+    """A library's frame: its name, groups and section headings. The entries are stored
+    apart (``library.py``), since this document goes to the browser with every page."""
+
+    id: str = Field(pattern=_LIBRARY_ID)
+    label: Localized = {}
+    intro: Localized = {}
+    groups: list[GroupSpec] = []
+    sections: list[SectionSpec] = Field(min_length=1, max_length=16)
+    # The sections for a thing that lies the right way up, and upside down: the one that
+    # applies to what the reader laid comes first.
+    upright: str | None = None
+    reversed: str | None = None
+
+    @model_validator(mode="after")
+    def _keys(self) -> LibrarySpec:
+        for what, ids in (
+            ("group ids", [g.id for g in self.groups]),
+            ("section keys", [s.key for s in self.sections]),
+        ):
+            if len(ids) != len(set(ids)):
+                raise ValueError(f"library {self.id!r}: {what} must be unique")
+        for key in (self.upright, self.reversed):
+            if key is not None and key not in {s.key for s in self.sections}:
+                raise ValueError(f"library {self.id!r}: no section {key!r}")
         return self
 
 
@@ -201,6 +335,7 @@ class ReadingSpec(_Model):
     format: Literal["pacod-reading/1"]
     languages: list[Annotated[str, Field(pattern=_LANG)]] = ["en"]
     kinds: list[KindSpec] = Field(min_length=1, max_length=MAX_KINDS)
+    libraries: list[LibrarySpec] = Field(default=[], max_length=MAX_LIBRARIES)
     themes: list[ThemeSpec] = Field(default=[], max_length=MAX_THEMES)
     messages: dict[Annotated[str, Field(pattern=_KEY)], Localized] = {}
     already_read: Localized = {}
@@ -215,10 +350,19 @@ class ReadingSpec(_Model):
         keys = [t.key for t in self.themes]
         if len(keys) != len(set(keys)):
             raise ValueError("theme keys must be unique")
+        libraries = [lib.id for lib in self.libraries]
+        if len(libraries) != len(set(libraries)):
+            raise ValueError("library ids must be unique")
+        for k in self.kinds:
+            if k.library is not None and k.library not in libraries:
+                raise ValueError(f"kind {k.id!r}: no library {k.library!r}")
         return self
 
     def kind(self, kind_id: str) -> KindSpec | None:
         return next((k for k in self.kinds if k.id == kind_id), None)
+
+    def library(self, library_id: str | None) -> LibrarySpec | None:
+        return next((lib for lib in self.libraries if lib.id == library_id), None)
 
     @property
     def kind_ids(self) -> tuple[str, ...]:
@@ -229,11 +373,14 @@ class ReadingSpec(_Model):
         return tuple(t.key for t in self.themes)
 
     def public_view(self) -> dict:
-        """The spec as the front end gets it: no prompt, no photo plan."""
+        """The spec as the front end gets it: no prompt, no photo plan, and of a refusal
+        only what the person reads."""
         data = self.model_dump(mode="json")
         for kind in data["kinds"]:
             kind.pop("prompt", None)
             kind.pop("photo_plan", None)
+            for refusal in kind["refusals"]:
+                refusal.pop("when", None)
         data.pop("format", None)
         return data
 

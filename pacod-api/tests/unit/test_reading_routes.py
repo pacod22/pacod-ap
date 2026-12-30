@@ -668,6 +668,165 @@ class TestReadingDebugFlow:
         assert '"chars": 17' in rows[0]["request"]
 
 
+_SEEN = [{"position": p, "entry": "egg", "reversed": False} for p in ("left", "middle", "right")]
+
+
+@pytest.mark.asyncio
+class TestARefusedPhoto:
+    """A photo that went to the model is paid for, whatever the model says to it: its tokens
+    are recorded and the credit stays spent. But it is not a completed reading, and asking
+    again about the same photo costs nothing."""
+
+    @pytest.fixture
+    def world(self, monkeypatch):
+        from contextlib import asynccontextmanager
+        from types import SimpleNamespace
+
+        from tests.unit.reading_support import jpeg as _jpeg
+        from tests.unit.reading_support import pebbles_spec
+
+        _capture_debug_rows(monkeypatch)
+        guard = _patch_interpret(monkeypatch, photo_bytes=_jpeg(256, 256))
+        seen = SimpleNamespace(audits=[], usage=[], credits=0, written=[], calls=0, tokens=0)
+        row = SimpleNamespace(
+            id="r1", status="draft", kind="pebbles", language="de", question=None, error=None,
+            profile_id="garden", agent_variant=None, agent_version_id=None,
+        )  # fmt: skip
+
+        async def fake_load(reading_id, user, lang="en"):
+            return row
+
+        async def fake_spec(redis=None, profile_id=""):
+            return LoadedSpec(pebbles_spec(), {})
+
+        async def fake_audit(**kw):
+            seen.audits.append(kw)
+
+        async def fake_usage(**kw):
+            seen.usage.append(kw["accumulator"].total())
+
+        async def fake_quota(*a, reserve, **k):
+            seen.credits += int(reserve)
+
+        async def record_tokens(user_id, tokens):
+            seen.tokens += tokens
+
+        @asynccontextmanager
+        async def fake_db():
+            class _S:
+                async def execute(self, stmt):
+                    seen.written.append(dict(stmt.compile().params))
+
+            yield _S()
+
+        def answers(content: str):
+            def client():
+                seen.calls += 1
+                return _llm_returning(content)
+
+            monkeypatch.setattr(routes_readings, "get_llm_client", client)
+
+        guard.record_token_usage = record_tokens
+        m = routes_readings
+        monkeypatch.setattr(m, "_load_owned", fake_load)
+        monkeypatch.setattr(m, "load_spec", fake_spec)
+        monkeypatch.setattr(m, "record_audit", fake_audit)
+        monkeypatch.setattr(m, "record_usage_events", fake_usage)
+        monkeypatch.setattr(m, "_quota", fake_quota)
+        monkeypatch.setattr(m, "session_scope", fake_db)
+        seen.guard, seen.row, seen.answers = guard, row, answers
+        return seen
+
+    async def _interpret(self, world) -> list[dict]:
+        import json
+
+        response = await routes_readings.interpret_reading(
+            "r1", request=None, credentials=None, auth=None, quota_guard=world.guard, lang="en"
+        )
+        return [{**e, "data": json.loads(e["data"])} for e in await _drain(response)]
+
+    async def test_it_says_why_and_is_paid_for_but_is_no_reading(self, world):
+        world.answers('{"seen": [], "refused": {"reason": "not_pebbles", "detail": "Nur Gras."}}')
+        (event,) = (e for e in await self._interpret(world) if e["event"] != "stage")
+        assert event == {
+            "event": "error",
+            "data": {
+                "code": "photo_refused",
+                "message": "Ich sehe keine Kiesel.",
+                "reason": "not_pebbles",
+                "detail": "Nur Gras.",
+            },
+        }
+        assert world.credits == 1 and world.tokens == 2 and len(world.usage) == 1
+        assert [a["event_type"] for a in world.audits] == ["reading_refused"]
+        stored = world.written[-1]
+        assert stored["status"] == "failed"
+        from app.readings.contract import decode_refusal
+
+        assert decode_refusal(stored["error"]).reason == "not_pebbles"
+
+    async def test_the_engine_refuses_what_the_model_read_in_spite_of_itself(self, world):
+        import json
+
+        world.answers(json.dumps({"seen": _SEEN[:2], "title": "Two pebbles", "narrative": ["x"]}))
+        event = (await self._interpret(world))[-1]
+        assert event["event"] == "error"
+        assert event["data"]["reason"] == "layout"
+        assert event["data"]["message"] == "Leg sie in eine Reihe."
+
+    async def test_a_reason_without_words_gets_the_neutral_ones(self, world):
+        world.answers('{"seen": [], "refused": {"reason": "too_wet"}}')
+        event = (await self._interpret(world))[-1]
+        assert event["data"]["code"] == "photo_refused" and event["data"]["reason"] == ""
+        assert event["data"]["message"].startswith("This photo cannot be read")
+
+    async def test_a_good_photo_is_read(self, world):
+        import json
+
+        world.answers(json.dumps({"seen": _SEEN, "title": "Three pebbles", "narrative": ["x"]}))
+        events = await self._interpret(world)
+        assert [e["event"] for e in events][-2:] == ["result", "done"]
+        assert [a["event_type"] for a in world.audits] == ["reading_completed"]
+
+    async def test_asking_again_replays_it_without_a_call_or_a_credit(self, world):
+        from app.readings.contract import Refusal, encode_refusal
+
+        world.answers("{}")
+        world.row.status = "failed"
+        world.row.error = encode_refusal(Refusal("layout", "Zwei fehlen."))
+        (event,) = await self._interpret(world)
+        assert event["event"] == "error"
+        assert event["data"]["message"] == "Leg sie in eine Reihe."
+        assert event["data"]["detail"] == "Zwei fehlen."
+        assert (world.calls, world.credits, world.tokens) == (0, 0, 0)
+
+    async def test_a_reading_that_failed_otherwise_can_be_tried_again(self, world):
+        import json
+
+        world.answers(json.dumps({"seen": _SEEN, "title": "Three pebbles"}))
+        world.row.status, world.row.error = "failed", "client disconnected"
+        assert (await self._interpret(world))[-1]["event"] == "done"
+        assert (world.calls, world.credits) == (1, 1)
+
+
+def test_a_refused_reading_as_its_owner_gets_it():
+    from datetime import UTC, datetime
+
+    from app.core.db_models import Reading
+    from app.readings.contract import Refusal, encode_refusal
+
+    row = Reading(
+        id="r1", profile_id="garden", user_id="u1", kind="pebbles", status="failed",
+        language="en", created_at=datetime.now(UTC), error=encode_refusal(Refusal("layout", "x")),
+    )  # fmt: skip
+    out = routes_readings._to_out(row, [])
+    assert out.error == "photo_refused"
+    assert out.refusal.model_dump() == {"reason": "layout", "detail": "x"}
+    row.error = "client disconnected"
+    out = routes_readings._to_out(row, [])
+    assert out.error == "client disconnected" and out.refusal is None
+
+
 def test_the_share_view_speaks_in_the_agent_s_voice():
     from app.readings.spec import parse_spec
     from tests.unit.reading_support import spec_data

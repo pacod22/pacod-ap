@@ -22,7 +22,9 @@ from dataclasses import dataclass
 
 from app.core.exceptions import UpstreamError
 from app.core.logging import get_logger
-from app.readings.messages import language_name
+from app.readings.contract import Seen
+from app.readings.library import EntryHead
+from app.readings.messages import language_name, timeline_when
 
 log = get_logger(__name__)
 
@@ -58,15 +60,21 @@ def question_block(question: str | None) -> str:
     )
 
 
-def system_prompt(template: str, *, photo_plan: str, language: str, question: str | None) -> str:
+def system_prompt(
+    template: str, *, photo_plan: str, language: str, question: str | None, contract: str = ""
+) -> str:
     """The reader's system prompt: the kind's template (``spec.prompt_for``) with the
-    photo plan, the question and the reading's language filled in. The template was
-    checked when it was stored and again when it was picked, so this only fails on
-    a template nobody checked."""
-    return template.format(
-        language=language_name(language),
-        photo_plan=photo_plan,
-        question_block=question_block(question),
+    photo plan, the question and the reading's language filled in, then the engine's
+    ``contract`` (``contract.contract_block``; never part of the template, so an edited
+    prompt cannot lose it). The template was checked when it was stored and again when
+    it was picked, so this only fails on a template nobody checked."""
+    return (
+        template.format(
+            language=language_name(language),
+            photo_plan=photo_plan,
+            question_block=question_block(question),
+        )
+        + contract
     )
 
 
@@ -118,7 +126,13 @@ def parse_result(raw: str) -> dict:
 
 
 def normalise_result(
-    data: dict, *, photo_count: int, theme_keys: tuple[str, ...] | list[str] = ()
+    data: dict,
+    *,
+    photo_count: int,
+    theme_keys: tuple[str, ...] | list[str] = (),
+    entries: list[EntryHead] | None = None,
+    seen: dict[str, Seen] | None = None,
+    language: str = "en",
 ) -> dict:
     """Coerce a parsed reply into the shape the result screen renders.
 
@@ -126,7 +140,13 @@ def normalise_result(
     meters show them. Every branch degrades rather than rejects: this runs *after*
     the LLM call has been paid for, so throwing away a slightly malformed but
     perfectly good reading would be the worse outcome.
+
+    ``entries`` (the kind's library) and ``seen`` (what the model saw at each position of
+    the kind's layout) let a symbol carry its ``position``, the library ``entry`` it is
+    and whether it lies ``reversed``; it is then named as its entry is. A kind with
+    neither gets none of these keys.
     """
+    known = {e.id: e for e in entries or []}
     out: dict = {
         "title": _one_line(data.get("title"), 160) or "",
         "narrative": _paragraphs(data.get("narrative")),
@@ -150,6 +170,7 @@ def normalise_result(
         box = _box(sym.get("box"))
         if box is not None:
             entry["box"] = box
+        _place(entry, sym, known, seen or {}, language)
         out["symbols"].append(entry)
 
     by_key = {}
@@ -172,9 +193,29 @@ def normalise_result(
         label = _one_line(point.get("label"), 80)
         when = _one_line(point.get("when"), 32)
         if label and when:
-            out["timeline"].append({"when": when, "label": label})
+            out["timeline"].append({"when": timeline_when(when, language), "label": label})
 
     return out
+
+
+def _place(
+    out: dict, sym: dict, known: dict[str, EntryHead], seen: dict[str, Seen], language: str
+) -> None:
+    """Add a symbol's ``position``, ``entry`` and ``reversed``, as far as they are known.
+    What the model saw before it read wins over what it wrote with the reading."""
+    position = sym.get("position")
+    at = seen.get(position.strip().lower()) if isinstance(position, str) else None
+    if at is not None:
+        out["position"] = at.position
+    if not known:
+        return
+    entry_id = at.entry if at is not None and at.entry in known else sym.get("entry")
+    turned = at.reversed if at is not None and at.reversed is not None else sym.get("reversed")
+    if isinstance(entry_id, str) and entry_id in known:
+        out["entry"] = entry_id
+        out["name"] = known[entry_id].label(language)
+    if isinstance(turned, bool):
+        out["reversed"] = turned
 
 
 def narrative_text(result: dict) -> str:

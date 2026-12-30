@@ -1,0 +1,42 @@
+{
+  "kind": {
+    "id": "pebbles",
+    "label": {"en": "Three pebbles"},
+    "prompt": "You read pebbles for a garden journal. Answer in {language}.\n{photo_plan}\n{question_block}\nReturn JSON only: {{\"title\": \"…\", \"narrative\": [\"…\"], \"symbols\": []}}",
+    "photo_plan": "Photo 0 — three pebbles in a row, from above.",
+    "slots": [
+      {
+        "label": "row",
+        "title": {"en": "The row"},
+        "capture": {"guide": "layout", "quality": "detail", "upload": "first"},
+        "crop": "free"
+      }
+    ],
+    "guide": {"steps": [{"en": "Pick three pebbles.", "de": "Such drei Kiesel aus."}, {"en": "Lay them in a row."}]},
+    "layout": {
+      "aspect": 1.5,
+      "positions": [
+        {"id": "left", "label": {"en": "Morning"}, "x": 0.05, "y": 0.3, "w": 0.25, "h": 0.4},
+        {"id": "middle", "label": {"en": "Noon"}, "x": 0.375, "y": 0.3, "w": 0.25, "h": 0.4},
+        {"id": "right", "label": {"en": "Evening"}, "x": 0.7, "y": 0.3, "w": 0.25, "h": 0.4}
+      ]
+    },
+    "refusals": [
+      {"key": "not_pebbles", "when": "there are no pebbles in the picture", "text": {"en": "I see no pebbles.", "de": "Ich sehe keine Kiesel."}},
+      {"key": "layout", "when": "they do not lie in a row", "text": {"en": "Lay them in a row.", "de": "Leg sie in eine Reihe."}}
+    ],
+    "library": "shapes"
+  },
+  "library": {
+    "id": "shapes",
+    "label": {"en": "The shapes"},
+    "groups": [{"id": "round", "label": {"en": "Round"}}, {"id": "edged", "label": {"en": "Edged"}}],
+    "sections": [
+      {"key": "shows", "label": {"en": "What it looks like"}},
+      {"key": "upright", "label": {"en": "The right way up"}},
+      {"key": "turned", "label": {"en": "Turned over"}}
+    ],
+    "upright": "upright",
+    "reversed": "turned"
+  }
+}

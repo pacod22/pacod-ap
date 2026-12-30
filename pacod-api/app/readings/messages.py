@@ -72,6 +72,10 @@ _DEFAULTS: dict[str, str] = {
     "unreadable_photo": "Photo {n} is not a readable image.",
     "already_processing": "This reading is already being read.",
     "reading_failed": "The reading failed. Please try again.",
+    # A photo the reader turned down for a reason the spec has no words for.
+    "photo_refused": "This photo cannot be read. Please take another one.",
+    "library_not_found": "There is no such collection.",
+    "entry_not_found": "There is no such entry.",
     "photos_missing": "The photos of this reading are no longer available. Please start a new reading.",
     "photo_not_found": "No such photo.",
     "audio_not_found": "There is no audio for this reading.",
@@ -84,9 +88,23 @@ _DEFAULTS: dict[str, str] = {
 
 _ALREADY_READ = "This reading is ready."
 
+# The timeline's usual words. A prompt shows them in English, and a model that writes the
+# rest of a reading in its language sometimes leaves them as they stand there.
+_WHEN: dict[str, dict[str, str]] = {
+    "days": {"bg": "дни", "de": "Tage", "ru": "дни"},
+    "weeks": {"bg": "седмици", "de": "Wochen", "ru": "недели"},
+    "months": {"bg": "месеци", "de": "Monate", "ru": "месяцы"},
+    "a year": {"bg": "година", "de": "ein Jahr", "ru": "год"},
+}
+
 
 def language_name(code: str | None) -> str:
     return LANGUAGE_NAMES.get((code or DEFAULT_LANGUAGE).lower(), "English")
+
+
+def timeline_when(when: str, language: str) -> str:
+    """``when`` in the reading's language if it is one of the usual words left in English."""
+    return _WHEN.get(when.lower(), {}).get(language, when)
 
 
 def _normalise(code: str | None) -> str | None:

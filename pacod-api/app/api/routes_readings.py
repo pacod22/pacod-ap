@@ -2,6 +2,8 @@
 
     GET    /api/v1/reading-spec                    the agent's reading spec (no prompts)
     GET    /api/v1/public/reading-spec/{id}        ditto, a released agent's (NO AUTH)
+    GET    /api/v1/reading-library/{lib}           a library of the spec: its entries' heads
+    GET    /api/v1/reading-library/{lib}/{entry}   one entry, with its texts
     POST   /api/v1/readings                        upload photos, create a draft
     POST   /api/v1/readings/{id}/interpret         SSE: read them (the one LLM call)
     GET    /api/v1/readings                        the caller's archive
@@ -76,11 +78,12 @@ from app.core.logging import get_logger
 from app.core.metrics import record_guard_rejection
 from app.guards.auth import AuthGuard
 from app.guards.quota import QuotaGuard
-from app.readings import images, interpret, storage, tts
+from app.readings import contract, images, interpret, library, storage, tts
 from app.readings.config import ReadingConfig, get_reading_config
 from app.readings.messages import (
     DEFAULT_LANGUAGE,
     already_read_line,
+    language_name,
     pick_language,
     reading_error,
     reading_message,
@@ -116,6 +119,14 @@ class PhotoOut(BaseModel):
     quality: dict | None = None
 
 
+class RefusalOut(BaseModel):
+    """Why the reader turned the photo down: ``reason`` is the key of one of the kind's
+    refusals (its ``text`` is in the spec; "" when none fits), ``detail`` what it saw."""
+
+    reason: str
+    detail: str = ""
+
+
 class ReadingOut(BaseModel):
     id: str
     profile_id: str
@@ -131,6 +142,8 @@ class ReadingOut(BaseModel):
     created_at: datetime
     completed_at: datetime | None = None
     error: str | None = None
+    # Set on a ``failed`` reading whose photo was refused; ``error`` is then its code.
+    refusal: RefusalOut | None = None
 
 
 class ShareOut(BaseModel):
@@ -168,6 +181,30 @@ class ReadingSpecOut(BaseModel):
     max_upload_mb: int
     tts_enabled: bool
     share_enabled: bool
+
+
+class LibraryEntryOut(BaseModel):
+    id: str
+    group: str | None = None
+    name: dict[str, str]
+    image: str = ""
+    keywords: dict[str, str] = {}
+    # By the key of the library's sections; only of a single entry, not in a list.
+    texts: dict[str, dict[str, str]] | None = None
+
+
+class LibraryOut(BaseModel):
+    """A library of the agent's spec: its frame (as in the spec) and its entries."""
+
+    profile_id: str
+    library: dict
+    entries: list[LibraryEntryOut]
+
+
+class LibraryEntryPageOut(BaseModel):
+    profile_id: str
+    library: dict
+    entry: LibraryEntryOut
 
 
 # --------------------------------------------------------------------------- #
@@ -293,6 +330,7 @@ def _result_of(row: Reading) -> dict | None:
 
 
 def _to_out(row: Reading, photos: list[ReadingPhoto]) -> ReadingOut:
+    refusal = contract.decode_refusal(row.error)
     return ReadingOut(
         id=row.id,
         profile_id=row.profile_id,
@@ -316,7 +354,8 @@ def _to_out(row: Reading, photos: list[ReadingPhoto]) -> ReadingOut:
         share_slug=row.share_slug,
         created_at=row.created_at,
         completed_at=row.completed_at,
-        error=row.error,
+        error=contract.REFUSED_CODE if refusal else row.error,
+        refusal=RefusalOut(reason=refusal.reason, detail=refusal.detail) if refusal else None,
     )
 
 
@@ -384,6 +423,67 @@ async def get_public_reading_spec(
     if profile is None or not profile.is_user_visible or not profile.is_reading:
         raise reading_error(404, "not_found", lang, key="agent_not_found")
     return await _spec_out(profile, "prod", quota_guard.redis)
+
+
+# --------------------------------------------------------------------------- #
+# The spec's libraries
+# --------------------------------------------------------------------------- #
+async def _library_frame(
+    library_id: str, profile_id: str | None, agent_variant: str, credentials, auth, lang, redis
+) -> tuple[ProfileContext, dict]:
+    """The caller's reading agent and the frame of its library, or 404. The spec decides
+    which libraries there are: entries stored for one it no longer names are not served."""
+    user = await _authenticate(credentials, auth, lang)
+    variant = "dev" if agent_variant == "dev" else "prod"
+    profile = await _resolve_reading_profile(profile_id, user, redis, lang, variant)
+    spec = (await load_spec(redis, profile.id)).spec
+    frame = spec.library(library_id) if spec else None
+    if frame is None:
+        raise reading_error(404, "not_found", lang, key="library_not_found", spec=spec)
+    return profile, frame.model_dump(mode="json")
+
+
+@router.get("/reading-library/{library_id}", response_model=LibraryOut)
+async def get_library(
+    library_id: str,
+    profile_id: str | None = Query(None),
+    agent_variant: str = Query("prod"),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_http_bearer),
+    auth: AuthGuard = Depends(get_auth_guard),
+    lang: str = Depends(request_language),
+    quota_guard: QuotaGuard = Depends(get_quota_guard),
+):
+    """A library to browse: every entry's name, picture and keywords. No LLM call, so no
+    quota: reading about a thing costs nothing."""
+    profile, frame = await _library_frame(
+        library_id, profile_id, agent_variant, credentials, auth, lang, quota_guard.redis
+    )
+    heads = await library.load_heads(quota_guard.redis, profile.id, library_id)
+    return LibraryOut(
+        profile_id=profile.id,
+        library=frame,
+        entries=[LibraryEntryOut(**h.public()) for h in heads],
+    )
+
+
+@router.get("/reading-library/{library_id}/{entry_id}", response_model=LibraryEntryPageOut)
+async def get_library_entry(
+    library_id: str,
+    entry_id: str,
+    profile_id: str | None = Query(None),
+    agent_variant: str = Query("prod"),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_http_bearer),
+    auth: AuthGuard = Depends(get_auth_guard),
+    lang: str = Depends(request_language),
+    quota_guard: QuotaGuard = Depends(get_quota_guard),
+):
+    profile, frame = await _library_frame(
+        library_id, profile_id, agent_variant, credentials, auth, lang, quota_guard.redis
+    )
+    entry = await library.get_entry(profile.id, library_id, entry_id)
+    if entry is None:
+        raise reading_error(404, "not_found", lang, key="entry_not_found")
+    return LibraryEntryPageOut(profile_id=profile.id, library=frame, entry=LibraryEntryOut(**entry))
 
 
 # --------------------------------------------------------------------------- #
@@ -554,7 +654,9 @@ async def interpret_reading(
     """Read the photos. SSE: ``stage`` … then ``result`` and ``done``.
 
     Guards run before the stream opens so a rejection is a real HTTP status; once
-    the stream is live, failures arrive as an ``error`` event.
+    the stream is live, failures arrive as an ``error`` event. So does a photo the
+    reader turns down (code ``photo_refused``, with ``reason`` and ``detail``): the call
+    was made, so it is paid for like a reading, but it is not one.
     """
     user = await _authenticate(credentials, auth, lang)
     row = await _load_owned(reading_id, user, lang)
@@ -572,6 +674,9 @@ async def interpret_reading(
     if row.status == "ready":
         # Idempotent: re-asking for an answer already paid for just returns it.
         return EventSourceResponse(_replay(row, lang, spec))
+    if row.status == "failed" and (refusal := contract.decode_refusal(row.error)) is not None:
+        # Idempotent too: the same photo would be refused again, for another credit.
+        return EventSourceResponse(_replay_refusal(refusal, row.kind, lang, spec))
     if row.status == "processing":
         raise reading_error(409, "already_processing", lang, spec=spec)
     spec = _require_spec(loaded, lang)
@@ -591,11 +696,13 @@ async def interpret_reading(
     cfg = await _reading_config(agent, quota_guard.redis, profile.id)
     runtime = agent.runtime
     vision = cfg.vision(runtime)
+    entries = await library.load_heads(quota_guard.redis, profile.id, kind_spec.library)
     system = interpret.system_prompt(
         prompt_for(loaded, kind_spec, cfg.prompts),
         photo_plan=kind_spec.photo_plan,
         language=row.language,
         question=row.question,
+        contract=contract.contract_block(kind_spec, entries, language_name(row.language)),
     )
     model = vision.model
     debug_enabled = await is_debug_audit_enabled(redis=quota_guard.redis)
@@ -662,11 +769,8 @@ async def interpret_reading(
                         temperature=vision.temperature,
                         **vision.extras(),
                     )
-                    result = interpret.normalise_result(
-                        interpret.parse_result(raw),
-                        photo_count=len(inputs),
-                        theme_keys=spec.theme_keys,
-                    )
+                    answer = interpret.parse_result(raw)
+                    verdict = contract.judge(kind_spec, answer)
                     total = usage.total()
                     await record_usage_events(
                         user_id=user.user_id,
@@ -680,6 +784,29 @@ async def interpret_reading(
                 )
 
                 completed = datetime.now(UTC)
+                if verdict.refusal is not None:
+                    yield await _refuse(
+                        row,
+                        verdict.refusal,
+                        spec=spec,
+                        lang=lang,
+                        user_id=user.user_id,
+                        model=model,
+                        photos=len(inputs),
+                        cost_usd=total.cost_usd,
+                        started=started,
+                        completed=completed,
+                    )
+                    return
+
+                result = interpret.normalise_result(
+                    answer,
+                    photo_count=len(inputs),
+                    theme_keys=spec.theme_keys,
+                    entries=entries,
+                    seen=verdict.seen,
+                    language=row.language,
+                )
                 async with session_scope() as db:
                     await db.execute(
                         sa_update(Reading)
@@ -771,6 +898,90 @@ async def _replay(
         "data": json.dumps({"id": row.id, "result": _result_of(row)}, ensure_ascii=False),
     }
     yield {"event": "done", "data": json.dumps({"id": row.id, "cached": True})}
+
+
+async def _refuse(
+    row: Reading,
+    refusal: contract.Refusal,
+    *,
+    spec: ReadingSpec,
+    lang: str,
+    user_id: str,
+    model: str,
+    photos: int,
+    cost_usd: float,
+    started: datetime,
+    completed: datetime,
+) -> dict:
+    """Close a reading whose photo was turned down, and return the event that says so.
+
+    The row is ``failed`` with the refusal in ``error`` (no new column, and the reaper
+    clears its photos with the other failed ones). Its own audit event: a refusal is not
+    a completed reading, and the usage reports count those."""
+    async with session_scope() as db:
+        await db.execute(
+            sa_update(Reading)
+            .where(Reading.id == row.id)
+            .values(
+                status="failed",
+                model=model,
+                cost_usd=cost_usd,
+                completed_at=completed,
+                error=contract.encode_refusal(refusal),
+            )
+        )
+    detail = {"kind": row.kind, "photos": photos, "model": model, "reason": refusal.reason}
+    await record_audit(
+        user_id=user_id,
+        session_id=row.id,
+        profile_id=row.profile_id,
+        event_type="reading_refused",
+        detail=json.dumps(detail),
+        turn_id=row.id,
+        response=refusal.detail,
+        duration_ms=int((completed - started).total_seconds() * 1000),
+    )
+    await record_debug_interaction(
+        kind="decision",
+        name="reading_refused",
+        response={"reason": refusal.reason, "detail": refusal.detail},
+    )
+    log.info(
+        "reading_refused",
+        reading_id=row.id,
+        profile_id=row.profile_id,
+        kind=row.kind,
+        reason=refusal.reason,
+        cost_usd=cost_usd,
+    )
+    return _refusal_event(refusal, row.kind, lang, spec)
+
+
+def _refusal_event(
+    refusal: contract.Refusal, kind: str, lang: str, spec: ReadingSpec | None
+) -> dict:
+    kind_spec = spec.kind(kind) if spec else None
+    worded = kind_spec.refusal(refusal.reason) if kind_spec else None
+    message = localized(worded.text, lang) if worded else ""
+    return {
+        "event": "error",
+        "data": json.dumps(
+            {
+                "code": contract.REFUSED_CODE,
+                "message": message or reading_message("photo_refused", lang, spec),
+                "reason": refusal.reason,
+                "detail": refusal.detail,
+            },
+            ensure_ascii=False,
+        ),
+    }
+
+
+async def _replay_refusal(
+    refusal: contract.Refusal, kind: str, lang: str, spec: ReadingSpec | None
+) -> AsyncIterator[dict]:
+    """Say again why the photo was turned down: no second call, no second credit."""
+    yield _refusal_event(refusal, kind, lang, spec)
 
 
 async def _set_status(reading_id: str, status: str, *, error: str | None = None) -> None:

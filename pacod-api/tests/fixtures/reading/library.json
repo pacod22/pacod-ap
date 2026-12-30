@@ -1,0 +1,25 @@
+{
+  "format": "pacod-reading-library/1",
+  "id": "shapes",
+  "entries": [
+    {
+      "id": "ring", "group": "round",
+      "name": {"en": "Ring", "de": "Ringstein"},
+      "brief": "a return;\n  turned: a detour",
+      "image": "/site-assets/shapes/ring.webp",
+      "keywords": {"en": "return, circle"},
+      "texts": {"shows": {"en": "A pebble with a white ring."}, "upright": {"en": "Something returns."}, "turned": {"en": "It takes a detour."}}
+    },
+    {
+      "id": "egg", "group": "round",
+      "name": {"en": "Egg", "de": "Ei"},
+      "brief": "a beginning",
+      "texts": {"shows": {"en": "Smooth and oval."}}
+    },
+    {
+      "id": "wedge", "group": "edged",
+      "name": {"en": "Wedge", "de": "Keil"},
+      "texts": {"shows": {"en": "One sharp side."}}
+    }
+  ]
+}
