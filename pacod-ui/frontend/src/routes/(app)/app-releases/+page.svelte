@@ -401,6 +401,9 @@
 						? m.app_releases_file_package({ package: view.package_name })
 						: m.app_releases_file_any_package()}
 				</small>
+				{#if releases.length}
+					<small>{m.app_releases_file_version_hint({ code: newestCode })}</small>
+				{/if}
 			</label>
 
 			<p class="warn">{m.app_releases_key_warning()}</p>

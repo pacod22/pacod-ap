@@ -2161,6 +2161,7 @@
 	"app_releases_file_help": "Версията, пакетът и минималният Android се четат от самия файл (макс. {max} MB).",
 	"app_releases_file_package": "Очакван пакет: {package}.",
 	"app_releases_file_any_package": "Приема се всеки пакет (APP_RELEASE_PACKAGE_NAME не е зададен).",
+	"app_releases_file_version_hint": "Последно каченият APK е с versionCode {code}, затова този файл трябва да е с по-висок. Задайте го в build.gradle.kts на приложението преди компилиране; преименуването на файла не го променя.",
 	"app_releases_file_name": "Име на изтегления файл",
 	"app_releases_file_name_help": "Под какво име се записва изтегленият файл. {placeholder} се заменя с версията.",
 	"reading_footer_app": "Изтегли приложението"

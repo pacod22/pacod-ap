@@ -2161,6 +2161,7 @@
 	"app_releases_file_help": "Version, package and minimum Android are read from the file itself (max {max} MB).",
 	"app_releases_file_package": "Expected package: {package}.",
 	"app_releases_file_any_package": "Any package is accepted (APP_RELEASE_PACKAGE_NAME is not set).",
+	"app_releases_file_version_hint": "The newest upload has versionCode {code}, so this file needs a higher one. Set it in the app's build.gradle.kts before building; renaming the file does not change it.",
 	"app_releases_file_name": "Download file name",
 	"app_releases_file_name_help": "What a download is saved as. {placeholder} becomes the build's version.",
 	"reading_footer_app": "Get the app"

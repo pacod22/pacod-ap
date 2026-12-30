@@ -2161,6 +2161,7 @@
 	"app_releases_file_help": "Версия, пакет и минимальная версия Android читаются из самого файла (макс. {max} МБ).",
 	"app_releases_file_package": "Ожидаемый пакет: {package}.",
 	"app_releases_file_any_package": "Принимается любой пакет (APP_RELEASE_PACKAGE_NAME не задан).",
+	"app_releases_file_version_hint": "У последней загрузки versionCode {code}, поэтому у этого файла он должен быть выше. Задайте его в build.gradle.kts приложения до сборки; переименование файла его не меняет.",
 	"app_releases_file_name": "Имя скачиваемого файла",
 	"app_releases_file_name_help": "Под этим именем сохраняется скачанный файл. {placeholder} заменяется версией сборки.",
 	"reading_footer_app": "Скачать приложение"
