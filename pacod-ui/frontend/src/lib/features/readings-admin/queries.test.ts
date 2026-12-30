@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scopedReadingAgent } from './queries';
+import { scopedReadingAgent, specProblems } from './queries';
 
 const profiles = [
 	{ id: 'starter', ui_kind: 'chat' },
@@ -25,5 +25,24 @@ describe('scopedReadingAgent', () => {
 	it('is none for an agent that is not in the list (deleted, or not loaded yet)', () => {
 		expect(scopedReadingAgent(profiles, 'gone')).toBeNull();
 		expect(scopedReadingAgent([], 'leaves')).toBeNull();
+	});
+});
+
+describe('specProblems', () => {
+	const errors = [{ loc: ['entries', 3, 'image'], msg: 'Field required' }];
+
+	it('lists each problem of a refused spec or library by its path', () => {
+		for (const code of ['invalid_reading_spec', 'invalid_reading_library']) {
+			expect(specProblems({ detail: { code, message: 'refused', errors } })).toEqual({
+				message: 'refused',
+				problems: [{ where: 'entries.3.image', message: 'Field required' }]
+			});
+		}
+	});
+
+	it('is none for any other answer', () => {
+		expect(specProblems({ detail: { code: 'quota_exceeded', message: 'x' } })).toBeNull();
+		expect(specProblems({ detail: 'Not found' })).toBeNull();
+		expect(specProblems(null)).toBeNull();
 	});
 });

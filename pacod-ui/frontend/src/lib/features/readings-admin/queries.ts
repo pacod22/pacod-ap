@@ -7,6 +7,8 @@
  *   POST   /api/v1/readings-admin/{id}/unshare 204
  *   GET/PATCH /api/v1/reading-config?profile_id=…
  *   GET/PUT   /api/v1/reading-config/spec?profile_id=…   the agent's reading spec
+ *   GET       /api/v1/reading-config/libraries?profile_id=…   its libraries, with their size
+ *   PUT       /api/v1/reading-config/library?profile_id=…     replace one library's entries
  *
  * Note the `readings-admin` path. The proxy routes by plain prefix, and
  * `/api/v1/readings` is the END-USER upload route on the chat api — a shared
@@ -96,7 +98,8 @@ export const readingKeys = {
 	list: (filters: ReadingFilters) => [...readingKeys.all, 'list', filters] as const,
 	detail: (id: string) => [...readingKeys.all, 'detail', id] as const,
 	config: (profileId: string | null) => ['reading-config', profileId] as const,
-	spec: (profileId: string | null) => ['reading-config', profileId, 'spec'] as const
+	spec: (profileId: string | null) => ['reading-config', profileId, 'spec'] as const,
+	libraries: (profileId: string | null) => ['reading-config', profileId, 'libraries'] as const
 };
 
 // ----- The agent's reading spec (pacod-reading/1) --------------------------
@@ -109,7 +112,22 @@ export const ReadingSpecReadSchema = z.object({
 });
 export type ReadingSpecRead = z.infer<typeof ReadingSpecReadSchema>;
 
-/** Pydantic's error list from a refused spec (422 `invalid_reading_spec`). */
+// ----- Its libraries (pacod-reading-library/1) ------------------------------
+export const ReadingLibrarySchema = z.object({
+	id: z.string(),
+	label: z.record(z.string(), z.string()).default({}),
+	// False: stored, but the spec does not name it (yet).
+	in_spec: z.boolean().default(true),
+	entries: z.number().int().default(0)
+});
+export const ReadingLibraryWriteSchema = z.object({
+	id: z.string(),
+	entries: z.number().int(),
+	// What the spec does not know of the file: it is stored, but not shown.
+	warnings: z.array(z.string()).default([])
+});
+
+/** Pydantic's error list from a refused spec (422 `invalid_reading_spec`) or library. */
 export interface SpecProblem {
 	where: string;
 	message: string;
@@ -119,7 +137,9 @@ export function specProblems(body: unknown): { message: string; problems: SpecPr
 	const detail = (body as { detail?: unknown } | null)?.detail as
 		| { code?: string; message?: string; errors?: { loc?: unknown[]; msg?: string }[] }
 		| undefined;
-	if (!detail || detail.code !== 'invalid_reading_spec') return null;
+	if (detail?.code !== 'invalid_reading_spec' && detail?.code !== 'invalid_reading_library') {
+		return null;
+	}
 	return {
 		message: detail.message ?? '',
 		problems: (detail.errors ?? []).map((e) => ({
@@ -192,7 +212,33 @@ export function createReadingSpecQuery(profileId: string | null, enabled = true)
 	});
 }
 
+export function createReadingLibrariesQuery(profileId: string | null, enabled = true) {
+	const qs = `?profile_id=${encodeURIComponent(profileId ?? DEFAULT_PROFILE_ID)}`;
+	return createQuery({
+		queryKey: readingKeys.libraries(profileId),
+		queryFn: async () =>
+			z
+				.array(ReadingLibrarySchema)
+				.parse(await api.get<unknown>(`/v1/reading-config/libraries${qs}`)),
+		enabled
+	});
+}
+
 // ----- Mutations ---------------------------------------------------------
+export function replaceReadingLibraryMutation() {
+	const qc = useQueryClient();
+	return createMutation({
+		mutationFn: async ({ profileId, library }: { profileId: string | null; library: unknown }) => {
+			const qs = `?profile_id=${encodeURIComponent(profileId ?? DEFAULT_PROFILE_ID)}`;
+			return ReadingLibraryWriteSchema.parse(
+				await api.put<unknown>(`/v1/reading-config/library${qs}`, library)
+			);
+		},
+		onSuccess: (_r, { profileId }) =>
+			qc.invalidateQueries({ queryKey: readingKeys.libraries(profileId) })
+	});
+}
+
 export function replaceReadingSpecMutation() {
 	const qc = useQueryClient();
 	return createMutation({
@@ -202,8 +248,10 @@ export function replaceReadingSpecMutation() {
 				await api.put<unknown>(`/v1/reading-config/spec${qs}`, spec)
 			);
 		},
-		onSuccess: (_r, { profileId }) =>
-			qc.invalidateQueries({ queryKey: readingKeys.spec(profileId) })
+		onSuccess: (_r, { profileId }) => {
+			void qc.invalidateQueries({ queryKey: readingKeys.libraries(profileId) });
+			return qc.invalidateQueries({ queryKey: readingKeys.spec(profileId) });
+		}
 	});
 }
 

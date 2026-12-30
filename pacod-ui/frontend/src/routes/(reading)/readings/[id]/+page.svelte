@@ -12,9 +12,17 @@
 	 */
 	import { m } from '#lib/paraglide/messages.js';
 	import AnnotatedPhoto from '#lib/components/reading/AnnotatedPhoto.svelte';
+	import LibraryPanel from '#lib/components/reading/LibraryPanel.svelte';
 	import ReadingAudio from '#lib/components/reading/ReadingAudio.svelte';
 	import ShareSheet from '#lib/components/reading/ShareSheet.svelte';
-	import { photoUrl, rereadHref, type Reading } from '#lib/features/readings/index.ts';
+	import {
+		freshHref,
+		photoUrl,
+		refusalText,
+		rereadHref,
+		type Reading,
+		type ReadingSymbol
+	} from '#lib/features/readings/index.ts';
 	import { useReadingApp } from '#lib/features/readings/context.ts';
 	import type { PageData } from './$types';
 
@@ -31,12 +39,15 @@
 
 	let sharing = $state(false);
 	let ambient = $state(false);
+	/** The symbol whose entry is open beside the reading. */
+	let openEntry = $state<number | null>(null);
 
 	$effect(() => {
 		void reading.id; // a different reading → drop the local overrides
 		slugOverride = undefined;
 		sharing = false;
 		ambient = false;
+		openEntry = null;
 	});
 
 	let result = $derived(reading.result);
@@ -46,16 +57,28 @@
 	const themeLabel = (key: string) => app.l(themes[key]?.label, key);
 	const themeColor = (key: string) => themes[key]?.color || 'var(--r-accent)';
 	const kind = $derived(app.kind(reading.kind));
+	// The symbols that are entries of the kind's library, in the order of its places.
+	const places = $derived(kind?.layout?.positions ?? []);
+	const placeOf = (s: ReadingSymbol) => app.l(places.find((p) => p.id === s.position)?.label);
+	/** The number its place has in the instructions; 0 for a symbol without one. */
+	const numberOf = (s: ReadingSymbol) => places.findIndex((p) => p.id === s.position) + 1;
+	const symbols = $derived.by(() => {
+		const at = (s: ReadingSymbol) => numberOf(s) || places.length + 1;
+		return [...(result?.symbols ?? [])].sort((a, b) => at(a) - at(b));
+	});
+	const entries = $derived(kind?.library ? symbols.filter((s) => s.entry) : []);
+	const refusal = $derived(reading.refusal);
 	let spoken = $derived(
 		[result?.title, ...(result?.narrative ?? []), result?.closing_line].filter(Boolean).join('. ')
 	);
 	let hasPhoto = $derived(reading.photos.length > 0);
+	const one = $derived(reading.photos.length === 1);
 	// Where this reading's own photos are read once more; null hides the button.
 	const again = $derived(
 		rereadHref(reading, { agents: data.agents, agent: data.agent, spec: app.spec })
 	);
 	let takenOn = $derived(
-		new Date(reading.created_at).toLocaleDateString(undefined, {
+		new Date(reading.created_at).toLocaleDateString(app.locale, {
 			day: 'numeric',
 			month: 'long'
 		})
@@ -66,7 +89,7 @@
 	<title>{reading.title ?? app.t('brand', m.reading_brand())}</title>
 </svelte:head>
 
-<main class="r-shell r-shell-wide">
+<main class="r-shell r-shell-wide" class:beside={openEntry !== null}>
 	<header class="top">
 		<a class="back" href="/read">←</a>
 		<p class="r-eyebrow">
@@ -77,17 +100,29 @@
 
 	{#if reading.status !== 'ready' || !result}
 		<section class="r-card empty">
-			<p class="r-display">{m.reading_not_ready_title()}</p>
-			<!-- Not `reading.error`: that is the technical cause, for the admin page. -->
-			<p class="empty-sub">
-				{reading.status === 'failed' ? m.reading_error_generic() : m.reading_not_ready_sub()}
-			</p>
-			{#if again}
+			{#if refusal}
+				<p class="r-display">{app.kt(kind, 'refused_title', m.reading_refused_title())}</p>
+				<p class="empty-sub">
+					{refusalText(kind, refusal.reason, app.locale, m.reading_refused_sub())}
+				</p>
+				{#if refusal.detail}
+					<p class="empty-sub">{refusal.detail}</p>
+				{/if}
+			{:else}
+				<p class="r-display">{m.reading_not_ready_title()}</p>
+				<!-- Not `reading.error`: that is the technical cause, for the admin page. -->
+				<p class="empty-sub">
+					{reading.status === 'failed' ? m.reading_error_generic() : m.reading_not_ready_sub()}
+				</p>
+			{/if}
+			{#if refusal && kind}
+				<a class="r-btn r-btn-primary" href={freshHref(reading)}>{m.reading_another_photo()}</a>
+			{:else if again}
 				<a class="r-btn r-btn-primary" href={again}>
-					{app.t('read_photos', m.reading_read_photos())}
+					{app.t('read_photos', one ? m.reading_read_photo() : m.reading_read_photos())}
 				</a>
 			{/if}
-			<a class="r-btn {again ? 'r-btn-ghost' : 'r-btn-primary'}" href="/read">
+			<a class="r-btn {again || (refusal && kind) ? 'r-btn-ghost' : 'r-btn-primary'}" href="/read">
 				{m.reading_try_again()}
 			</a>
 		</section>
@@ -154,9 +189,15 @@
 					<AnnotatedPhoto
 						src={photoUrl(reading.id, 0)}
 						alt={m.reading_annotated_alt()}
-						symbols={result.symbols}
+						{symbols}
 						photoIndex={0}
+						place={placeOf}
+						number={numberOf}
+						onOpen={kind?.library ? (s) => (openEntry = entries.indexOf(s)) : undefined}
 					/>
+					{#if entries.length}
+						<p class="hint">{app.kt(kind, 'library_hint', m.reading_library_hint())}</p>
+					{/if}
 				{/if}
 
 				<div class="audio-block">
@@ -188,7 +229,7 @@
 						</button>
 						{#if again}
 							<a class="r-btn r-btn-ghost" href={again}>
-								{app.t('read_again', m.reading_read_again())}
+								{app.t('read_again', one ? m.reading_read_again_one() : m.reading_read_again())}
 							</a>
 						{/if}
 						<a class="r-btn r-btn-ghost" href="/read">{m.reading_another_reading()}</a>
@@ -199,7 +240,36 @@
 	{/if}
 </main>
 
+{#if openEntry !== null && entries[openEntry] && kind?.library}
+	<LibraryPanel
+		library={kind.library}
+		profileId={reading.profile_id}
+		variant={data.variant}
+		symbols={entries}
+		index={openEntry}
+		place={placeOf}
+		number={numberOf}
+		onSelect={(i) => (openEntry = i)}
+		onClose={() => (openEntry = null)}
+	/>
+{/if}
+
 <style>
+	/* Room to read on: on a phone the sheet covers the end of the page, on a wide screen the
+	   panel covers its right edge. */
+	.beside {
+		padding-bottom: 72dvh;
+	}
+	@media (min-width: 900px) {
+		.beside {
+			padding-bottom: 2rem;
+		}
+	}
+	.hint {
+		margin: -0.375rem 0 0;
+		font-size: 0.75rem;
+		color: var(--r-ink-45);
+	}
 	.top {
 		display: flex;
 		align-items: center;

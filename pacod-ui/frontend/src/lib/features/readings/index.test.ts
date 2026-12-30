@@ -1,12 +1,25 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+	entrySections,
+	fetchEntry,
 	fetchPhotos,
 	fill,
+	freshHref,
 	kindOf,
+	libraryHref,
+	libraryOf,
 	localized,
 	lookStyle,
+	PHOTO_REFUSED,
+	ReadingError,
+	refusalText,
 	rereadHref,
+	searchEntries,
+	streamReading,
 	svgDataUrl,
+	type KindSpec,
+	type LibraryEntryHead,
+	type LibrarySpec,
 	type ReadingPhoto,
 	type ReadingSpec,
 	type ReadingStatus
@@ -115,6 +128,128 @@ describe('rereadHref', () => {
 		expect(rereadHref({ ...reading, kind: 'shell', profile_id: 'other' }, visitor)).toBe(
 			'/read/shell?from=r1&agent=other'
 		);
+	});
+});
+
+describe('a photo that was turned down', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	const kind = {
+		id: 'pebbles',
+		refusals: [{ key: 'layout', text: { en: 'Not in a ring.', de: 'Kein Ring.' } }]
+	} as unknown as KindSpec;
+
+	it("is told in the persona's words, else in the app's", () => {
+		expect(refusalText(kind, 'layout', 'de', 'x')).toBe('Kein Ring.');
+		expect(refusalText(kind, 'layout', 'bg', 'x')).toBe('Not in a ring.');
+		expect(refusalText(kind, '', 'en', 'x')).toBe('x');
+		expect(refusalText(undefined, 'layout', 'en', 'x')).toBe('x');
+	});
+
+	it('is not sent again: a new photo is taken with the same agent', () => {
+		const reading = {
+			id: 'r1',
+			kind: 'pebbles',
+			profile_id: 'garden',
+			status: 'failed' as ReadingStatus,
+			photos: [photo(0)],
+			refusal: { reason: 'layout', detail: '' }
+		};
+		const visitor = {
+			agents: [{ id: 'garden' }],
+			agent: { id: 'garden' },
+			spec: { kinds: [{ id: 'pebbles' }] } as unknown as ReadingSpec
+		};
+		expect(rereadHref(reading, visitor)).toBeNull();
+		expect(rereadHref({ ...reading, refusal: null }, visitor)).not.toBeNull();
+		expect(freshHref(reading)).toBe('/read/pebbles?agent=garden');
+	});
+
+	it('ends the stream with an error that says why', async () => {
+		const events =
+			'event: error\ndata: {"type":"error","code":"photo_refused","message":"No.",' +
+			'"reason":"layout","detail":"four pebbles"}\n\n';
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(events, { headers: { 'content-type': 'text/event-stream' } }))
+		);
+		const error = await streamReading('r1', () => {}).then(
+			() => null,
+			(e) => e
+		);
+		expect(error).toBeInstanceOf(ReadingError);
+		expect(error).toMatchObject({ code: PHOTO_REFUSED, message: 'No.', detail: 'four pebbles' });
+	});
+});
+
+describe('the library', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	const library = {
+		id: 'stones',
+		sections: ['shows', 'upright', 'reversed', 'garden'].map((key) => ({ key, label: {} })),
+		upright: 'upright',
+		reversed: 'reversed'
+	} as unknown as LibrarySpec;
+	const entry = {
+		texts: {
+			shows: { en: 's' },
+			upright: { en: 'u' },
+			reversed: { en: 'r' },
+			garden: { en: 'g' }
+		}
+	};
+	const keys = (reversed?: boolean) => entrySections(library, entry, reversed).map((s) => s.key);
+
+	it('is found by its id', () => {
+		const spec = { libraries: [library] } as unknown as ReadingSpec;
+		expect(libraryOf(spec, 'stones')).toBe(library);
+		expect(libraryOf(spec, 'shells')).toBeUndefined();
+		expect(libraryOf(spec, null)).toBeUndefined();
+		expect(libraryOf({ kinds: [] } as unknown as ReadingSpec, 'stones')).toBeUndefined();
+	});
+
+	it('has addresses for itself and its entries, with the agent when it is named', () => {
+		expect(libraryHref('stones')).toBe('/library/stones');
+		expect(libraryHref('stones', 'flat-1')).toBe('/library/stones/flat-1');
+		expect(libraryHref('stones', 'flat-1', 'garden')).toBe('/library/stones/flat-1?agent=garden');
+		expect(libraryHref('stones', null, 'garden', 'dev')).toBe(
+			'/library/stones?agent=garden&agent_variant=dev'
+		);
+		expect(libraryHref('stones', null, null, 'prod')).toBe('/library/stones');
+	});
+
+	it('is searched by name, in any language, whatever the case and the accents', () => {
+		const entries: Pick<LibraryEntryHead, 'id' | 'name'>[] = [
+			{ id: 'a', name: { en: 'Flat stone', de: 'Flacher Stein' } },
+			{ id: 'b', name: { en: 'Round stone', fr: 'Pierre très ronde' } }
+		];
+		const ids = (query: string) => searchEntries(entries, query).map((e) => e.id);
+		expect(ids('')).toEqual(['a', 'b']);
+		expect(ids(' STONE flat')).toEqual(['a']);
+		expect(ids('stein')).toEqual(['a']);
+		expect(ids('tres')).toEqual(['b']);
+		expect(ids('flat pierre')).toEqual([]);
+	});
+
+	it('shows the sections in order, the way it lay first and the other way last', () => {
+		expect(keys()).toEqual(['shows', 'upright', 'reversed', 'garden']);
+		expect(keys(false)).toEqual(['upright', 'shows', 'garden', 'reversed']);
+		expect(keys(true)).toEqual(['reversed', 'shows', 'garden', 'upright']);
+		expect(entrySections(library, entry, true).filter((s) => s.lay)).toHaveLength(1);
+		expect(entrySections(library, entry).some((s) => s.lay)).toBe(false);
+	});
+
+	it('leaves out a section the entry has no text for', () => {
+		const bare = { texts: { shows: { en: 's' }, garden: {} } };
+		expect(entrySections(library, bare, true).map((s) => s.key)).toEqual(['shows']);
+	});
+
+	it('fetches an entry with the agent it belongs to', async () => {
+		const get = vi.fn(async (_url: string) => Response.json({ entry: { id: 'flat-1' } }));
+		vi.stubGlobal('fetch', get);
+		expect((await fetchEntry('stones', 'flat-1', { profileId: 'garden' })).entry.id).toBe('flat-1');
+		expect(get.mock.calls[0][0]).toBe('/api/v1/reading-library/stones/flat-1?profile_id=garden');
 	});
 });
 

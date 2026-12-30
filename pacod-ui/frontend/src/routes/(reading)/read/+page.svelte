@@ -10,7 +10,7 @@
 	import { page } from '$app/state';
 	import { signInHref } from '#lib/auth-links.ts';
 	import Seo from '#lib/seo/Seo.svelte';
-	import { svgDataUrl } from '#lib/features/readings/index.ts';
+	import { libraryHref, svgDataUrl } from '#lib/features/readings/index.ts';
 	import { useReadingApp } from '#lib/features/readings/context.ts';
 	import type { PageData } from './$types';
 
@@ -82,7 +82,8 @@
 		</div>
 	</main>
 {:else}
-	<main class="r-shell">
+	<!-- More than two kinds do not fit beside each other in the narrow column. -->
+	<main class="r-shell" class:r-shell-wide={kinds.length > 2}>
 		<header class="head r-rise">
 			<p class="r-eyebrow">{app.t('greeting', m.reading_greeting())}</p>
 			<h1 class="r-display title">{app.t('choose_title', m.reading_choose_title())}</h1>
@@ -101,6 +102,24 @@
 				</a>
 			{/each}
 		</div>
+
+		{#each app.spec?.libraries ?? [] as library (library.id)}
+			<a
+				class="r-row library"
+				href={libraryHref(
+					library.id,
+					null,
+					page.url.searchParams.has('agent') ? data.agent?.id : null,
+					data.variant
+				)}
+			>
+				<span>
+					<span class="r-row-title">{app.l(library.label, library.id)}</span>
+					{#if app.l(library.intro)}<span class="r-row-sub">{app.l(library.intro)}</span>{/if}
+				</span>
+				<span aria-hidden="true">›</span>
+			</a>
+		{/each}
 
 		<nav class="tabs">
 			<span class="tab on">{m.reading_tab_read()}</span>
@@ -183,7 +202,7 @@
 	}
 	@media (min-width: 700px) {
 		.choices {
-			grid-template-columns: 1fr 1fr;
+			grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
 		}
 	}
 	.choice {
@@ -232,6 +251,17 @@
 		color: var(--r-ink-60);
 	}
 
+	.library {
+		margin-bottom: 1.25rem;
+		text-decoration: none;
+		color: inherit;
+	}
+	.library > span:first-child > span {
+		display: block;
+	}
+	.library:hover {
+		border-color: var(--r-accent);
+	}
 	.tabs {
 		display: flex;
 		justify-content: space-around;

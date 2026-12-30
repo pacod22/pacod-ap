@@ -365,6 +365,7 @@ front end never shows one: `(app)/+layout.server.ts` filters `my-profiles` throu
 | `/read` | the door (signed out) or the chooser over the spec's kinds; `?agent=` / `?agent_variant=dev` pick the agent. The door's words are the spec's `brand`, `tagline` (a newline breaks it), `enter`, `account_note` and `sigil` (the emblem's text, in the hand font) |
 | `/read/[kind]` | guide → capture → review → ask → working (SSE `stage{pct,line}`) → the result. `?from=<reading id>` (+ `agent=`) reads that reading's stored photos again, starting at ask |
 | `/readings`, `/readings/[id]` | the user's archive, one reading (audio, share, "Read these photos again"); an unfinished one opens too, and offers to read its photos |
+| `/library/[library]`, `/library/[library]/[entry]` | the entries of one of the agent's libraries: all by group with a search by name, or one (session needed; costs no credit) |
 | `/me` | credits, language, sign-out, link to the issuer's `/account` |
 | `/r/[slug]` | public share (no session; `/api/v1/public/readings/*` is in `PUBLIC_API_PREFIXES`) |
 
@@ -384,6 +385,23 @@ front end never shows one: `(app)/+layout.server.ts` filters `my-profiles` throu
   replays the stored answer; the old one keeps its text, recording and link. A `draft` or `failed`
   one is interpreted under its own id, with the question it was stored with (shown read-only). Its
   photos are fetched first all the same: `/interpret` takes the credit before it looks for the files.
+- **Photos are checked before they are sent**, because a photo that reaches the agent is paid for.
+  A slot with `capture.quality: 'detail'` runs `features/readings/quality.ts` in the browser: the
+  frame is cut into tiles and only those with the most contrast are judged (blurred, dark, washed
+  out, small), so a dark or a white cloth says nothing. Advice only: "use it anyway" stays. The
+  limits were measured on composed photos; the numbers are beside them.
+- **Files** (`features/readings/upload.ts`): every chosen, dropped or pasted file is decoded first,
+  turned upright and, when large, made smaller; one the browser cannot open (HEIC outside Safari) is
+  turned down with the reason. `capture.upload: 'first'` offers a file before the camera (two equal
+  buttons on a touch screen); its input has no `capture` attribute, which would open the camera and
+  never the photos. A file let go anywhere on the page counts, not only on the box.
+- **Refusals.** `photo_refused` returns the flow to the review with the reason and the question kept;
+  the same photos cannot be sent again unchanged (another crop is another photo). A refused reading's
+  own page says why and offers a new photo: `rereadHref` is null for it.
+- **The library beside a reading** (`LibraryPanel`, `LibraryEntry`): a symbol with an `entry` opens it
+  in a panel that is not modal, so the reading stays readable next to it. `entrySections` puts the
+  section for the way the thing lay first. Symbols that each have a `position` are framed and
+  numbered on the photo (`AnnotatedPhoto`), by the numbers of the layout, instead of ringed and named.
 - **Look.** `styles/reading.css` defines neutral `--r-*` tokens scoped to `.reading-app` (the tints
   derive via `color-mix`). The spec's `look.palette` overrides base tokens and `look.fonts` the
   `--r-font-*` families (`lookStyle`, which re-checks the server's rules). `/r/[slug]` passes the
@@ -395,7 +413,8 @@ front end never shows one: `(app)/+layout.server.ts` filters `my-profiles` throu
   which renders the door); `media-src 'self' blob: data:` for the audio; `Permissions-Policy`
   allows the camera only where `wantsCamera()` says (`/read/…`), `camera=()` elsewhere.
 - **Admin:** `(app)/reading-admin` (list/detail/delete/unshare, the knobs, and the spec card:
-  paste or load JSON, `PUT /api/v1/reading-config/spec`, problems listed per path); the reading
+  paste or load JSON, `PUT /api/v1/reading-config/spec`, problems listed per path; the library
+  card loads a file, `PUT /api/v1/reading-config/library`); the reading
   models sit on LLM & Search, shown only for a reading agent. `readings-admin` is the admin
   prefix (`admin-paths.ts`) — `/api/v1/readings` is the user's upload route on ap-api.
 

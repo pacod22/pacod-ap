@@ -5,12 +5,18 @@
 	 * Live camera with an alignment overlay when the browser will give us one,
 	 * and drag-and-drop / file-picker when it will not. The fallback is not a
 	 * degraded mode to apologise for — on a laptop it is the normal path, because
-	 * the photo was taken on a phone.
+	 * the photo was taken on a phone. A slot can say so (`capture.upload: 'first'`):
+	 * a file is then offered before the camera (dropped, chosen or pasted), beside
+	 * the places things should lie at; on a phone the two are equal buttons.
+	 *
+	 * Every file is opened here first (upload.ts), so one that cannot be used is
+	 * turned down at once, with the reason.
 	 *
 	 * The overlay is the guidance, chosen by the slot (`capture.guide` in the
 	 * agent's reading spec): a dashed ring the subject is meant to fill, with dots
 	 * marking which shots are already done ('circle'); an open-hand outline
-	 * ('hand'); or plain framing ('none'). It is drawn over the video, never
+	 * ('hand'); the numbered places of the kind's `layout` ('layout'); or plain
+	 * framing ('none'). It is drawn over the video, never
 	 * composited into the capture — on a phone, what is stored is exactly what
 	 * the sensor saw.
 	 *
@@ -20,14 +26,26 @@
 	 * server's sharpness check scores the whole image, and a mirrored left hand
 	 * would read as a right one.
 	 */
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
 	import { useReadingApp } from '#lib/features/readings/context.ts';
+	import type { LayoutSpec } from '#lib/features/readings/index.ts';
+	import {
+		ACCEPT,
+		imagesFrom,
+		prepareUpload,
+		UploadError,
+		type UploadProblem
+	} from '#lib/features/readings/upload.ts';
 
 	interface Props {
 		/** The alignment overlay (the slot's `capture.guide`). */
-		guide: 'circle' | 'hand' | 'none';
+		guide: 'circle' | 'hand' | 'layout' | 'none';
+		/** The places the 'layout' guide draws (the kind's `layout`). */
+		layout?: LayoutSpec | null;
+		/** 'first': a file is offered before the camera (the slot's `capture.upload`). */
+		upload?: 'fallback' | 'first';
 		/** 'skin': with the hand guide, the photo takes itself once a hand fits it. */
 		auto?: 'none' | 'skin';
 		/** 0-based index of the shot being taken. */
@@ -40,7 +58,17 @@
 		onCapture: (blob: Blob) => void;
 	}
 
-	let { guide, auto = 'none', step, total, instruction, detail = '', onCapture }: Props = $props();
+	let {
+		guide,
+		layout = null,
+		upload = 'fallback',
+		auto = 'none',
+		step,
+		total,
+		instruction,
+		detail = '',
+		onCapture
+	}: Props = $props();
 
 	const app = useReadingApp();
 	let handGuide = $derived(guide === 'hand');
@@ -54,11 +82,17 @@
 	let busy = $state(false);
 	/** Front-facing camera on a desktop — gets the mirrored, zoomed, blurred preview. */
 	let pcCamera = $state(false);
-	let zoom = $state(1.5);
+	// A layout needs the whole view; a cup or a hand is held up to the lens.
+	let zoom = $state(untrack(() => (guide === 'layout' ? 1 : 1.5)));
 	let frame = $state<HTMLDivElement | null>(null);
 	let backdrop = $state<HTMLVideoElement | null>(null);
 	/** The preview is shown as a selfie — the hand guide must flip with it. */
 	let mirrored = $derived(pcCamera && cameraState === 'live');
+	/** A phone or a tablet: its own camera and its own photos are equally near. */
+	const touch = matchMedia('(pointer: coarse)').matches;
+	/** The panel that offers a file first; the viewfinder once the camera is on. */
+	let desk = $derived(upload === 'first' && cameraState !== 'live');
+	let places = $derived(guide === 'layout' ? (layout?.positions ?? []) : []);
 
 	// Attach the stream from an effect rather than inline in `startCamera`: the
 	// element and the stream arrive in either order (`bind:this` lands a tick
@@ -410,19 +444,134 @@
 		}
 	}
 
-	function takeFiles(files: FileList | null | undefined) {
-		const file = Array.from(files ?? []).find((f) => f.type.startsWith('image/'));
-		if (file) onCapture(file);
+	// ---- Files ---------------------------------------------------------------
+	let fileInput = $state<HTMLInputElement | null>(null);
+	let opening = $state(false);
+	let problem = $state<UploadProblem | null>(null);
+	const PROBLEMS: Record<UploadProblem, () => string> = {
+		not_image: m.reading_upload_not_image,
+		unsupported: m.reading_upload_unsupported,
+		too_small: m.reading_upload_too_small
+	};
+
+	async function takeFile(file: File | undefined) {
+		if (!file || opening) return;
+		problem = null;
+		opening = true;
+		try {
+			onCapture(await prepareUpload(file));
+		} catch (e) {
+			problem = e instanceof UploadError ? e.problem : 'unsupported';
+		} finally {
+			opening = false;
+		}
+	}
+
+	function onPick(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		// Emptied, or choosing the same file again would change nothing.
+		input.value = '';
+		void takeFile(file);
 	}
 
 	function onDrop(e: DragEvent) {
 		e.preventDefault();
 		dragging = false;
-		takeFiles(e.dataTransfer?.files);
+		// The first picture; without one, the first file, which is then named as no picture.
+		void takeFile(imagesFrom(e.dataTransfer)[0] ?? e.dataTransfer?.files[0]);
+	}
+
+	// Where files come first, one let go beside the box counts too: the browser would
+	// otherwise leave the page to show it. The box's own handlers have run by now.
+	const strayFile = (e: DragEvent) =>
+		desk && !e.defaultPrevented && !!e.dataTransfer?.types.includes('Files');
+	function onDragAnywhere(e: DragEvent) {
+		if (!strayFile(e)) return;
+		e.preventDefault();
+		dragging = true;
+	}
+	function onDropAnywhere(e: DragEvent) {
+		if (strayFile(e)) onDrop(e);
+	}
+
+	function onPaste(e: ClipboardEvent) {
+		if (!desk) return;
+		const [file] = imagesFrom(e.clipboardData);
+		if (!file) return;
+		e.preventDefault();
+		void takeFile(file);
 	}
 </script>
 
-<div class="frame r-dark" bind:this={frame}>
+<svelte:window
+	onpaste={onPaste}
+	ondragover={onDragAnywhere}
+	ondragleave={(e) => e.relatedTarget === null && (dragging = false)}
+	ondrop={onDropAnywhere}
+/>
+
+{#snippet layoutPlaces(flip: boolean)}
+	<!-- Numbered in the order things are laid down. Flipped with a mirrored preview: the
+	     places move, their numbers stay readable. -->
+	{#each places as p, i (p.id)}
+		<span
+			class="place"
+			style="left:{(flip ? 1 - p.x - p.w : p.x) * 100}%; top:{p.y * 100}%; width:{p.w *
+				100}%; height:{p.h * 100}%"
+		>
+			<span class="place-n">{i + 1}</span>
+			{#if app.l(p.label)}<span class="place-label">{app.l(p.label)}</span>{/if}
+		</span>
+	{/each}
+{/snippet}
+
+{#snippet fileField()}
+	<!-- No `capture` where files come first: it would open the camera and never the
+	     photos a phone already has. -->
+	<input
+		bind:this={fileInput}
+		type="file"
+		accept={touch ? 'image/*' : ACCEPT}
+		capture={upload === 'first' ? undefined : 'environment'}
+		hidden
+		onchange={onPick}
+	/>
+{/snippet}
+
+{#snippet dropzone(sub: string)}
+	<div
+		class="dropzone"
+		class:dragging
+		role="button"
+		tabindex="0"
+		ondragover={(e) => {
+			e.preventDefault();
+			dragging = true;
+		}}
+		ondragleave={() => (dragging = false)}
+		ondrop={onDrop}
+		onclick={() => fileInput?.click()}
+		onkeydown={(e) => {
+			if (e.key !== 'Enter' && e.key !== ' ') return;
+			e.preventDefault();
+			fileInput?.click();
+		}}
+	>
+		<span class="r-hand drop-line">{m.reading_capture_drop()}</span>
+		<span class="drop-sub">{sub}</span>
+	</div>
+{/snippet}
+
+{#snippet uploadState()}
+	{#if opening}
+		<p class="file-note" role="status">{m.reading_upload_opening()}</p>
+	{:else if problem}
+		<p class="file-note problem" role="alert">{PROBLEMS[problem]()}</p>
+	{/if}
+{/snippet}
+
+<div class="frame r-dark" class:desk class:laid={guide === 'layout'} bind:this={frame}>
 	{#if debugOn && autoSkin && cameraState === 'live'}
 		<pre class="camdebug">{debug}</pre>
 	{/if}
@@ -445,6 +594,7 @@
 		class:pc={pcCamera && cameraState === 'live'}
 		class:hand-guide={handGuide}
 		class:no-guide={guide === 'none'}
+		class:layout-guide={guide === 'layout'}
 	>
 		<video
 			bind:this={video}
@@ -507,12 +657,16 @@
 					<span class="r-hand">{app.t('capture_fill_ring', m.reading_capture_fill_ring())}</span>
 				</div>
 			</div>
+		{:else if places.length && !desk}
+			<div class="places" style="--aspect:{layout!.aspect}">{@render layoutPlaces(mirrored)}</div>
 		{/if}
 	</div>
 
 	<div class="chrome top">
-		<span class="counter">{m.reading_capture_counter({ step: step + 1, total })}</span>
-		{#if guide !== 'circle'}
+		{#if total > 1}
+			<span class="counter">{m.reading_capture_counter({ step: step + 1, total })}</span>
+		{/if}
+		{#if guide !== 'circle' && total > 1}
 			<!-- The ring carries these dots itself; every other guide shows them here. -->
 			<span class="hand-marks">
 				{#each Array(total) as _, i (i)}
@@ -524,56 +678,70 @@
 		{#if detail}<p class="detail">{detail}</p>{/if}
 	</div>
 
-	<div class="chrome bottom">
-		{#if cameraState === 'live'}
-			<button class="shutter" onclick={shoot} disabled={busy} aria-label={m.reading_capture_take()}>
-				<span></span>
-			</button>
-			{#if pcCamera}
-				<label class="zoom">
-					<span>{m.reading_capture_zoom()}</span>
-					<input type="range" min="1" max="2" step="0.1" bind:value={zoom} />
-				</label>
+	{#if desk}
+		<div class="desk-body" class:touch>
+			{#if places.length}
+				<div class="places reference" style="--aspect:{layout!.aspect}" aria-hidden="true">
+					{@render layoutPlaces(false)}
+				</div>
 			{/if}
-			<button class="r-btn-quiet" onclick={stopCamera}>{m.reading_capture_stop_camera()}</button>
-		{:else}
-			<div
-				class="dropzone"
-				class:dragging
-				role="button"
-				tabindex="0"
-				ondragover={(e) => {
-					e.preventDefault();
-					dragging = true;
-				}}
-				ondragleave={() => (dragging = false)}
-				ondrop={onDrop}
-				onclick={() => document.getElementById('reading-file')?.click()}
-				onkeydown={(e) =>
-					(e.key === 'Enter' || e.key === ' ') && document.getElementById('reading-file')?.click()}
-			>
-				<span class="r-hand drop-line">{m.reading_capture_drop()}</span>
-				<span class="drop-sub">{m.reading_capture_drop_sub()}</span>
+			<div class="desk-acts">
+				{#if touch}
+					<button class="r-btn r-btn-primary" onclick={startCamera} disabled={opening}>
+						{cameraState === 'starting' ? m.reading_capture_opening() : m.reading_capture_take()}
+					</button>
+					<button class="r-btn r-btn-primary" onclick={() => fileInput?.click()} disabled={opening}>
+						{m.reading_upload_choose()}
+					</button>
+				{:else}
+					{@render dropzone(m.reading_upload_drop_sub())}
+					<button class="r-btn r-btn-ghost small" onclick={startCamera} disabled={opening}>
+						{cameraState === 'starting'
+							? m.reading_capture_opening()
+							: m.reading_capture_use_camera()}
+					</button>
+				{/if}
+				{@render fileField()}
+				{@render uploadState()}
+				{#if cameraState === 'unavailable'}
+					<p class="unavailable">{m.reading_upload_no_camera()}</p>
+				{/if}
 			</div>
-			<input
-				id="reading-file"
-				type="file"
-				accept="image/*"
-				capture="environment"
-				hidden
-				onchange={(e) => takeFiles((e.currentTarget as HTMLInputElement).files)}
-			/>
-			{#if cameraState !== 'unavailable'}
-				<button class="r-btn r-btn-ghost small" onclick={startCamera}>
-					{cameraState === 'starting'
-						? m.reading_capture_opening()
-						: m.reading_capture_use_camera()}
+		</div>
+	{:else}
+		<div class="chrome bottom">
+			{#if cameraState === 'live'}
+				<button
+					class="shutter"
+					onclick={shoot}
+					disabled={busy}
+					aria-label={m.reading_capture_take()}
+				>
+					<span></span>
 				</button>
+				{#if pcCamera}
+					<label class="zoom">
+						<span>{m.reading_capture_zoom()}</span>
+						<input type="range" min="1" max="2" step="0.1" bind:value={zoom} />
+					</label>
+				{/if}
+				<button class="r-btn-quiet" onclick={stopCamera}>{m.reading_capture_stop_camera()}</button>
 			{:else}
-				<p class="unavailable">{m.reading_capture_no_camera()}</p>
+				{@render dropzone(m.reading_capture_drop_sub())}
+				{@render fileField()}
+				{@render uploadState()}
+				{#if cameraState !== 'unavailable'}
+					<button class="r-btn r-btn-ghost small" onclick={startCamera}>
+						{cameraState === 'starting'
+							? m.reading_capture_opening()
+							: m.reading_capture_use_camera()}
+					</button>
+				{:else}
+					<p class="unavailable">{m.reading_capture_no_camera()}</p>
+				{/if}
 			{/if}
-		{/if}
-	</div>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -584,6 +752,7 @@
 		justify-content: space-between;
 		aspect-ratio: 3 / 5;
 		max-height: 34rem;
+		margin-inline: auto;
 		border-radius: 28px;
 		overflow: hidden;
 		background: var(--r-camera);
@@ -596,6 +765,41 @@
 			aspect-ratio: 4 / 3;
 			/* The whole viewfinder on screen at once, shutter included. */
 			max-height: min(82vh, 48rem);
+		}
+	}
+	/* A file first: a panel, not a viewfinder, so it is as high as what is in it. */
+	.frame.desk {
+		aspect-ratio: auto;
+		max-height: none;
+		container-type: normal;
+		padding-bottom: 1.5rem;
+	}
+	.desk-body {
+		/* Above .focus, which covers the frame even while there is no camera picture. */
+		position: relative;
+		display: grid;
+		justify-items: center;
+		align-items: center;
+		gap: 1.25rem;
+		padding: 0.5rem 1.25rem 0;
+	}
+	.desk-acts {
+		width: 100%;
+		max-width: 24rem;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.desk-body.touch .r-btn {
+		width: 100%;
+	}
+	.frame.desk .dropzone {
+		padding: 2.75rem 1.25rem;
+	}
+	@media (min-width: 700px) {
+		.desk-body:has(.reference):not(.touch) {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
 		}
 	}
 	.feed {
@@ -648,6 +852,10 @@
 	.focus.pc.no-guide {
 		--focus-mask: radial-gradient(ellipse 46cqw 46cqh at 50% 50%, #000 80%, transparent 100%);
 	}
+	/* Everything laid out has to be seen sharp, up to the edges. */
+	.focus.pc.layout-guide {
+		--focus-mask: none;
+	}
 	.focus.pc.hand-guide {
 		--focus-mask: radial-gradient(
 			ellipse calc(var(--hand-h) * 0.5) calc(var(--hand-h) * 0.68) at 50% 50%,
@@ -672,6 +880,48 @@
 		border-radius: 999px;
 		display: grid;
 		place-items: center;
+	}
+	/* The places things lie at. In the viewfinder as large as fits between the title and
+	   the shutter, which lie over the picture; beside the file field at a size of its own. */
+	.places {
+		--over: 4.25rem;
+		--under: 8.75rem;
+		position: relative;
+		width: min(94cqw, calc((100cqh - var(--over) - var(--under)) * var(--aspect)));
+		aspect-ratio: var(--aspect);
+		translate: 0 calc((var(--over) - var(--under)) / 2);
+	}
+	.places.reference {
+		width: min(100%, calc(17rem * var(--aspect)));
+		translate: none;
+	}
+	.place {
+		position: absolute;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.125rem;
+		border: 2px dashed color-mix(in srgb, var(--r-accent) 85%, transparent);
+		border-radius: 6px;
+		color: var(--r-on-dark);
+		text-align: center;
+	}
+	.on-video .place {
+		text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+	}
+	.place-n {
+		font: 600 1.125rem var(--r-font-display);
+		line-height: 1;
+	}
+	.place-label {
+		max-width: 100%;
+		padding: 0 0.125rem;
+		font-size: 0.5625rem;
+		line-height: 1.15;
+		overflow-wrap: anywhere;
+		hyphens: auto;
+		color: var(--r-on-dark-75);
 	}
 	.hand {
 		position: relative;
@@ -828,6 +1078,44 @@
 		gap: 0.625rem;
 		padding-bottom: 1.5rem;
 	}
+	/* A wide viewfinder has room beside the places: the title and the shutter go there. */
+	@container (min-aspect-ratio: 1 / 1) {
+		.places:not(.reference) {
+			width: calc(94cqh * var(--aspect));
+			translate: none;
+		}
+		.frame.laid .chrome {
+			position: absolute;
+			top: 0;
+			width: 10.5rem;
+			background: none;
+		}
+		.frame.laid .chrome.top {
+			left: 0;
+			padding: 1.5rem 0 0 1.5rem;
+			text-align: start;
+		}
+		.frame.laid .chrome.bottom {
+			right: 0;
+			bottom: 0;
+			justify-content: center;
+			padding: 1rem;
+		}
+		.frame.laid .zoom {
+			flex-direction: column;
+			width: 100%;
+		}
+		.frame.laid .zoom input {
+			width: 100%;
+		}
+	}
+	.frame.laid .detail,
+	.frame.laid .drop-sub {
+		color: var(--r-on-dark-60);
+	}
+	.frame.laid .on-video ~ .chrome {
+		text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+	}
 	.counter {
 		font-size: 0.6875rem;
 		font-weight: 600;
@@ -894,6 +1182,17 @@
 	.drop-sub {
 		font-size: 0.6875rem;
 		color: var(--r-on-dark-35);
+	}
+	.file-note {
+		margin: 0;
+		max-width: 22rem;
+		font-size: 0.75rem;
+		line-height: 1.45;
+		text-align: center;
+		color: var(--r-on-dark-60);
+	}
+	.file-note.problem {
+		color: var(--r-accent-light);
 	}
 	.r-btn.small {
 		min-height: 2.5rem;

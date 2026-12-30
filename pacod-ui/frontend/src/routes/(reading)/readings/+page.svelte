@@ -24,7 +24,7 @@
 	}
 
 	function when(r: Reading): string {
-		return new Date(r.created_at).toLocaleDateString(undefined, {
+		return new Date(r.created_at).toLocaleDateString(app.locale, {
 			day: 'numeric',
 			month: 'short'
 		});
@@ -88,7 +88,8 @@
 							<strong>{label(r)}</strong>
 							<span class="meta">
 								{when(r)}
-								{#if r.status !== 'ready'}· {m.reading_status_unfinished()}{/if}
+								{#if r.refusal}· {m.reading_status_refused()}
+								{:else if r.status !== 'ready'}· {m.reading_status_unfinished()}{/if}
 								{#if r.audio_status === 'ready'}· {m.reading_status_audio()}{/if}
 								{#if r.share_slug}· {m.reading_status_shared()}{/if}
 							</span>

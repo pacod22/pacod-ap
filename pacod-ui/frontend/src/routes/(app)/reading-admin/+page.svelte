@@ -23,7 +23,9 @@
 		createReadingListQuery,
 		createReadingDetailQuery,
 		createReadingConfigQuery,
+		createReadingLibrariesQuery,
 		createReadingSpecQuery,
+		replaceReadingLibraryMutation,
 		replaceReadingSpecMutation,
 		scopedReadingAgent,
 		specProblems,
@@ -34,6 +36,7 @@
 		type SpecProblem
 	} from '#lib/features/readings-admin/queries.ts';
 	import { ApiError } from '#lib/api/client.ts';
+	import { localized } from '#lib/features/readings/index.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -128,6 +131,37 @@
 		}
 	}
 
+	// ---- Its libraries: a file replaces all entries of the one it names ---------
+	const librariesQuery = $derived(createReadingLibrariesQuery(agentId, !!agentId));
+	const saveLibrary = replaceReadingLibraryMutation();
+	let libraryError = $state('');
+	let libraryIssues = $state<SpecProblem[]>([]);
+	let librarySaved = $state<{ id: string; entries: number; warnings: string[] } | null>(null);
+
+	async function loadLibraryFile(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file) return;
+		libraryError = '';
+		libraryIssues = [];
+		librarySaved = null;
+		let library: unknown;
+		try {
+			library = JSON.parse(await file.text());
+		} catch (err) {
+			libraryError = m.readings_spec_not_json({ error: (err as Error).message });
+			return;
+		}
+		try {
+			librarySaved = await $saveLibrary.mutateAsync({ profileId: agentId, library });
+		} catch (err) {
+			const refused = err instanceof ApiError ? specProblems(err.body) : null;
+			libraryError = refused?.message || (err as Error).message || m.readings_library_failed();
+			libraryIssues = refused?.problems ?? [];
+		}
+	}
+
 	// A profile switch loads a different config and spec — drop the in-progress edits.
 	$effect(() => {
 		void selectedProfile.id; // re-run on profile switch
@@ -136,6 +170,9 @@
 		specSeededFor = null;
 		specError = '';
 		specIssues = [];
+		libraryError = '';
+		libraryIssues = [];
+		librarySaved = null;
 		kindFilter = '';
 	});
 
@@ -286,6 +323,62 @@
 				</label>
 				{#if specSaved}<span class="ok">{m.readings_cfg_saved()}</span>{/if}
 			</div>
+		</section>
+
+		<!-- ============ Its libraries ============ -->
+		<section class="card">
+			<h2>{m.readings_library_title()}</h2>
+			<p class="muted">{m.readings_library_sub()}</p>
+			{#if $librariesQuery.data?.length}
+				<ul class="libraries">
+					{#each $librariesQuery.data as lib (lib.id)}
+						<li>
+							<code>{lib.id}</code>
+							{localized(lib.label, getLocale())}
+							<span class="muted">
+								{m.readings_library_row({ count: lib.entries })}{lib.in_spec
+									? ''
+									: ` · ${m.readings_library_not_in_spec()}`}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			{:else if $librariesQuery.data}
+				<p class="muted">{m.readings_library_none()}</p>
+			{/if}
+			{#if libraryError}
+				<div class="spec-error" role="alert">
+					<p>{libraryError}</p>
+					{#if libraryIssues.length > 1}
+						<ul>
+							{#each libraryIssues.slice(0, 12) as issue, i (i)}
+								<li><code>{issue.where}</code> {issue.message}</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
+			{/if}
+			<div class="actions">
+				<label class="file">
+					<input
+						type="file"
+						accept="application/json,.json"
+						disabled={$saveLibrary.isPending}
+						onchange={loadLibraryFile}
+					/>
+					<span>{m.readings_library_load()}</span>
+				</label>
+				{#if librarySaved}
+					<span class="ok" role="status">
+						{m.readings_library_saved({ id: librarySaved.id, count: librarySaved.entries })}
+					</span>
+				{/if}
+			</div>
+			{#if librarySaved?.warnings.length}
+				<ul class="libraries muted">
+					{#each librarySaved.warnings as warning, i (i)}<li>{warning}</li>{/each}
+				</ul>
+			{/if}
 		</section>
 	{:else}
 		<!-- ============ Which reading agent ============ -->
@@ -443,6 +536,11 @@
 		color: var(--color-danger);
 		font-size: 0.8125rem;
 		margin-bottom: 0.5rem;
+	}
+	.libraries {
+		margin: 0.75rem 0;
+		padding-left: 1.25rem;
+		font-size: 0.875rem;
 	}
 	.spec-error ul {
 		margin: 0.25rem 0 0 1rem;

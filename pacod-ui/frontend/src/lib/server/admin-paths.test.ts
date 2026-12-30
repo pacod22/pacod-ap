@@ -37,6 +37,13 @@ describe('isAdminApiPath — prefix traps', () => {
 		expect(isAdminApiPath('/api/v1/gateway/agents')).toBe(true);
 	});
 
+	it("keeps a reading agent's library with its readers, and its upload with the admin", () => {
+		expect(isAdminApiPath('/api/v1/reading-library/stones')).toBe(false);
+		expect(isAdminApiPath('/api/v1/reading-library/stones/flat-1')).toBe(false);
+		expect(isAdminApiPath('/api/v1/reading-config/library?profile_id=garden')).toBe(true);
+		expect(isAdminApiPath('/api/v1/reading-config/libraries')).toBe(true);
+	});
+
 	it('keeps chat routes on the chat api', () => {
 		expect(isAdminApiPath('/api/v1/chat')).toBe(false);
 		expect(isAdminApiPath('/api/v1/my-profiles')).toBe(false);
