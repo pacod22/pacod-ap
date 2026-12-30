@@ -78,7 +78,7 @@
 		<ul class="list">
 			{#each readings as r (r.id)}
 				<li class="row">
-					<a class="row-link" href={r.status === 'ready' ? `/readings/${r.id}` : '/read'}>
+					<a class="row-link" href={`/readings/${r.id}`}>
 						<span class="thumb">
 							{#if r.photos.length}
 								<img src={photoUrl(r.id, 0)} alt="" loading="lazy" />

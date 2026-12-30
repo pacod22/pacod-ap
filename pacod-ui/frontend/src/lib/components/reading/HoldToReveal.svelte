@@ -11,7 +11,7 @@
 	 * immediately, because a keyboard user cannot "hold" a button in any
 	 * meaningful way, and a screen reader announces it as an ordinary button.
 	 */
-	import { onDestroy } from 'svelte';
+	import { onMount } from 'svelte';
 
 	interface Props {
 		label: string;
@@ -63,7 +63,9 @@
 		onFire();
 	}
 
-	onDestroy(() => cancelAnimationFrame(raf));
+	// Not `onDestroy`: that runs on the server too, where there are no animation
+	// frames, and reading a reading's photos again opens at this button.
+	onMount(() => () => cancelAnimationFrame(raf));
 
 	// Circumference of the r=68 ring, for the stroke-dash trick.
 	const C = 2 * Math.PI * 68;
