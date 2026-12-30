@@ -12,6 +12,7 @@
  *   generateAudio   POST   /api/v1/readings/{id}/audio
  *   shareReading    POST   /api/v1/readings/{id}/share
  *   fetchPublicReading  GET /api/v1/public/readings/{slug}     no auth
+ *   fetchEntry      GET    /api/v1/reading-library/{lib}/{entry}  an entry of the agent's library
  *
  * What a reading is about (its kinds, their photo slots, the guide, the waiting
  * screen's lines, the themes, the persona's texts and the look) is the agent's
@@ -36,8 +37,44 @@ export interface SlotSpec {
 	title: Localized;
 	hint: Localized;
 	/** The camera's overlay, and whether it takes the photo by itself. */
-	capture: { guide: 'circle' | 'hand' | 'none'; auto: 'none' | 'skin' };
+	capture: {
+		guide: 'circle' | 'hand' | 'layout' | 'none';
+		auto: 'none' | 'skin';
+		/** 'detail': check the photo here (quality.ts) before it is sent and paid for. */
+		quality?: 'none' | 'detail';
+		/** 'first': a file is offered before the camera (beside it on a phone). */
+		upload?: 'fallback' | 'first';
+	};
 	crop: 'round' | 'square' | 'free';
+}
+
+/** A place in the photo, as fractions of a frame with the layout's aspect. */
+export interface PositionSpec {
+	id: string;
+	label: Localized;
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+}
+
+export interface LayoutSpec {
+	/** Width / height. */
+	aspect: number;
+	/** In the order things are laid down: that is how they are numbered. */
+	positions: PositionSpec[];
+}
+
+/** The frame of a library: the entries themselves come from `/reading-library`. */
+export interface LibrarySpec {
+	id: string;
+	label: Localized;
+	intro: Localized;
+	groups: { id: string; label: Localized }[];
+	sections: { key: string; label: Localized }[];
+	/** The sections for a thing that lies the right way up, and upside down. */
+	upright: string | null;
+	reversed: string | null;
 }
 
 export interface KindSpec {
@@ -47,11 +84,24 @@ export interface KindSpec {
 	/** Trusted deployment data, shown as an image (never inlined). */
 	icon_svg: string;
 	slots: SlotSpec[];
-	guide: { svg: string; caption: Localized; good: Localized; bad: Localized };
+	guide: {
+		svg: string;
+		caption: Localized;
+		good: Localized;
+		bad: Localized;
+		/** What to do before the photo, in order; empty → the slots are listed instead. */
+		steps?: Localized[];
+	};
 	question_placeholder: Localized;
 	opening: Localized;
 	stages: [number, Localized][];
 	texts: Record<string, Localized>;
+	/** Where things must lie in the photo. */
+	layout?: LayoutSpec | null;
+	/** Why a photo may be turned down, in the persona's words; any → it may be. */
+	refusals?: { key: string; text: Localized }[];
+	/** The id of the library its symbols are entries of. */
+	library?: string | null;
 }
 
 export interface ThemeSpec {
@@ -69,6 +119,7 @@ export interface LookSpec {
 export interface ReadingSpec {
 	languages: string[];
 	kinds: KindSpec[];
+	libraries?: LibrarySpec[];
 	themes: ThemeSpec[];
 	messages: Record<string, Localized>;
 	already_read: Localized;
@@ -171,6 +222,11 @@ export interface ReadingSymbol {
 	meaning: string;
 	photo_index: number;
 	box?: SymbolBox;
+	/** The place it lies at (the kind's layout), the library entry it is, and whether it
+	 *  lies upside down. Only of a kind that has a layout or a library. */
+	position?: string;
+	entry?: string;
+	reversed?: boolean;
 }
 
 export interface ReadingTheme {
@@ -209,6 +265,36 @@ export interface Reading {
 	created_at: string;
 	completed_at: string | null;
 	error: string | null;
+	/** Why the photo was turned down (a `failed` reading): the key of one of the kind's
+	 *  refusals ('' when none fits) and what the reader saw. */
+	refusal?: { reason: string; detail: string } | null;
+}
+
+export interface LibraryEntryHead {
+	id: string;
+	group: string | null;
+	name: Localized;
+	image: string;
+	keywords: Localized;
+}
+
+export interface LibraryEntry extends LibraryEntryHead {
+	/** By the key of the library's sections. */
+	texts: Record<string, Localized>;
+}
+
+/** GET /api/v1/reading-library/{library}. */
+export interface LibraryInfo {
+	profile_id: string;
+	library: LibrarySpec;
+	entries: LibraryEntryHead[];
+}
+
+/** GET /api/v1/reading-library/{library}/{entry}. */
+export interface LibraryEntryInfo {
+	profile_id: string;
+	library: LibrarySpec;
+	entry: LibraryEntry;
 }
 
 export interface PublicReading {
@@ -230,7 +316,9 @@ export class ReadingError extends Error {
 	constructor(
 		message: string,
 		public code: string = 'unknown_error',
-		public httpStatus?: number
+		public httpStatus?: number,
+		/** Of a photo that was turned down (`photo_refused`): what the reader saw. */
+		public detail: string = ''
 	) {
 		super(message);
 		this.name = 'ReadingError';
@@ -336,7 +424,13 @@ export interface ReadingErrorEvent {
 	type: 'error';
 	code: string;
 	message: string;
+	/** Only with `photo_refused`. */
+	reason?: string;
+	detail?: string;
 }
+
+/** The code of the error a photo that was turned down ends in. */
+export const PHOTO_REFUSED = 'photo_refused';
 
 export type ReadingEvent = StageEvent | ResultEvent | DoneEvent | ReadingErrorEvent;
 
@@ -393,7 +487,7 @@ export async function streamReading(
 
 			if (eventType === 'error') {
 				const ev = event as ReadingErrorEvent;
-				throw new ReadingError(ev.message, ev.code);
+				throw new ReadingError(ev.message, ev.code, undefined, ev.detail);
 			}
 			if (eventType === 'done') return;
 		}
@@ -434,25 +528,124 @@ export function photoUrl(readingId: string, slot: number): string {
 
 /**
  * Where a reading's own photos are sent to the agent once more, or null when there
- * is nothing to send, they are being read right now, or the visitor no longer has
- * the agent or the agent no longer has the kind.
+ * is nothing to send, they are being read right now, they were turned down (they would
+ * be again: `freshHref`), or the visitor no longer has the agent or the agent no longer
+ * has the kind.
  *
  * The agent is named in the link because the layout would otherwise pick its
  * default one. `spec` is `agent`'s, so it says nothing about another agent's kinds.
  */
 export function rereadHref(
-	reading: Pick<Reading, 'id' | 'kind' | 'profile_id' | 'status' | 'photos'>,
+	reading: Pick<Reading, 'id' | 'kind' | 'profile_id' | 'status' | 'photos' | 'refusal'>,
 	visitor: {
 		agents: { id: string }[];
 		agent: { id: string } | null;
 		spec: ReadingSpec | null;
 	}
 ): string | null {
-	if (reading.status === 'processing' || !reading.photos.length) return null;
+	if (reading.status === 'processing' || !reading.photos.length || reading.refusal) return null;
 	if (!visitor.agents.some((a) => a.id === reading.profile_id)) return null;
 	if (visitor.agent?.id === reading.profile_id && !kindOf(visitor.spec, reading.kind)) return null;
 	const q = new URLSearchParams({ from: reading.id, agent: reading.profile_id });
 	return `/read/${encodeURIComponent(reading.kind)}?${q}`;
+}
+
+/** Where a new photo of the same kind is taken, with the same agent. */
+export function freshHref(reading: Pick<Reading, 'kind' | 'profile_id'>): string {
+	const q = new URLSearchParams({ agent: reading.profile_id });
+	return `/read/${encodeURIComponent(reading.kind)}?${q}`;
+}
+
+/** What the person is told about a photo that was turned down: the persona's words for
+ *  the reason, else `fallback`. */
+export function refusalText(
+	kind: KindSpec | undefined,
+	reason: string,
+	locale: string,
+	fallback: string
+): string {
+	const refusal = kind?.refusals?.find((r) => r.key === reason);
+	return localized(refusal?.text, locale, fallback);
+}
+
+// ---------------------------------------------------------------------------
+// The agent's library
+// ---------------------------------------------------------------------------
+
+export function libraryOf(
+	spec: ReadingSpec | null | undefined,
+	id: string | null | undefined
+): LibrarySpec | undefined {
+	return id ? spec?.libraries?.find((l) => l.id === id) : undefined;
+}
+
+/** The library's page, or one of its entries'. `agent` is named as in `rereadHref`, and an
+ *  agent-editor test link stays with the dev deployment. */
+export function libraryHref(
+	library: string,
+	entry?: string | null,
+	agent?: string | null,
+	variant?: 'prod' | 'dev'
+): string {
+	const path = [library, entry].filter((p) => !!p).map((p) => encodeURIComponent(p!));
+	const q = new URLSearchParams();
+	if (agent) q.set('agent', agent);
+	if (variant === 'dev') q.set('agent_variant', variant);
+	return `/library/${path.join('/')}${q.size ? `?${q}` : ''}`;
+}
+
+/** The entries whose name has every word of `query`, in any language: a name is looked up
+ *  as it is printed on the thing as well. Case and accents do not matter. */
+export function searchEntries<T extends Pick<LibraryEntryHead, 'name'>>(
+	entries: T[],
+	query: string
+): T[] {
+	const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+	const words = plain(query).split(/\s+/).filter(Boolean);
+	if (!words.length) return entries;
+	return entries.filter((e) =>
+		Object.values(e.name).some((name) => words.every((w) => plain(name).includes(w)))
+	);
+}
+
+/**
+ * A library's sections in the order an entry shows them. With `reversed` known (the entry
+ * was opened from a reading) the section for the way it lay comes first; what it means the
+ * other way round goes last. An entry has no text for a section → the section is left out.
+ */
+export function entrySections(
+	library: LibrarySpec,
+	entry: Pick<LibraryEntry, 'texts'>,
+	reversed?: boolean | null
+): { key: string; label: Localized; text: Localized; lay: boolean }[] {
+	const [lay, other] =
+		reversed === undefined || reversed === null
+			? [null, null]
+			: reversed
+				? [library.reversed, library.upright]
+				: [library.upright, library.reversed];
+	const rank = (key: string) => (key === lay ? 0 : key === other ? 2 : 1);
+	return library.sections
+		.filter((s) => entry.texts[s.key] && Object.keys(entry.texts[s.key]).length)
+		.map((s, i) => ({ s, i }))
+		.sort((a, b) => rank(a.s.key) - rank(b.s.key) || a.i - b.i)
+		.map(({ s }) => ({ ...s, text: entry.texts[s.key], lay: s.key === lay }));
+}
+
+export async function fetchEntry(
+	library: string,
+	entry: string,
+	agent: { profileId: string; variant?: 'prod' | 'dev' },
+	signal?: AbortSignal
+): Promise<LibraryEntryInfo> {
+	const q = new URLSearchParams({ profile_id: agent.profileId });
+	if (agent.variant === 'dev') q.set('agent_variant', agent.variant);
+	const res = await fetch(
+		`/api/v1/reading-library/${encodeURIComponent(library)}/${encodeURIComponent(entry)}?${q}`,
+		{ credentials: 'same-origin', signal }
+	);
+	if (!res.ok) throw await failure(res);
+	return (await res.json()) as LibraryEntryInfo;
 }
 
 /** A reading's stored photos in slot order. A photo that is gone fails with status 404. */

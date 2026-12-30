@@ -7,6 +7,12 @@
 	 * steps would discard them. What is photographed, in how many shots and with
 	 * which overlay is the kind's (the agent's reading spec).
 	 *
+	 * A photo that is sent is paid for, whether it can be read or not. So a slot can ask
+	 * for a check here first (`capture.quality`, quality.ts): review then advises against
+	 * a poor photo, and never forbids it. A kind with `refusals` can still have a photo
+	 * turned down by its reader: the flow then returns to the review with the reason and
+	 * the question kept, and the same photos cannot be sent again as they are.
+	 *
 	 * With `?from=` (`data.from`) the photos are those of an existing reading, read
 	 * again: the flow opens at `ask` and has no guide, capture or review.
 	 */
@@ -21,10 +27,13 @@
 	import {
 		createReading,
 		fetchPhotos,
+		freshHref,
+		PHOTO_REFUSED,
 		streamReading,
 		type Reading,
 		type ReadingError
 	} from '#lib/features/readings/index.ts';
+	import { assessPhoto, type QualityReason } from '#lib/features/readings/quality.ts';
 	import { useReadingApp } from '#lib/features/readings/context.ts';
 	import type { PageData } from './$types';
 
@@ -49,12 +58,17 @@
 		/** The full frame, kept so a crop can be re-cut or undone without a retake. */
 		original: Blob;
 		cropped: boolean;
+		/** Why it may not be good enough; null when it is, or is not checked. */
+		poor: QualityReason | null;
+		checking: boolean;
 	}
 	let shots = $state<Shot[]>([]);
 	let question = $state(untrack(() => data.from?.question ?? ''));
 	let progress = $state(0);
 	let stageLine = $state('');
 	let failure = $state('');
+	/** The photos the reader turned down, and why. */
+	let refused = $state.raw<{ text: string; detail: string; photos: Blob[] } | null>(null);
 
 	// ---- Reading a reading's photos again --------------------------------------
 	// A finished reading is sent afresh and becomes a new one: interpreting it again
@@ -97,6 +111,25 @@
 	// the kind has by now.
 	const complete = $derived(data.from ? storedPhotos !== null : shots.length >= total);
 	const slot = $derived(slots[Math.min(index, total - 1)]);
+	const one = $derived(total === 1);
+	const checking = $derived(shots.some((s) => s.checking));
+	const poorAt = $derived(shots.findIndex((s) => s.poor));
+	/** Still the photos that were turned down: they would be again, for another credit. */
+	const turnedDown = $derived(
+		refused !== null &&
+			(!!data.from ||
+				(refused.photos.length === shots.length &&
+					refused.photos.every((photo, i) => photo === shots[i].blob)))
+	);
+	const QUALITY: Record<QualityReason, () => string> = {
+		blurred: m.reading_quality_blurred,
+		dark: m.reading_quality_dark,
+		bright: m.reading_quality_bright,
+		small: m.reading_quality_small
+	};
+	/** "Retake" is for a camera; where files come first the next photo may be another file. */
+	const anew = (i: number) =>
+		slots[i]?.capture.upload === 'first' ? m.reading_another_photo() : m.reading_retake();
 	const slotTitle = (i: number) => app.l(slots[i]?.title, m.reading_photo_n({ n: i + 1 }));
 
 	// Release the object URLs when the flow goes away. `onDestroy`, not an
@@ -126,11 +159,25 @@
 		question = from?.question ?? '';
 		draftId = unfinished(from);
 		failure = '';
+		refused = null;
 		step = from ? 'ask' : 'guide';
 	});
 
+	/** A photo as it will be sent, checked first where its slot asks for that. */
+	function shot(i: number, blob: Blob, original: Blob, cropped: boolean): Shot {
+		const check = slots[i]?.capture.quality === 'detail';
+		if (check) {
+			void assessPhoto(blob).then((report) => {
+				shots = shots.map((s) =>
+					s.blob === blob ? { ...s, poor: report?.reason ?? null, checking: false } : s
+				);
+			});
+		}
+		return { blob, url: URL.createObjectURL(blob), original, cropped, poor: null, checking: check };
+	}
+
 	function keep(blob: Blob) {
-		shots = [...shots, { blob, url: URL.createObjectURL(blob), original: blob, cropped: false }];
+		shots = [...shots, shot(shots.length, blob, blob, false)];
 		if (shots.length >= total) step = 'review';
 	}
 
@@ -140,6 +187,12 @@
 		// re-taking one means the ones after it may no longer match it.
 		shots = shots.slice(0, i);
 		step = 'capture';
+	}
+
+	/** After a refusal: start over with the instructions. */
+	function backToGuide() {
+		retake(0);
+		step = 'guide';
 	}
 
 	// ---- Cropping ------------------------------------------------------------
@@ -164,9 +217,8 @@
 
 	function replaceShot(i: number, blob: Blob, cropped: boolean) {
 		URL.revokeObjectURL(shots[i].url);
-		shots = shots.map((s, j) =>
-			j === i ? { ...s, blob, url: URL.createObjectURL(blob), cropped } : s
-		);
+		const next = shot(i, blob, shots[i].original, cropped);
+		shots = shots.map((s, j) => (j === i ? next : s));
 		closeCrop();
 	}
 
@@ -181,6 +233,7 @@
 	async function ask() {
 		step = 'working';
 		failure = '';
+		refused = null;
 		progress = 4;
 		stageLine = app.l(kind.opening, m.reading_stage_opening());
 		try {
@@ -210,7 +263,13 @@
 			// copy its hover preloaded is from before this one was finished.
 			await goto(`/readings/${id}`, { replace: true, refreshAll: !!data.from });
 		} catch (e) {
-			failure = (e as Error).message || m.reading_error_generic();
+			const { code, message, detail } = e as ReadingError;
+			if (code === PHOTO_REFUSED) {
+				refused = { text: message, detail, photos: shots.map((s) => s.blob) };
+				step = data.from ? 'ask' : 'review';
+				return;
+			}
+			failure = message || m.reading_error_generic();
 			step = 'ask';
 		}
 	}
@@ -219,6 +278,14 @@
 <svelte:head>
 	<title>{app.l(kind.label, kind.id)} · {brand}</title>
 </svelte:head>
+
+{#snippet refusal()}
+	<p class="refusal-title">{app.kt(kind, 'refused_title', m.reading_refused_title())}</p>
+	<p>{refused?.text}</p>
+	{#if refused?.detail}
+		<p class="refusal-seen">{refused.detail}</p>
+	{/if}
+{/snippet}
 
 <main class="r-shell r-shell-wide">
 	<!-- Progress rail, present on every step -->
@@ -237,7 +304,7 @@
 			></div>
 		</div>
 		<span class="rail-count">
-			{step === 'capture' ? `${index + 1}/${total}` : ''}
+			{step === 'capture' && !one ? `${index + 1}/${total}` : ''}
 		</span>
 	</div>
 
@@ -260,15 +327,24 @@
 			{/if}
 
 			<ol class="steps">
-				{#each slots as s, i (s.label)}
-					<li>
-						<span class="dot" aria-hidden="true">{i + 1}</span>
-						<div>
-							<strong>{slotTitle(i)}</strong>
-							<span>{app.l(s.hint)}</span>
-						</div>
-					</li>
-				{/each}
+				{#if kind.guide.steps?.length}
+					{#each kind.guide.steps as text, i (i)}
+						<li class="told">
+							<span class="dot" aria-hidden="true">{i + 1}</span>
+							<p>{app.l(text)}</p>
+						</li>
+					{/each}
+				{:else}
+					{#each slots as s, i (s.label)}
+						<li>
+							<span class="dot" aria-hidden="true">{i + 1}</span>
+							<div>
+								<strong>{slotTitle(i)}</strong>
+								<span>{app.l(s.hint)}</span>
+							</div>
+						</li>
+					{/each}
+				{/if}
 			</ol>
 
 			<button class="r-btn r-btn-ink wide" onclick={() => (step = 'capture')}>
@@ -282,6 +358,8 @@
 		<section class="r-rise">
 			<CameraCapture
 				guide={slot.capture.guide}
+				layout={kind.layout}
+				upload={slot.capture.upload}
 				auto={slot.capture.auto}
 				step={index}
 				{total}
@@ -290,20 +368,28 @@
 				onCapture={keep}
 			/>
 
-			<div class="coverage">
-				<span class="r-eyebrow">{m.reading_coverage()}</span>
-				<div class="pips">
-					{#each Array(total) as _, i (i)}
-						<span class="pip" class:done={i < shots.length}></span>
-					{/each}
+			{#if !one}
+				<div class="coverage">
+					<span class="r-eyebrow">{m.reading_coverage()}</span>
+					<div class="pips">
+						{#each Array(total) as _, i (i)}
+							<span class="pip" class:done={i < shots.length}></span>
+						{/each}
+					</div>
+					<span class="coverage-note">{m.reading_coverage_note({ done: shots.length, total })}</span
+					>
 				</div>
-				<span class="coverage-note">{m.reading_coverage_note({ done: shots.length, total })}</span>
-			</div>
+			{/if}
 
 			{#if shots.length}
 				<div class="thumbs">
 					{#each shots as shot, i (i)}
-						<button class="thumb" onclick={() => retake(i)} title={m.reading_retake()}>
+						<button
+							class="thumb"
+							class:whole={slots[i].crop === 'free'}
+							onclick={() => retake(i)}
+							title={anew(i)}
+						>
 							<img src={shot.url} alt={m.reading_photo_n({ n: i + 1 })} />
 							<span class="thumb-tag">{i + 1} ✓</span>
 						</button>
@@ -313,12 +399,24 @@
 		</section>
 	{:else if step === 'review'}
 		<section class="r-rise">
-			<h1 class="r-display step-title">{m.reading_review_title({ count: shots.length })}</h1>
-			<p class="lede">{app.kt(kind, 'review_sub', m.reading_review_sub())}</p>
+			<h1 class="r-display step-title">
+				{one ? m.reading_review_title_one() : m.reading_review_title({ count: shots.length })}
+			</h1>
+			{#if turnedDown}
+				<div class="r-alert r-alert-error notice" role="alert">{@render refusal()}</div>
+			{:else}
+				<p class="lede">
+					{app.kt(kind, 'review_sub', one ? m.reading_review_sub_one() : m.reading_review_sub())}
+				</p>
+			{/if}
 
-			<div class="review-grid">
+			<div class="review-grid" class:one>
 				{#each shots as shot, i (i)}
-					<figure class="review-shot">
+					<figure
+						class="review-shot"
+						class:whole={slots[i].crop === 'free'}
+						class:poor={shot.poor || turnedDown}
+					>
 						<img src={shot.url} alt={m.reading_photo_n({ n: i + 1 })} />
 						{#if shot.cropped}
 							<span class="cropped-tag">✂ {m.reading_cropped()}</span>
@@ -327,26 +425,52 @@
 							<span class="shot-label">{slotTitle(i)}</span>
 							<div class="shot-acts">
 								<button class="r-btn-quiet" onclick={() => openCrop(i)}>{m.reading_crop()}</button>
-								<button class="r-btn-quiet" onclick={() => retake(i)}>{m.reading_retake()}</button>
+								<button class="r-btn-quiet" onclick={() => retake(i)}>{anew(i)}</button>
 							</div>
 						</figcaption>
 					</figure>
 				{/each}
 			</div>
 
-			<button class="r-btn r-btn-ink wide" onclick={() => (step = 'ask')}>
-				{m.reading_review_continue()}
-			</button>
+			{#if turnedDown}
+				<button class="r-btn r-btn-ink wide" onclick={() => retake(0)}>{anew(0)}</button>
+				<button class="r-btn-quiet centred" onclick={backToGuide}>
+					{m.reading_refused_guide()}
+				</button>
+			{:else if poorAt >= 0}
+				<div class="r-alert r-alert-error notice after" role="alert">
+					{#each shots as shot, i (i)}
+						{#if shot.poor}
+							<p>{one ? '' : `${slotTitle(i)}: `}{QUALITY[shot.poor]()}</p>
+						{/if}
+					{/each}
+					<p class="refusal-seen">{m.reading_quality_counts()}</p>
+				</div>
+				<button class="r-btn r-btn-ink wide" onclick={() => retake(poorAt)}>{anew(poorAt)}</button>
+				<button class="r-btn-quiet centred" onclick={() => (step = 'ask')}>
+					{m.reading_quality_use_anyway()}
+				</button>
+			{:else}
+				<button class="r-btn r-btn-ink wide" disabled={checking} onclick={() => (step = 'ask')}>
+					{checking
+						? m.reading_quality_checking()
+						: one
+							? m.reading_review_continue_one()
+							: m.reading_review_continue()}
+				</button>
+			{/if}
 		</section>
 	{:else if step === 'ask'}
 		<section class="ask r-dark r-rise">
 			{#if !data.from || storedPhotos}
 				<p class="r-eyebrow">
-					{m.reading_photos_ready({ count: storedPhotos?.length ?? shots.length })}
+					{(storedPhotos?.length ?? shots.length) === 1
+						? m.reading_photos_ready_one()
+						: m.reading_photos_ready({ count: storedPhotos?.length ?? shots.length })}
 				</p>
 			{:else if !photosProblem}
 				<p class="r-eyebrow" role="status">
-					{app.t('photos_fetching', m.reading_photos_fetching())}
+					{app.t('photos_fetching', one ? m.reading_photo_fetching() : m.reading_photos_fetching())}
 				</p>
 			{/if}
 			<h1 class="r-display ask-title">{app.kt(kind, 'ask_title', m.reading_ask_title())}</h1>
@@ -365,16 +489,27 @@
 			<HoldToReveal
 				label={app.kt(kind, 'reveal', m.reading_reveal())}
 				hint={m.reading_hold_to_ask()}
-				disabled={!complete}
+				disabled={!complete || turnedDown}
 				onFire={ask}
 			/>
 
-			<p class="cost-note">{m.reading_one_credit()}</p>
+			<p class="cost-note">
+				{m.reading_one_credit()}
+				{#if kind.refusals?.length}<br />{m.reading_refusal_counts()}{/if}
+			</p>
+			{#if turnedDown && data.from}
+				<div class="failure" role="alert">{@render refusal()}</div>
+				<a class="r-btn r-btn-ghost" href={freshHref(data.from)}>{anew(0)}</a>
+			{/if}
 			{#if failure}<p class="failure">{failure}</p>{/if}
 			{#if photosProblem === 'gone'}
-				<p class="failure" role="alert">{app.t('photos_gone', m.reading_photos_gone())}</p>
+				<p class="failure" role="alert">
+					{app.t('photos_gone', one ? m.reading_photo_gone() : m.reading_photos_gone())}
+				</p>
 			{:else if photosProblem}
-				<p class="failure" role="alert">{app.t('photos_failed', m.reading_photos_failed())}</p>
+				<p class="failure" role="alert">
+					{app.t('photos_failed', one ? m.reading_photo_failed() : m.reading_photos_failed())}
+				</p>
 				<button class="r-btn r-btn-ghost" onclick={() => (fetchAttempt += 1)}>
 					{m.reading_photos_retry()}
 				</button>
@@ -383,7 +518,7 @@
 				<a class="r-btn-quiet back-link" href={backHref}>{m.reading_back()}</a>
 			{:else}
 				<button class="r-btn-quiet" onclick={() => (step = 'review')}
-					>{m.reading_back_to_photos()}</button
+					>{one ? m.reading_back_to_photo() : m.reading_back_to_photos()}</button
 				>
 			{/if}
 		</section>
@@ -530,6 +665,19 @@
 	.steps strong {
 		font-size: 0.71875rem;
 	}
+	.steps .told {
+		gap: 0.75rem;
+	}
+	.steps .told p {
+		margin: 0;
+		font-size: 0.875rem;
+		line-height: 1.5;
+	}
+	.steps .told .dot {
+		width: 1.375rem;
+		height: 1.375rem;
+		font-size: 0.75rem;
+	}
 	.steps span:not(.dot) {
 		font-size: 0.65625rem;
 		color: var(--r-ink-60);
@@ -592,6 +740,9 @@
 		height: 100%;
 		object-fit: cover;
 	}
+	.thumb.whole img {
+		object-fit: contain;
+	}
 	.thumb-tag {
 		position: absolute;
 		left: 0.25rem;
@@ -620,6 +771,43 @@
 		width: 100%;
 		aspect-ratio: 1;
 		object-fit: cover;
+	}
+	/* A freely cut photo has no shape of its own to show: all of it counts, so all of it
+	   is seen. */
+	.review-shot.whole img {
+		object-fit: contain;
+		background: var(--r-ink-12);
+	}
+	.review-grid.one .review-shot.whole img {
+		aspect-ratio: auto;
+		max-height: min(60vh, 34rem);
+	}
+	.review-shot.poor {
+		border-color: var(--r-accent-50);
+	}
+	.review-shot.poor figcaption {
+		background: var(--r-accent-soft);
+	}
+	.notice {
+		margin: -0.25rem 0 1rem;
+	}
+	.notice.after {
+		margin: 1rem 0 0;
+	}
+	.notice p,
+	.failure p {
+		margin: 0;
+	}
+	.notice p + p,
+	.failure p + p {
+		margin-top: 0.375rem;
+	}
+	.refusal-title {
+		font-weight: 600;
+	}
+	.refusal-seen {
+		font-size: 0.75rem;
+		opacity: 0.85;
 	}
 	.cropped-tag {
 		position: absolute;
@@ -694,10 +882,11 @@
 	.question textarea::placeholder {
 		color: color-mix(in srgb, var(--r-on-dark) 30%, transparent);
 	}
+	/* What it costs is said before it is spent, so it has to be readable. */
 	.cost-note {
 		margin: 0;
-		font-size: 0.6875rem;
-		color: var(--r-on-dark-35);
+		font-size: 0.75rem;
+		color: var(--r-on-dark-60);
 	}
 	.failure {
 		margin: 0;

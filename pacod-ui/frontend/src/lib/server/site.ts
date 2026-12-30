@@ -269,6 +269,7 @@ export const DEFAULT_THEME = { color: '#0e6e57', background: '#ffffff' } as cons
 export const READING_SITE_PATHS: readonly string[] = [
 	'/read',
 	'/readings',
+	'/library/',
 	'/me',
 	'/r/',
 	// The "get the app" page: the mobile app is the reading app's companion.

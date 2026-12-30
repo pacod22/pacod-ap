@@ -300,7 +300,7 @@ app/                    Main chat API (FastAPI)
                         GET /quota, GET /activity
     routes_openai_compat.py  GET /v1/models, POST /v1/chat/completions (OpenAI wire format)
     routes_newsletter.py     /api/v1/newsletter/subscription (signed in) + public subscribe/confirm/unsubscribe
-    routes_readings.py  Reading agents: /reading-spec, /readings (upload, interpret SSE, audio, share),
+    routes_readings.py  Reading agents: /reading-spec, /reading-library, /readings (upload, interpret SSE, audio, share),
                         /public/readings/{slug}, /public/reading-spec/{id} (see "Reading agents")
     routes_app_releases.py  The Android app: GET /public/app-releases/current (no auth) and
                         /app-releases/{id}/apk (signed in) (see "App releases")
@@ -1893,6 +1893,25 @@ a `draft` row) → `POST /readings/{id}/interpret` (SSE `stage{pct,line}` …, `
   (`GET /api/v1/public/reading-spec/{id}`; anything else is 404): a reading site's door shows it
   before sign-in.
   Example: `tests/fixtures/reading/spec.json`.
+- **Layouts and refusals** (`app/readings/contract.py`). A kind may say where things must lie
+  (`layout`: `aspect`, `positions` with `x y w h` in 0..1) and why a photo may be turned down
+  (`refusals`: `key`, `when` for the model, never public, `text` for the person; a `layout` needs one
+  with the key `layout`). Either appends a contract to the prompt, after the template is formatted:
+  list what is **seen** at each place, then refuse or read. `judge()` does not take the model's word
+  alone: places not covered exactly once → refused as `layout`; a missing or malformed `seen` (an
+  edited prompt) is logged and read. A refusal is paid for like a reading (tokens **and** the credit,
+  never refunded): SSE `error{code:"photo_refused",message,reason,detail}`, audit `reading_refused`
+  (not `reading_completed`), the row `failed` with `refused:{json}` in `readings.error`, shown as
+  `ReadingOut.refusal`. Asking again replays it without a call or a credit. A spec with neither field
+  behaves as before.
+- **Libraries** (`app/readings/library.py`): entries people look up beside a reading. The spec holds
+  the frame (`libraries[]`: label, intro, groups, sections, which section is `upright`/`reversed`), a
+  kind names one (`library`); the entries are a second document, `pacod-reading-library/1`, in the
+  table `reading_entries` (the spec goes to the browser with every page). Its ids, names and one-line
+  `brief`s join the contract, so a symbol's `entry` is one of them or nothing. Load with
+  `scripts/seed_reading_library.py --profile <id> --file library.json [--replace]` **before** the spec
+  that names it, or `PUT /api/v1/reading-config/library`; replaced whole, 422
+  `invalid_reading_library`. Example: `tests/fixtures/reading/{pebbles,library}.json`.
 - **A kind's prompt**, most specific first: the agent-editor version's `vision.interpret.prompts[kind]`
   → an `app_settings` row `prompt.reading_<kind>` → the spec's. A broken override is skipped (logged).
   A stored graph with `reading_<kind>` fields on the vision node still loads: a before-validator folds
@@ -1909,7 +1928,8 @@ a `draft` row) → `POST /readings/{id}/interpret` (SSE `stage{pct,line}` …, `
   these routes behind the edge's `/native/` prefix — paths, multipart fields, response fields, SSE frames
   and status codes change only additively. They find the agent in `/my-profiles` by `ui_kind`, which is
   why `SERVED_UI_KINDS` lists `reading`; the chat front end filters to `chat` itself.
-- **Data and erasure.** Tables `readings` / `reading_photos` (both in `PROFILE_SCOPED_TABLES`);
+- **Data and erasure.** Tables `readings` / `reading_photos` / `reading_entries` (all in
+  `PROFILE_SCOPED_TABLES`);
   `readings.user_id` has no FK, so account erasure (`identity._erase`, admin `DELETE /users/{id}`)
   calls `purge.delete_user_readings` in its transaction and `delete_files` after commit. The
   newsletter worker runs the daily reaper (`reaper.py`: drafts older than `draft_ttl_hours`, readings
@@ -1919,7 +1939,7 @@ a `draft` row) → `POST /readings/{id}/interpret` (SSE `stage{pct,line}` …, `
   `debug_interactions` and logs by `LLMClient`.
 - **Admin:** `admin_api/routes/readings.py` — `/api/v1/readings-admin` (list, detail, delete, unshare;
   NOT `/api/v1/readings`, which the frontend proxy sends to the api) and `/api/v1/reading-config`
-  (`GET`/`PATCH` knobs, `GET`/`PUT /spec`).
+  (`GET`/`PATCH` knobs, `GET`/`PUT /spec`, `GET /libraries`, `PUT /library`).
 
 ## App releases (the Android app's APKs) — `app/app_releases/`
 
@@ -2342,8 +2362,9 @@ Redis.
 | `POST` | `/api/v1/newsletter/subscribe` | none | Public double opt-in to the public profile's newsletter; `GET /confirm?token=`, `GET /unsubscribe?token=` |
 | `GET` | `/api/v1/reading-spec?profile_id=` | user | A reading agent's spec without its prompts, plus max photos/MB, TTS and share switches |
 | `GET` | `/api/v1/public/reading-spec/{profile_id}` | none | The same, for a released reading agent only (its prod version); any other id is 404 `not_found` |
+| `GET` | `/api/v1/reading-library/{library}[/{entry}]?profile_id=` | user | A reading agent's library: its frame with every entry's head, or one entry with its texts |
 | `POST`/`GET` | `/api/v1/readings[/{id}]`, `DELETE /readings/{id}` | user | Upload photos (multipart) → draft; the caller's readings; one reading; delete (rows + files) |
-| `POST` | `/api/v1/readings/{id}/interpret` | user | SSE `stage{pct,line}`…, `result{id,result}`, `done`, or `error{code,message}`; 429 when out of quota |
+| `POST` | `/api/v1/readings/{id}/interpret` | user | SSE `stage{pct,line}`…, `result{id,result}`, `done`, or `error{code,message}` (a photo turned down: `photo_refused`, with `reason` and `detail`); 429 when out of quota |
 | `GET` | `/api/v1/readings/{id}/photos/{slot}` | user | One of the caller's photos |
 | `POST`/`GET` | `/api/v1/readings/{id}/audio` | user | Speak the reading (503 `tts_unavailable` → browser speech) / the MP3 |
 | `POST`/`DELETE` | `/api/v1/readings/{id}/share` | user | Mint (`url_path` `/r/<slug>`) / revoke a public link |

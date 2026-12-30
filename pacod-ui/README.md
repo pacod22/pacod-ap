@@ -167,7 +167,7 @@ before. Any other `SITE_ID` must have its `site.json`, or the server does not st
 
 | Key                 | Default (`app` · `reading`)                | Meaning                                                                                                                                                |
 | ------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `kind`              | `app`                                      | `app`: the platform (landing page, chat, admin). `reading`: a reading agent's site — the reading app (`/read`, `/readings`, `/me`, `/r/`), the "get the app" page (`/app`) and its legal pages |
+| `kind`              | `app`                                      | `app`: the platform (landing page, chat, admin). `reading`: a reading agent's site — the reading app (`/read`, `/readings`, `/library/`, `/me`, `/r/`), the "get the app" page (`/app`) and its legal pages |
 | `name{lang}`        | `SITE_NAME`, else PACOD                    | The brand: titles, `og:site_name`, the manifest, `{site.name}` in the legal set                                                                        |
 | `home`              | none · `/read`                             | Where `/` goes (307); none: `/` is the landing page                                                                                                    |
 | `landing`           | `/chat` · `home`                           | Where sign-in lands when nothing else was asked for                                                                                                    |

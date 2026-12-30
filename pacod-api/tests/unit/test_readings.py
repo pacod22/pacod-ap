@@ -177,6 +177,16 @@ class TestNormaliseResult:
             "closing_line": "It does not ask.",
         }
 
+    def test_timeline_words_left_in_english_are_translated(self):
+        data = {"timeline": [{"when": w, "label": "x"} for w in ("Days", "a year", "лято")]}
+
+        def whens(language):
+            out = interpret.normalise_result(data, photo_count=1, language=language)
+            return [p["when"] for p in out["timeline"]]
+
+        assert whens("bg") == ["дни", "година", "лято"]
+        assert whens("en") == whens("fr") == ["Days", "a year", "лято"]
+
     def test_happy_path(self):
         out = interpret.normalise_result(self._full(), photo_count=3, theme_keys=THEMES)
         assert out["title"] == "A bird at the rim"

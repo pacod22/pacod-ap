@@ -25,7 +25,10 @@ export const load: PageServerLoad = async ({ params, parent, url, locals }) => {
 	if (!res.ok) error(res.status, 'Could not load the reading');
 	const from = (await res.json()) as Reading;
 	if (from.kind !== kind.id || from.profile_id !== agent.id) error(404, 'No such reading');
-	// Nothing to send, or it is being read right now: its own page says so.
-	if (from.status === 'processing' || !from.photos.length) redirect(303, `/readings/${from.id}`);
+	// Nothing to send, it is being read right now, or its photos were turned down: its own
+	// page says so.
+	if (from.status === 'processing' || !from.photos.length || from.refusal) {
+		redirect(303, `/readings/${from.id}`);
+	}
 	return { kindId: kind.id, from };
 };

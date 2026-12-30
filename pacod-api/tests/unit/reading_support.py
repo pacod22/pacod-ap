@@ -23,6 +23,25 @@ def example_spec() -> ReadingSpec:
     return parse_spec(spec_data())
 
 
+def pebbles_data() -> dict:
+    """The example spec with a third kind, "pebbles": three things laid in a pattern
+    (left, middle, right), refusals (not_pebbles, layout) and the library "shapes"."""
+    data = spec_data()
+    extra = json.loads((SPEC_PATH.parent / "pebbles.json").read_text())
+    data["kinds"].append(extra["kind"])
+    data["libraries"] = [extra["library"]]
+    return data
+
+
+def pebbles_spec() -> ReadingSpec:
+    return parse_spec(pebbles_data())
+
+
+def library_data() -> dict:
+    """The entries of the library "shapes": ring, egg, wedge."""
+    return json.loads((SPEC_PATH.parent / "library.json").read_text())
+
+
 def jpeg(width=800, height=600, colour=(120, 90, 60), *, exif: bytes | None = None) -> bytes:
     img = Image.new("RGB", (width, height), colour)
     # A little structure so the sharpness metric is not measuring a flat field.

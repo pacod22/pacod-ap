@@ -121,5 +121,6 @@ export const READING_DISALLOWED_PREFIXES = [
 	'/r/',
 	'/read/',
 	'/readings',
+	'/library/',
 	'/me'
 ];

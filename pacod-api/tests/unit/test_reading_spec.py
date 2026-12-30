@@ -18,7 +18,7 @@ from app.readings.spec import (
     parse_spec,
     prompt_for,
 )
-from tests.unit.reading_support import example_spec, spec_data
+from tests.unit.reading_support import example_spec, pebbles_data, pebbles_spec, spec_data
 
 
 # --------------------------------------------------------------------------- #
@@ -136,13 +136,67 @@ class TestPublicView:
             "label": "top",
             "title": {"en": "The top"},
             "hint": {"en": "Lay the leaf flat, top up."},
-            "capture": {"guide": "circle", "auto": "none"},
+            "capture": {
+                "guide": "circle",
+                "auto": "none",
+                "quality": "none",
+                "upload": "fallback",
+            },
             "crop": "square",
         }
         assert leaf["stages"][0] == [10, {"en": "Looking at the veins…", "de": "Die Adern…"}]
         assert view["themes"][0]["color"] == "#6b8f71"
         assert view["look"]["palette"]["--r-ink"] == "#1f2a1f"
         assert view["texts"]["greeting"] == {"en": "Bring me a leaf."}
+
+
+class TestLayoutRefusalsAndLibraries:
+    def test_a_kind_without_them_has_none(self):
+        leaf = example_spec().kind("leaf")
+        assert (leaf.layout, leaf.refusals, leaf.library, leaf.guide.steps) == (None, [], None, [])
+
+    def test_the_front_end_gets_everything_but_what_is_for_the_model(self):
+        view = pebbles_spec().public_view()
+        kind = view["kinds"][2]
+        assert kind["refusals"] == [
+            {
+                "key": "not_pebbles",
+                "text": {"en": "I see no pebbles.", "de": "Ich sehe keine Kiesel."},
+            },
+            {"key": "layout", "text": {"en": "Lay them in a row.", "de": "Leg sie in eine Reihe."}},
+        ]
+        assert "there are no pebbles in the picture" not in json.dumps(view)
+        assert [p["id"] for p in kind["layout"]["positions"]] == ["left", "middle", "right"]
+        assert kind["slots"][0]["capture"]["upload"] == "first"
+        assert kind["guide"]["steps"][0]["de"] == "Such drei Kiesel aus."
+        assert view["libraries"][0]["reversed"] == "turned"
+
+    @pytest.mark.parametrize(
+        ("break_it", "says"),
+        [
+            (lambda d: d["kinds"][2]["refusals"].pop(1), "needs a refusal 'layout'"),
+            (lambda d: d["kinds"][2].pop("layout"), "needs a layout"),
+            (lambda d: d["kinds"][2].update(library="colours"), "no library 'colours'"),
+            (lambda d: d["kinds"][2]["layout"]["positions"][2].update(w=0.4), "out of the frame"),
+            (
+                lambda d: d["kinds"][2]["layout"]["positions"][2].update(id="left"),
+                "position ids must be unique",
+            ),
+            (
+                lambda d: d["kinds"][2]["refusals"][0].update(key="layout"),
+                "refusal keys must be unique",
+            ),
+            (lambda d: d["kinds"][2]["refusals"][0].update(text={}), "text"),
+            (lambda d: d["libraries"][0].update(reversed="upside_down"), "no section"),
+            (lambda d: d["libraries"].append(d["libraries"][0]), "library ids must be unique"),
+        ],
+    )
+    def test_what_does_not_fit_together_is_refused(self, break_it, says):
+        data = pebbles_data()
+        break_it(data)
+        with pytest.raises(ReadingSpecError) as e:
+            parse_spec(data)
+        assert says in str(e.value)
 
 
 def test_localized_falls_back_to_english_then_anything():

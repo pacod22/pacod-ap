@@ -8,6 +8,8 @@
     PATCH  /api/v1/reading-config              update runtime config
     GET    /api/v1/reading-config/spec         the agent's reading spec (with its prompts)
     PUT    /api/v1/reading-config/spec         replace it (validated: app/readings/spec.py)
+    GET    /api/v1/reading-config/libraries    the spec's libraries, with how many entries each has
+    PUT    /api/v1/reading-config/library      replace one library's entries (app/readings/library.py)
 
 The path is `readings-admin`, not `readings`: the frontend proxy routes by plain
 prefix, and `/api/v1/readings` is the END-USER route on the chat api. A shared
@@ -27,7 +29,7 @@ from datetime import datetime
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from pydantic import BaseModel
 from redis.asyncio import Redis
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy import update as sa_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,8 +39,9 @@ from admin_api.schemas import ReadingConfigRead
 from app.agent_editor.effective import _known
 from app.agent_editor.legacy_lock import published_overlay, with_owned, without_owned
 from app.core.db import get_db
-from app.core.db_models import DEFAULT_PROFILE_ID, Reading, ReadingPhoto
+from app.core.db_models import DEFAULT_PROFILE_ID, Reading, ReadingEntry, ReadingPhoto
 from app.core.logging import get_logger
+from app.readings import library as reading_library
 from app.readings import purge
 from app.readings import spec as reading_spec
 from app.readings.config import (
@@ -47,6 +50,7 @@ from app.readings.config import (
     get_reading_config_state,
     set_reading_config,
 )
+from app.readings.contract import error_text
 from app.services.agent_runtime_config import AgentRuntimeConfig, get_agent_runtime_config
 from app.services.gateway_models import available_models
 from app.services.llm_params import VISION_READING_FIELDS, VISION_RUNTIME_FIELDS
@@ -123,7 +127,7 @@ def _summary(row: Reading, photo_count: int) -> AdminReadingSummary:
         is_shared=bool(row.share_slug),
         created_at=row.created_at,
         completed_at=row.completed_at,
-        error=row.error,
+        error=error_text(row.error),
     )
 
 
@@ -360,3 +364,77 @@ async def replace_spec(
         ) from e
     log.info("admin_reading_spec_replaced", profile_id=profile_id, by=admin.email)
     return await read_spec(profile_id=profile_id, redis=redis, _admin=admin)
+
+
+# --------------------------------------------------------------------------- #
+# The spec's libraries
+# --------------------------------------------------------------------------- #
+class LibraryState(BaseModel):
+    id: str
+    label: dict[str, str] = {}
+    # In the spec; false for entries that were stored before the spec names their library.
+    in_spec: bool = True
+    entries: int = 0
+
+
+class LibraryWrite(BaseModel):
+    id: str
+    entries: int
+    # What the spec does not know of the document (such a text or group is not shown).
+    warnings: list[str] = []
+
+
+@config_router.get("/libraries", response_model=list[LibraryState])
+async def read_libraries(
+    profile_id: str = Query(DEFAULT_PROFILE_ID),
+    redis: Redis = Depends(get_redis),
+    db: AsyncSession = Depends(get_db),
+    _admin=Depends(require_admin),
+):
+    await _reading_profile(profile_id, redis)
+    spec = (await reading_spec.load_spec(redis, profile_id)).spec
+    stored = await db.execute(
+        select(ReadingEntry.library, func.count())
+        .where(ReadingEntry.profile_id == profile_id)
+        .group_by(ReadingEntry.library)
+    )
+    counts = dict(stored.tuples().all())
+    out = [
+        LibraryState(id=lib.id, label=lib.label, entries=counts.pop(lib.id, 0))
+        for lib in (spec.libraries if spec else [])
+    ]
+    return out + [LibraryState(id=k, in_spec=False, entries=n) for k, n in sorted(counts.items())]
+
+
+@config_router.put("/library", response_model=LibraryWrite)
+async def replace_library(
+    body: dict = Body(...),
+    profile_id: str = Query(DEFAULT_PROFILE_ID),
+    redis: Redis = Depends(get_redis),
+    admin=Depends(require_admin),
+):
+    """Replace the entries of one library (the document's ``id``). Refused whole (422) when
+    it does not validate."""
+    await _reading_profile(profile_id, redis)
+    try:
+        document = await reading_library.save_library(
+            body, profile_id=profile_id, updated_by=admin.email, redis=redis
+        )
+    except reading_library.ReadingLibraryError as e:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_reading_library", "message": str(e), "errors": e.errors},
+        ) from e
+    log.info(
+        "admin_reading_library_replaced",
+        profile_id=profile_id,
+        library=document.id,
+        by=admin.email,
+    )
+    spec = (await reading_spec.load_spec(redis, profile_id)).spec
+    frame = spec.library(document.id) if spec else None
+    return LibraryWrite(
+        id=document.id,
+        entries=len(document.entries),
+        warnings=reading_library.mismatches(document, frame),
+    )
