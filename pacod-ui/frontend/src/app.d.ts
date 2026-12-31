@@ -5,12 +5,6 @@ import type { IdSession } from '@pacod/id-sveltekit';
 import type { User } from '#lib/types/auth.ts';
 
 declare global {
-	/**
-	 * The CSRF trusted origins SvelteKit was built with (injected by
-	 * vite.config.ts), so the server can tell whether pacod-id's back-channel logout gets in.
-	 */
-	const __CSRF_TRUSTED_ORIGINS__: string[];
-
 	namespace App {
 		interface Error {
 			code?: string;

@@ -82,8 +82,8 @@ This server is pacod-id's confidential client **`pacod-web`**. The library is ve
   refused account cannot sign straight back in silently.
 - **Sign-out is a POST** to `/auth/logout`. It ends the session at pacod-id too. pacod-id's
   back-channel logout reaches `/auth/backchannel-logout` server to server. That logout is a
-  cross-site form POST, and SvelteKit's CSRF check runs before any hook, so **`ID_ISSUER` is also a
-  build argument** (`csrf.trustedOrigins`).
+  cross-site form POST, and SvelteKit's CSRF check knows only the origins of the build, so the app
+  makes that check itself (`lib/server/csrf.ts`), with the `ID_ISSUER` it runs with.
 - **Nothing about accounts lives here.** Sign-in, sign-up and password pages are pacod-id's. Account
   settings link to `<ID_ISSUER>/account`. The users admin is a facade: admin-api changes identity at
   pacod-id, as the signed-in admin.

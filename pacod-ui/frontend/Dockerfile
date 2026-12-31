@@ -18,15 +18,8 @@ RUN --mount=type=cache,target=/root/.npm \
 
 # Build. The SSR + client bundle (incl. the agent editor's @xyflow/svelte)
 # exceeds V8's default heap inside a container — raise it for this step only.
-#
-# ID_ISSUER (pacod-id's public issuer) and ID_ISSUERS (comma-separated: every
-# issuer the sites built from this image sign in at, one per pacod-id realm) are
-# read by vite.config.ts at BUILD time: SvelteKit's CSRF check, which runs before
-# any hook, takes its trusted origins from the build, and pacod-id's back-channel
-# logout is a cross-site form POST carrying the issuer as its Origin. Without its
-# issuer in the list that POST is refused with 403.
-ARG ID_ISSUER
-ARG ID_ISSUERS
+# Nothing of an installation goes into the build: every setting, pacod-id's issuer
+# among them, is read when the server starts, so one image serves them all.
 COPY . .
 RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build
 

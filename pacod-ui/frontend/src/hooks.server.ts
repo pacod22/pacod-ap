@@ -3,6 +3,7 @@
  *
  * Responsibilities (in sequence order):
  *   1. Assign a request ID and log every incoming request + final response.
+ *   1a. Refuse cross-site form posts (lib/server/csrf.ts), in place of SvelteKit's own check.
  *   1b. The site (lib/server/site.ts): its IndexNow key file, its redirects, `/` → its
  *      home, and its allow-list (a page the site does not serve is a 404).
  *   2. pacod-id (`@pacod/id-sveltekit`, lib/server/identity.ts): serve /auth/login,
@@ -14,13 +15,14 @@
  *   7. Attach security headers to every HTML response.
  */
 
-import { building } from '$app/env';
+import { building, dev } from '$app/env';
 import { sequence, type Handle } from '@sveltejs/kit/hooks';
 import { isAdminApiPath } from '#lib/server/admin-paths.ts';
 import { redirect } from '@sveltejs/kit';
 import { randomBytes } from 'node:crypto';
 import { env } from '#lib/server/env.ts';
 
+import { isCrossSiteForm } from '#lib/server/csrf.ts';
 import { identity } from '#lib/server/identity.ts';
 import { SessionStoreUnavailableError } from '#lib/server/session.ts';
 import { createApiFetch, expectJson } from '#lib/server/api.ts';
@@ -167,6 +169,29 @@ const handleRequestLogger: Handle = async ({ event, resolve }) => {
 	}
 
 	return response;
+};
+
+// -----------------------------------------------------------------
+// 1a. Cross-site form posts — refused before anything acts on them
+//
+// In place of SvelteKit's own check, which vite.config.ts switches off because its
+// trusted origins are fixed at build time (lib/server/csrf.ts). Same rule, same
+// answer and, like SvelteKit's, not under `vite dev`.
+// -----------------------------------------------------------------
+const handleCsrf: Handle = ({ event, resolve }) => {
+	const { request, url } = event;
+	if (dev || !isCrossSiteForm(request, url, identity().issuerOrigin)) return resolve(event);
+
+	logger.warn('csrf.refused', {
+		request_id: event.locals.rid,
+		method: request.method,
+		path: url.pathname,
+		origin: request.headers.get('origin')
+	});
+	const message = `Cross-site ${request.method} form submissions are forbidden`;
+	return request.headers.get('accept') === 'application/json'
+		? Response.json({ message }, { status: 403 })
+		: new Response(message, { status: 403, headers: { 'content-type': 'text/plain' } });
 };
 
 // -----------------------------------------------------------------
@@ -591,6 +616,7 @@ const handleSecurityHeaders: Handle = async ({ event, resolve }) => {
 
 export const handle = sequence(
 	handleRequestLogger,
+	handleCsrf,
 	handleSite,
 	handleIdentity,
 	handleAuth,

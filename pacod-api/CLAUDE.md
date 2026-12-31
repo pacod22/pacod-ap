@@ -433,7 +433,7 @@ below; the local overlays' are in **Running the stack locally**.
 | Container | File | Image / Dockerfile | Host port | Purpose |
 |---|---|---|---|---|
 | `pacod-caddy` | standalone | caddy:2.11.6-alpine | 80, 443 | The only edge: TLS, SSE buffering off. pacod-ap's site is `../platform/caddy/ap.caddy` (mounted at `/etc/caddy/sites`); `docker/caddy/Caddyfile` adds the global options, pacod-id's and the gw console's sites |
-| `ap-frontend` *(ui profile)* | app | `../pacod-ui/frontend/Dockerfile` (build arg `ID_ISSUER`) | — | SvelteKit BFF: chat UI, admin console; pacod-id client `pacod-web`. No `env_file` |
+| `ap-frontend` *(ui profile)* | app | `../pacod-ui/frontend/Dockerfile` | — | SvelteKit BFF: chat UI, admin console; pacod-id client `pacod-web`. No `env_file` |
 | `ap-api` | app | docker/api.Dockerfile | — | Chat API + OpenAI-compatible `/v1` (`app.main:app`); pushes the pacod-id catalogue |
 | `ap-admin-api` | app | docker/admin_api.Dockerfile | 127.0.0.1:3001 | Admin CRUD + store mgmt + KB curation + the pacod-id and gateway facades |
 | `ap-ingestion` *(gpu profile)* | app | docker/ingestion.Dockerfile | — | Ingestion service (embeddings over HTTP) |
@@ -950,8 +950,7 @@ drops the field only for the adaptive-thinking Claude models (`llm_capabilities`
 `ENABLED_LOCALES`, `BODY_SIZE_LIMIT`, `PROTOCOL_HEADER`, `HOST_HEADER`, plus the site/SEO/analytics
 ids and `LEGAL_PAGES_ORIGIN` (see pacod-ui). A deployment adds `SITES_DIR` (a mount: the operator,
 the sites and their legal documents) and `SITE_ID` itself — one more frontend container per extra
-site, from the same image (build arg `ID_ISSUERS` ← `AP_ID_ISSUERS` lists every realm's issuer for
-the CSRF check); pacod-ui's README, "Sites".
+site, from the same image, each with its own realm's `ID_ISSUER`; pacod-ui's README, "Sites".
 
 ## Logging
 

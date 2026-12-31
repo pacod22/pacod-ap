@@ -45,6 +45,8 @@ export const API_AUDIENCE = 'pacod-api';
 export interface Identity {
 	/** pacod-id's public issuer, without a trailing slash. */
 	issuer: string;
+	/** The issuer's origin, which its back-channel logout carries (lib/server/csrf.ts). */
+	issuerOrigin: string;
 	/** This application's public origin (`https://www.pacod.io`). */
 	origin: string;
 	/** The SvelteKit handle of `@pacod/id-sveltekit`. */
@@ -114,17 +116,6 @@ function configure(): Identity {
 		audience: API_AUDIENCE
 	});
 
-	// SvelteKit refuses cross-site form posts before any hook runs, with the trusted origins
-	// of the BUILD (vite.config.ts), and pacod-id's back-channel logout is one. Say so now
-	// rather than let every back-channel logout fail with a 403 that only pacod-id logs.
-	if (!dev && !__CSRF_TRUSTED_ORIGINS__.includes(issuerOrigin)) {
-		logger.warn('identity.backchannel_logout_refused', {
-			issuer: issuerOrigin,
-			trusted_origins: __CSRF_TRUSTED_ORIGINS__,
-			fix: 'build the image with this issuer in the build arg ID_ISSUERS (or ID_ISSUER)'
-		});
-	}
-
 	logger.info('identity.init', {
 		issuer,
 		internal_url: internalUrl,
@@ -135,6 +126,7 @@ function configure(): Identity {
 
 	return {
 		issuer,
+		issuerOrigin,
 		origin,
 		handle,
 		forget: (cookies, session) => store.destroy(cookies, session, secure),

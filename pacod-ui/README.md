@@ -197,11 +197,10 @@ already, and the sign-in needs `SITE_URL` anyway.
 - **Sessions:** a site other than the default keeps its sign-in sessions under its own Redis prefix
   and cookie name (`app_session-<site>`), apart from the default's `app_session`.
 - **Sign-in at another realm:** each container sets its own `ID_ISSUER`, `ID_CLIENT_ID`,
-  `ID_CLIENT_SECRET`, `SITE_URL` and `SESSION_SECRET`. The image's CSRF list is built from the build
-  args `ID_ISSUERS` (comma-separated: every realm the image's sites sign in at) and `ID_ISSUER`, so
-  each realm's back-channel logout is accepted; the server warns at start when its issuer is not in
-  it. The API accepts every issuer in its `ID_ISSUERS` (compose: `AP_ID_ISSUERS`), with the one
-  audience `pacod-api`. `CORS_EXTRA_ORIGINS` lists the extra sites' origins for the API.
+  `ID_CLIENT_SECRET`, `SITE_URL` and `SESSION_SECRET`. The image holds none of them: each container
+  accepts the back-channel logout of the issuer it runs with. The API accepts every issuer in its
+  `ID_ISSUERS` (compose: `AP_ID_ISSUERS`), with the one audience `pacod-api`. `CORS_EXTRA_ORIGINS`
+  lists the extra sites' origins for the API.
 - **The edge:** `platform/caddy/ap.caddy` defines the snippets a deployment's other site imports:
   `import ap_frontend <container>:3000` (health, `/api/*` streaming, `/internal/*` 404, the pages)
   and, for a site with a native app, `import ap_native <label> <dir>` (`/native/api/*` to ap-api with
@@ -263,7 +262,7 @@ Read at run time via `#lib/server/env.ts`; each must be declared in `src/env.ts`
 
 | Variable                                     | Default                        | Purpose                                                                                                   |
 | -------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `ID_ISSUER`                                  | _(required)_                   | pacod-id's public issuer. **Also a build arg** — it becomes SvelteKit's CSRF trusted origin, which the back-channel logout (a cross-site POST) needs |
+| `ID_ISSUER`                                  | _(required)_                   | pacod-id's public issuer; also the one foreign origin whose back-channel logout is accepted                |
 | `ID_INTERNAL_URL`                            | _(required)_                   | pacod-id's internal listener (`http://pacod-id-internal:8071`): tokens, keys, revocation                           |
 | `ID_CLIENT_SECRET`                           | _(required)_                   | Secret of the client `pacod-web` (`ID_CLIENT_ID` overrides the id)                                         |
 | `SITE_URL`                                   | _(required)_                   | The public origin; the callback and post-logout addresses derive from it; also the canonical URL           |
@@ -309,8 +308,9 @@ npm run build      # production build → build/
   tokens stay in Redis on the server.
 - The API proxy deletes any caller-supplied `Authorization` and adds the session's Bearer
   server-side — never via client JS. It overwrites `X-Pacod-Site` and strips `X-Pacod-Internal`.
-- CSRF: SvelteKit form actions with `csrf.trustedOrigins` = the request's own origin + pacod-id's
-  issuer (build-time). The live CSP, HSTS and hardening headers come from `handleSecurityHeaders`
+- CSRF: a cross-site form post is refused (`lib/server/csrf.ts`, in place of SvelteKit's own check,
+  whose trusted origins are fixed at build time); pacod-id's issuer may post to
+  `/auth/backchannel-logout` and nowhere else. The live CSP, HSTS and hardening headers come from `handleSecurityHeaders`
   (`lib/server/csp.ts` adds only the hosts of configured integrations); `csp` in
   `vite.config.ts` is inert (nothing is prerendered).
 - Role gates are enforced in **both** server loads (403) and the UI (hidden controls); the server is
