@@ -14,6 +14,18 @@
 const API_BASE_URL = '/api';
 const DEV = import.meta.env.DEV;
 
+/** The readable part of a FastAPI `detail`: a line, `{code, message}`, or a list of `{msg}`. */
+function detailText(detail: unknown): string {
+	if (typeof detail === 'string') return detail;
+	if (Array.isArray(detail))
+		return detail
+			.map((d) => d?.msg)
+			.filter(Boolean)
+			.join('; ');
+	const message = (detail as { message?: unknown } | null | undefined)?.message;
+	return typeof message === 'string' ? message : '';
+}
+
 export class ApiError extends Error {
 	status: number;
 	body: unknown;
@@ -68,7 +80,7 @@ export class ApiClient {
 
 		if (!res.ok) {
 			const message =
-				(isJson && (body as { detail?: string; message?: string }).detail) ||
+				(isJson && detailText((body as { detail?: unknown } | null)?.detail)) ||
 				(typeof body === 'string' ? body : res.statusText);
 
 			if (res.status >= 500) {

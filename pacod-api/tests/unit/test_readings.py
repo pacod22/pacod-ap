@@ -285,6 +285,17 @@ class TestPrompts:
     def test_no_question_says_so(self):
         assert "None was asked" in self._render(question="   ")
 
+    @pytest.mark.parametrize(
+        ("written_in", "heading"),
+        [(None, "THE QUESTION"), ("en", "THE QUESTION"), ("fr", "THE QUESTION"),
+         ("bg", "ВЪПРОСЪТ"), ("de", "DIE FRAGE"), ("ru", "ВОПРОС")],
+    )  # fmt: skip
+    @pytest.mark.parametrize("question", [None, "Will {they} call?"])
+    def test_the_question_s_lines_follow_the_prompt_s_language(self, written_in, heading, question):
+        block = interpret.question_block(question, written_in)
+        assert block.startswith(f"\n{heading}\n") and block.endswith("\n")
+        assert (question in block) if question else (len(block.splitlines()) == 3)
+
 
 class TestStoragePaths:
     def test_paths_are_scoped_by_profile_and_reading(self, monkeypatch):

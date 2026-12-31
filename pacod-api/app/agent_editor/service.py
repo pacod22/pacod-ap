@@ -368,7 +368,8 @@ async def owned_setting_keys(profile: ProfileContext, redis=None) -> set[str]:
     ):
         keys.update(group.key_by_field[f] for f in values if f in group.key_by_field)
     keys.update(f"prompt.{k}" for k in overlay.prompts)
-    # A reading agent's per-kind prompts (app/readings/spec.py, ``prompt.reading_<kind>``).
+    # A reading agent's per-kind prompts (app/readings/spec.py, ``prompt.reading_<kind>``
+    # and ``prompt.reading_<kind>.<lang>``).
     keys.update(f"prompt.reading_{kind}" for kind in overlay.reading.get("prompts") or {})
     return keys
 

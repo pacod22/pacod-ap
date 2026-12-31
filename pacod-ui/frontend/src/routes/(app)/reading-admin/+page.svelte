@@ -31,6 +31,7 @@
 		specProblems,
 		updateReadingConfigMutation,
 		deleteReadingMutation,
+		overrideNames,
 		unshareReadingMutation,
 		type ReadingConfig,
 		type SpecProblem
@@ -287,8 +288,9 @@
 			{#if Object.keys($specQuery.data?.prompt_overrides ?? {}).length}
 				<p class="muted">
 					{m.readings_spec_overrides({
-						kinds: Object.keys($specQuery.data?.prompt_overrides ?? {}).join(', ')
+						kinds: overrideNames($specQuery.data?.prompt_overrides ?? {})
 					})}
+					<a href="/agent-prompts">{m.nav_prompts()}</a>.
 				</p>
 			{/if}
 			<textarea

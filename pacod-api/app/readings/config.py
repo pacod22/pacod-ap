@@ -49,8 +49,8 @@ class ReadingConfig:
     vision_template: str
     # {"vision": LLMCallParams dict} when the template exists. Not persisted.
     roles: dict = field(default_factory=dict, compare=False)
-    # {kind: prompt template} set by an agent-editor version (the vision node's
-    # per-kind prompts). Not a setting: without a version, a kind's prompt is the
+    # {kind or kind.language: prompt template} set by an agent-editor version (the vision
+    # node's per-kind prompts). Not a setting: without a version, a kind's prompt is the
     # reading spec's (spec.py, ``prompt_for``).
     prompts: dict = field(default_factory=dict, compare=False)
 

@@ -145,7 +145,8 @@ def blank_graph(template_id: str, *, name: str = "", legal_year: int | None = No
 
 async def _reading_overrides(pid: str) -> dict:
     """The reading settings a profile sets, plus its per-kind prompt rows
-    (``prompt.reading_<kind>``), which the vision node carries as ``prompts``."""
+    (``prompt.reading_<kind>`` and ``prompt.reading_<kind>.<lang>``), which the
+    vision node carries as ``prompts``."""
     out = await reading_config._load_overrides(pid)
     prompts = (await reading_spec.load_spec(None, pid)).prompt_overrides
     if prompts:

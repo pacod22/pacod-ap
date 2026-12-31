@@ -17,6 +17,7 @@ usage/cost accounting, per-profile runtime config, the agent editor (template
 
 Layout:
   spec.py       the agent's reading spec (pacod-reading/1): load, validate, cache
+  prompts.py    the kinds' prompts by language, as rows of the admin's Prompts page
   library.py    the entries of the spec's libraries (pacod-reading-library/1): a table of their own
   contract.py   what the engine appends to a kind's prompt and checks in the answer: what lies
                 where, when to turn a photo down, which library entry a thing is

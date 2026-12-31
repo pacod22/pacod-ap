@@ -20,6 +20,8 @@ from app.readings.spec import (
 )
 from tests.unit.reading_support import example_spec, pebbles_data, pebbles_spec, spec_data
 
+BROKEN_PROMPT = 'Return {"title": "x"}'
+
 
 # --------------------------------------------------------------------------- #
 # Validation
@@ -118,6 +120,14 @@ class TestPromptTemplate:
             parse_spec(data)
         assert "prompt" in str(e.value)
 
+    @pytest.mark.parametrize("prompts", [{"de": BROKEN_PROMPT}, {"de": "  "}, {"German": "x"}])
+    def test_so_is_one_with_a_broken_prompt_for_a_language(self, prompts):
+        data = spec_data()
+        data["kinds"][0]["prompts"] = prompts
+        with pytest.raises(ReadingSpecError) as e:
+            parse_spec(data)
+        assert "prompts" in str(e.value)
+
 
 class TestPublicView:
     def test_the_prompt_never_reaches_a_browser(self):
@@ -128,6 +138,17 @@ class TestPublicView:
         assert "format" not in view
         for kind in view["kinds"]:
             assert "prompt" not in kind and "photo_plan" not in kind
+
+    def test_nor_do_the_prompts_by_language(self):
+        data = pebbles_data()
+        pebbles = data["kinds"][-1]
+        pebbles["prompts"] = {"de": "GEHEIM {photo_plan} {question_block}"}
+        pebbles["photo_plans"] = {"de": "GEHEIM, vom Foto"}
+        pebbles["draw"]["plans"] = {"de": "GEHEIM, gezogen"}
+        view = parse_spec(data).public_view()
+        assert "GEHEIM" not in json.dumps(view, ensure_ascii=False)
+        assert not {"prompts", "photo_plans"} & view["kinds"][-1].keys()
+        assert "plans" not in view["kinds"][-1]["draw"]
 
     def test_everything_the_front_end_needs_is_there(self):
         view = example_spec().public_view()
@@ -212,34 +233,58 @@ def test_localized_falls_back_to_english_then_anything():
 # --------------------------------------------------------------------------- #
 GOOD_VERSION = "Version prompt. {language} {photo_plan} {question_block}"
 GOOD_SETTING = "Setting prompt. {language} {photo_plan} {question_block}"
-BROKEN = 'Return {"title": "x"}'
+BROKEN = BROKEN_PROMPT
+
+
+GERMAN = "Deutscher Text. {photo_plan} {question_block}"
 
 
 class TestPromptFor:
-    def _kind(self):
-        return example_spec().kind("leaf")
+    def _kind(self, **over):
+        return example_spec().kind("leaf").model_copy(update=over)
+
+    def _used(self, kind=None, language="de", *, setting=None, version=None):
+        found = prompt_for(
+            LoadedSpec(example_spec(), setting or {}), kind or self._kind(), language, version
+        )
+        return found.template, found.source, found.language
 
     def test_the_spec_s_prompt_without_overrides(self):
-        loaded = LoadedSpec(example_spec(), {})
-        assert prompt_for(loaded, self._kind()) == self._kind().prompt
+        assert self._used() == (self._kind().prompt, "spec", None)
 
-    def test_a_setting_row_beats_the_spec(self):
-        loaded = LoadedSpec(example_spec(), {"leaf": GOOD_SETTING})
-        assert prompt_for(loaded, self._kind()) == GOOD_SETTING
+    def test_the_spec_s_prompt_in_the_reading_s_language(self):
+        kind = self._kind(prompts={"de": GERMAN})
+        assert self._used(kind) == (GERMAN, "spec", "de")
+        # A language without one of its own gets the text for every language, not another's.
+        assert self._used(kind, "en") == (kind.prompt, "spec", None)
+        assert self._used(kind, "fr") == (kind.prompt, "spec", None)
 
-    def test_the_version_beats_the_setting_row(self):
-        loaded = LoadedSpec(example_spec(), {"leaf": GOOD_SETTING})
-        assert prompt_for(loaded, self._kind(), {"leaf": GOOD_VERSION}) == GOOD_VERSION
+    def test_the_order(self):
+        """Version before setting before spec; in each the language before every language."""
+        kind = self._kind(prompts={"de": GERMAN})
+        setting = {"leaf": GOOD_SETTING, "leaf.de": "s-de"}
+        version = {"leaf": GOOD_VERSION, "leaf.de": "v-de"}
+        assert self._used(kind, setting=setting, version=version) == ("v-de", "version", "de")
+        del version["leaf.de"]
+        assert self._used(kind, setting=setting, version=version)[0] == GOOD_VERSION
+        assert self._used(kind, setting=setting) == ("s-de", "setting", "de")
+        del setting["leaf.de"]
+        assert self._used(kind, setting=setting) == (GOOD_SETTING, "setting", None)
+        assert self._used(kind, setting={"leaf.en": "s-en"}) == (GERMAN, "spec", "de")
 
     def test_another_kind_s_override_is_not_used(self):
-        loaded = LoadedSpec(example_spec(), {"stone": GOOD_SETTING})
-        assert prompt_for(loaded, self._kind(), {"stone": GOOD_VERSION}) == self._kind().prompt
+        used = self._used(setting={"stone": GOOD_SETTING}, version={"stone.de": GOOD_VERSION})
+        assert used[1] == "spec"
+
+    def test_a_kind_that_ends_like_a_language_is_not_mixed_up(self):
+        """``leaf_de`` is a kind of its own; ``leaf.de`` is the leaf in German."""
+        assert self._used(setting={"leaf_de": GOOD_SETTING})[1] == "spec"
+        assert self._used(self._kind(id="leaf_de"), setting={"leaf.de": "s-de"})[1] == "spec"
 
     def test_a_broken_override_is_skipped(self):
-        loaded = LoadedSpec(example_spec(), {"leaf": GOOD_SETTING})
-        assert prompt_for(loaded, self._kind(), {"leaf": BROKEN}) == GOOD_SETTING
-        loaded = LoadedSpec(example_spec(), {"leaf": BROKEN})
-        assert prompt_for(loaded, self._kind()) == self._kind().prompt
+        setting = {"leaf.de": BROKEN, "leaf": GOOD_SETTING}
+        assert self._used(setting=setting, version={"leaf": BROKEN})[0] == GOOD_SETTING
+        assert self._used(setting={"leaf": BROKEN})[1] == "spec"
 
 
 class TestVisionNodePrompts:
@@ -257,6 +302,12 @@ class TestVisionNodePrompts:
         )
         assert cfg.prompts == {"leaf": GOOD_VERSION}
         assert cfg.vision_model == "m"
+
+    def test_a_prompt_for_one_language(self):
+        cfg = VisionInterpretConfig.model_validate(
+            {"prompts": {"leaf": GOOD_VERSION, "leaf.de": GERMAN}}
+        )
+        assert cfg.prompts == {"leaf": GOOD_VERSION, "leaf.de": GERMAN}
 
     def test_the_map_wins_over_a_loose_field(self):
         cfg = VisionInterpretConfig.model_validate(

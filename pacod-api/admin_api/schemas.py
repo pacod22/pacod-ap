@@ -1562,6 +1562,9 @@ class PromptRead(BaseModel):
     managed: bool = False
     updated_by: str | None = None
     updated_at: str | None = None
+    # A reading's prompt that is not edited itself: the stored prompt for every language
+    # of its kind (this key) is the one in use.
+    inherited_from: str | None = None
 
 
 class PromptUpdate(BaseModel):
