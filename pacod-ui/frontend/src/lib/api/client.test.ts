@@ -11,4 +11,23 @@ describe('ApiClient', () => {
 		});
 		await expect(new ApiClient().get('/v1/quota')).resolves.toEqual({ url: '/api/v1/quota' });
 	});
+
+	it.each([
+		['Prompt not found', 'Prompt not found'],
+		[{ code: 'invalid_prompt', message: 'A placeholder is missing' }, 'A placeholder is missing'],
+		[[{ msg: 'Field required' }, { msg: 'Too long' }], 'Field required; Too long'],
+		[{ code: 'no_message' }, 'Unprocessable Entity']
+	])('a refusal says why, however the backend words it: %j', async (detail, message) => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		vi.stubGlobal('fetch', () =>
+			Promise.resolve(
+				Response.json({ detail }, { status: 422, statusText: 'Unprocessable Entity' })
+			)
+		);
+		await expect(new ApiClient().get('/v1/x')).rejects.toMatchObject({
+			status: 422,
+			message,
+			body: { detail }
+		});
+	});
 });
