@@ -605,8 +605,11 @@ services:
       # 1 = load the models from pacod-hf-cache without asking HuggingFace (faster, offline-safe
       # boots). Only once the cache is filled: a first start with it set fails.
       HF_HUB_OFFLINE: ${EMBEDDINGS_HF_OFFLINE:-0}
+      # Where the cache is mounted. The image says the same; one from before it did looks in root's
+      # home, and would download the models again into the container.
+      HF_HOME: /model-cache
     volumes:
-      - pacod-hf-cache:/model-cache   # HF_HOME in the image
+      - pacod-hf-cache:/model-cache
     networks:
       - pacod-net
     depends_on:
