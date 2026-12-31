@@ -482,7 +482,10 @@ Test).
   `step` their `min` + default satisfy (step=256/min=256 made the default 6000 invalid → the browser
   silently blocked every save).
 - Legacy config pages render `ManagedNotice` for `managed_fields` (`llm-config`, `response-cache`);
-  managed prompts in `agent-prompts` are read-only with a "managed" badge.
+  managed prompts in `agent-prompts` are read-only with a "managed" badge. With a reading agent
+  selected, that page begins with the prompts of its readings, one per kind and language (`reading_…`
+  keys); `inherited_from` marks one that uses the prompt stored for every language. Under "All profiles"
+  it lists the default agent's and offers the reading agents to select.
 
 **Public agent pages are data-driven.** `lib/server/public-agents.ts` reads the backend's
 unauthenticated `/api/v1/public/agents[/{slug}]` (server-side, direct to `API_INTERNAL_URL`, 1.5 s

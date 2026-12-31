@@ -5,16 +5,28 @@
 		createPromptListQuery,
 		updatePromptMutation,
 		resetPromptMutation,
+		isReadingPrompt,
 		type Prompt
 	} from '#lib/features/agent-prompts/queries.ts';
+	import { profilesQuery, readingProfiles, shortNameFor } from '#lib/features/profiles/queries.ts';
 	import { selectedProfile } from '#lib/stores/selectedProfile.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 
 	let { data } = $props();
 	const canEdit = $derived(data.canEdit);
 
 	const prompts = $derived(createPromptListQuery(selectedProfile.id));
 	const rows = $derived([...($prompts.data ?? [])]);
+
+	// Under "All profiles" the list is the default agent's. The readings' prompts belong to
+	// one reading agent each, so the page says where they are.
+	const profiles = profilesQuery();
+	const readers = $derived(
+		!selectedProfile.id && $prompts.data && !rows.some(isReadingPrompt)
+			? readingProfiles($profiles.data ?? [])
+			: []
+	);
 
 	const updateMut = $derived(updatePromptMutation(selectedProfile.id));
 	const resetMut = $derived(resetPromptMutation(selectedProfile.id));
@@ -95,6 +107,20 @@
 		{/if}
 	</div>
 
+	{#if readers.length}
+		<div class="flex flex-wrap items-center gap-2 text-sm text-[var(--color-text-muted)]">
+			<span>{m.agent_prompts_pick_reading()}</span>
+			{#each readers as p (p.id)}
+				<Button
+					type="button"
+					variant="secondary"
+					size="sm"
+					onclick={() => selectedProfile.set(p.id)}>{shortNameFor(p, getLocale())}</Button
+				>
+			{/each}
+		</div>
+	{/if}
+
 	<div class="overflow-hidden rounded-xl border" style="border-color: var(--color-border);">
 		<div class="overflow-x-auto">
 			<table class="data-table data-table-stack">
@@ -152,6 +178,13 @@
 											class="rounded-md px-1.5 py-0.5 text-xs font-medium"
 											style="background: var(--color-brand-soft); color: var(--color-brand);"
 											>{m.agent_prompts_status_customised()}</span
+										>
+									{:else if p.inherited_from}
+										<span
+											class="rounded-md px-1.5 py-0.5 text-xs font-medium"
+											style="background: var(--color-brand-soft); color: var(--color-brand);"
+											title={m.agent_prompts_inherited_note()}
+											>{m.agent_prompts_status_inherited()}</span
 										>
 									{:else}
 										<span
@@ -259,6 +292,8 @@
 					{m.agent_editor_managed_notice()}
 					<a href="/agent-editor" class="underline">{m.agent_editor_managed_link()}</a>
 				</p>
+			{:else if active.inherited_from}
+				<p class="text-xs text-[var(--color-text-muted)]">{m.agent_prompts_inherited_note()}</p>
 			{:else if active.is_overridden && active.updated_at}
 				<p class="text-xs text-[var(--color-text-muted)]">
 					{m.agent_prompts_customised_by({

@@ -107,10 +107,16 @@ export const ReadingSpecReadSchema = z.object({
 	profile_id: z.string(),
 	// The stored spec, prompts included; null when the agent has none yet.
 	spec: z.record(z.string(), z.unknown()).nullable(),
-	// {kind: prompt} from `prompt.reading_<kind>` settings, which win over the spec.
+	// {kind or kind.language: prompt} from `prompt.reading_…` settings, which win over the spec.
 	prompt_overrides: z.record(z.string(), z.string()).default({})
 });
 export type ReadingSpecRead = z.infer<typeof ReadingSpecReadSchema>;
+
+/** The stored prompts for a person: "leaf, stone (DE)". */
+export const overrideNames = (overrides: Record<string, string>) =>
+	Object.keys(overrides)
+		.map((id) => id.replace(/\.(\w+)$/, (_, language: string) => ` (${language.toUpperCase()})`))
+		.join(', ');
 
 // ----- Its libraries (pacod-reading-library/1) ------------------------------
 export const ReadingLibrarySchema = z.object({
@@ -250,6 +256,8 @@ export function replaceReadingSpecMutation() {
 		},
 		onSuccess: (_r, { profileId }) => {
 			void qc.invalidateQueries({ queryKey: readingKeys.libraries(profileId) });
+			// The Prompts page shows the spec's prompts (features/agent-prompts, promptKeys).
+			void qc.invalidateQueries({ queryKey: ['agent-prompts'] });
 			return qc.invalidateQueries({ queryKey: readingKeys.spec(profileId) });
 		}
 	});

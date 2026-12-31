@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scopedReadingAgent, specProblems } from './queries';
+import { scopedReadingAgent, overrideNames, specProblems } from './queries';
 
 const profiles = [
 	{ id: 'starter', ui_kind: 'chat' },
@@ -44,5 +44,14 @@ describe('specProblems', () => {
 		expect(specProblems({ detail: { code: 'quota_exceeded', message: 'x' } })).toBeNull();
 		expect(specProblems({ detail: 'Not found' })).toBeNull();
 		expect(specProblems(null)).toBeNull();
+	});
+});
+
+describe('overrideNames', () => {
+	it('names the kind and, for a prompt of one language, the language', () => {
+		expect(overrideNames({ leaf: 'x', 'stone.de': 'y', leaf_de: 'z' })).toBe(
+			'leaf, stone (DE), leaf_de'
+		);
+		expect(overrideNames({})).toBe('');
 	});
 });
