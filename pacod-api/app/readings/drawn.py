@@ -97,9 +97,12 @@ def frame(position: PositionSpec, layout: LayoutSpec, aspect: float) -> dict:
     }
 
 
-def photo_plan(kind: KindSpec) -> str:
-    """What the kind's prompt says instead of its photo plan."""
-    return (kind.draw.plan if kind.draw else "") or _DEFAULT_PLAN
+def photo_plan(kind: KindSpec, prompt_language: str | None = None) -> str:
+    """What the kind's prompt says instead of its photo plan, in the language the prompt
+    is written in where the spec has it."""
+    if kind.draw is None:
+        return _DEFAULT_PLAN
+    return kind.draw.plans.get(prompt_language or "") or kind.draw.plan or _DEFAULT_PLAN
 
 
 def drawn_block(kind: KindSpec, things: list[DrawnThing], entries: list[EntryHead]) -> str:

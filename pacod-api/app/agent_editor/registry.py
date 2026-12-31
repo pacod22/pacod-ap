@@ -196,8 +196,8 @@ class VisionInterpretConfig(_Config):
     max_output_tokens: int | None = _f(
         "reading.max_output_tokens", title="Max output tokens", ge=256, le=32000
     )
-    # {kind: prompt template}: this version's prompt for a reading kind, over the
-    # reading spec's. Edited as data (the form does not show an object field).
+    # {kind: prompt template}, or {kind.language: …} for one language: this version's
+    # prompt for a reading kind, over the reading spec's. Edited as data (the form does not show an object field).
     prompts: dict[str, str] | None = _f("reading.prompts", title="Prompt per reading kind")
 
     @model_validator(mode="before")

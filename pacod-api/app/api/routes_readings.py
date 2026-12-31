@@ -743,16 +743,24 @@ async def interpret_reading(
     cfg = await _reading_config(agent, quota_guard.redis, profile.id)
     runtime = agent.runtime
     vision = cfg.vision(runtime)
+    # The language the reading is written in, and the prompt that is written in it.
+    written_in = pick_language(row.language, DEFAULT_LANGUAGE)
+    prompt = prompt_for(loaded, kind_spec, written_in, cfg.prompts)
     system = interpret.system_prompt(
-        prompt_for(loaded, kind_spec, cfg.prompts),
-        photo_plan=drawn.photo_plan(kind_spec) if things else kind_spec.photo_plan,
-        language=row.language,
+        prompt.template,
+        photo_plan=(
+            drawn.photo_plan(kind_spec, prompt.language)
+            if things
+            else kind_spec.photo_plans.get(prompt.language or "") or kind_spec.photo_plan
+        ),
+        language=written_in,
         question=row.question,
         contract=(
             drawn.drawn_block(kind_spec, things, entries)
             if things
-            else contract.contract_block(kind_spec, entries, language_name(row.language))
+            else contract.contract_block(kind_spec, entries, language_name(written_in))
         ),
+        prompt_language=prompt.language,
     )
     model = vision.model
     debug_enabled = await is_debug_audit_enabled(redis=quota_guard.redis)
@@ -862,7 +870,7 @@ async def interpret_reading(
                     theme_keys=spec.theme_keys,
                     entries=entries,
                     seen=verdict.seen,
-                    language=row.language,
+                    language=written_in,
                 )
                 async with session_scope() as db:
                     await db.execute(

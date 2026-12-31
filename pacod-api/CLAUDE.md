@@ -1888,7 +1888,7 @@ a `draft` row) → `POST /readings/{id}/interpret` (SSE `stage{pct,line}` …, `
   `scripts/seed_reading_spec.py --profile <id> --file reading.json [--replace]` (`seed_profile` does it
   for a `reading.json` beside `profile.json`); replace from the admin Readings page
   (`PUT /api/v1/reading-config/spec`, validated, 422 `invalid_reading_spec`). `public_view()` drops
-  the prompts and photo plans before anything reaches a browser (`GET /api/v1/reading-spec`). Stored
+  the prompts, photo plans and draw plans before anything reaches a browser (`GET /api/v1/reading-spec`). Stored
   is only what the document names, no defaults: an older image refuses a field it does not know, even
   an empty one, so going back means loading the older document first, then the older images. A
   released reading agent's public view is also served without a session
@@ -1924,8 +1924,14 @@ a `draft` row) → `POST /readings/{id}/interpret` (SSE `stage{pct,line}` …, `
   refused, and takes place, name, orientation and frame of each symbol from the draw, only the
   meaning from the model. `frame()` must stay the same formula as pacod-ui's `draw.ts`. The prompt of
   photographed readings does not change with any of this.
-- **A kind's prompt**, most specific first: the agent-editor version's `vision.interpret.prompts[kind]`
-  → an `app_settings` row `prompt.reading_<kind>` → the spec's. A broken override is skipped (logged).
+- **A kind's prompt** (`spec.prompt_for`), first match wins: the agent-editor version's
+  `vision.interpret.prompts` → the `app_settings` rows `prompt.reading_…` → the spec's; in the first two
+  the entry for the reading's language, `<kind>.<lang>`, before the one for every language, `<kind>` (a
+  dot, because a kind id may contain `_`). In the spec, `prompts[lang]` before `prompt`, the neutral text
+  whose `{language}` names the language. A broken override is skipped (logged). `photo_plans[lang]`,
+  `draw.plans[lang]` and the question's lines (`interpret._QUESTION`) follow the language the chosen
+  prompt is **written** in, not the reading's; what the engine appends is always English. The rows are on
+  the admin's **Prompts** page (`app/readings/prompts.py`, see Runtime agent prompts).
   A stored graph with `reading_<kind>` fields on the vision node still loads: a before-validator folds
   them into `prompts`.
 - **Knobs** (`app/readings/config.py`, group `reading.*`, env `READING_*` defaults, admin Readings page
@@ -2202,6 +2208,15 @@ its text stays whatever it was, indefinitely. After changing a default, preview 
 overrides with `make reset-prompt-overrides [ARGS=--yes]` (`scripts/reset_prompt_overrides.py`;
 defaults to all eight loop keys, sweeps every active profile, **previews and writes nothing without
 `--yes`**).
+
+**A reading agent's rows** are not in the registry: `app/readings/prompts.py` builds one per kind and
+language from its spec (key `reading_<kind>.<lang>`, listed first), and `agent_prompts`' list, get, set
+and reset delegate every `reading_…` key to it. A row's text comes from `spec.prompt_for`, so the page
+shows what a reading uses. A prompt stored for every language is a row `reading_<kind>` while it exists,
+and the languages it applies to carry `inherited_from`. An edit must keep `{photo_plan}` and
+`{question_block}` (the one for every language `{language}` too) and drops `config:reading_spec:{profile}`,
+not the chat prompts' cache. Those of a published agent-editor version are in `overlay.reading["prompts"]`:
+shown as `managed`, writes are 409.
 
 **Two brace/placeholder safety layers** (some templates use `str.format` keys like `{legal_year}`, the
 planner a `[[ADMIN_DIRECTIVES]]` sentinel): (1) *write time* — `validate_prompt_content` rejects a 422

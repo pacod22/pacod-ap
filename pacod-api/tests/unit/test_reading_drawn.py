@@ -138,6 +138,13 @@ class TestPrompt:
         bare = pebbles.model_copy(update={"draw": pebbles.draw.model_copy(update={"plan": ""})})
         assert "No photo" in drawn.photo_plan(bare)
 
+    def test_the_plan_in_the_language_of_the_prompt(self, pebbles):
+        both = pebbles.model_copy(
+            update={"draw": pebbles.draw.model_copy(update={"plans": {"de": "Kein Foto."}})}
+        )
+        assert drawn.photo_plan(both, "de") == "Kein Foto."
+        assert drawn.photo_plan(both, "fr") == drawn.photo_plan(both) == pebbles.draw.plan
+
 
 class TestSymbols:
     def _symbols(self, pebbles, answered, language="de"):

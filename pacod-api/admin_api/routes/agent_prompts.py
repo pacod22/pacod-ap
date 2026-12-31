@@ -5,6 +5,9 @@ GET  /api/v1/agent-prompts/{key}      — fetch one
 PUT  /api/v1/agent-prompts/{key}      — set an override  (superuser only)
 POST /api/v1/agent-prompts/{key}/reset — drop the override, back to code default (superuser only)
 
+A reading agent's list begins with the prompts of its readings, one per kind and language
+(`reading_<kind>.<lang>`, app/readings/prompts.py); their default is its reading spec's text.
+
 Reads require the `admin` role; mutations require the `superuser` role — regular
 admins get read-only access. Overrides live in `app_settings` (`prompt.<key>`) and
 take effect on the next chat turn (Redis-cached, busted on write).
@@ -21,6 +24,7 @@ from app.agent_editor.legacy_lock import MANAGED_CODE, published_overlay
 from app.core.db_models import DEFAULT_PROFILE_ID
 from app.core.logging import get_logger
 from app.guards.auth import AuthenticatedUser
+from app.readings import prompts as reading_prompts
 from app.services.agent_prompts import (
     PromptValidationError,
     get_prompt_state,
@@ -57,19 +61,31 @@ async def _with_owned(states, profile_id: str) -> list[PromptRead]:
     """Prompts owned by the agent's published Agent-editor version show that
     version's text and are flagged read-only."""
     overlay = await published_overlay(profile_id, get_redis())
-    owned = overlay.prompts if overlay else {}
     out = []
     for st in states:
         read = PromptRead.model_validate(st)
-        if st.key in owned:
-            read = read.model_copy(update={"content": owned[st.key], "managed": True})
+        owned = _owned_text(overlay, st.key)
+        if owned is not None:
+            read = read.model_copy(
+                update={"content": owned, "managed": True, "inherited_from": None}
+            )
         out.append(read)
     return out
 
 
+def _owned_text(overlay, key: str) -> str | None:
+    """The published version's text for a prompt; None when the version leaves it alone.
+    Those of the readings are part of its reading config (the vision node)."""
+    if overlay is None:
+        return None
+    if reading_prompts.is_reading_key(key):
+        return reading_prompts.version_text(key, overlay.reading.get("prompts"))
+    return overlay.prompts.get(key)
+
+
 async def _refuse_if_owned(key: str, profile_id: str, redis) -> None:
     overlay = await published_overlay(profile_id, redis)
-    if overlay and key in overlay.prompts:
+    if _owned_text(overlay, key) is not None:
         raise HTTPException(
             status_code=409,
             detail={

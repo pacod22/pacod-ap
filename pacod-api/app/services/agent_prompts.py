@@ -11,6 +11,10 @@ The code remains the source of truth for the default, so "reset" simply drops th
 override row and future code changes to a default propagate to anyone who hasn't
 overridden it.
 
+A reading agent's prompts are not in the registry below: they come from its reading spec, one
+per kind and language (keys ``reading_…``, ``app/readings/prompts.py``). Listing, editing and
+resetting them goes through the same functions here; chat turns never use them.
+
 Two safety layers protect the editable templates (some use ``str.format`` keys
 like ``{legal_year}``, the planner uses a ``[[ADMIN_DIRECTIVES]]`` sentinel):
   * write time — ``validate_prompt_content`` rejects an edit (→ 422) that drops a
@@ -595,10 +599,27 @@ class PromptState:
     is_overridden: bool = False
     updated_by: str | None = None
     updated_at: str | None = None
+    # Not edited itself, but the stored prompt of this key is the one in use.
+    inherited_from: str | None = None
+
+
+def _is_reading(key: str) -> bool:
+    return key.startswith("reading_")
+
+
+async def _find_spec(key: str, profile_id: str) -> PromptSpec | None:
+    if _is_reading(key):
+        from app.readings import prompts as reading_prompts
+
+        return await reading_prompts.find_spec(key, profile_id)
+    return _SPEC_BY_KEY.get(key)
 
 
 async def list_prompt_states(profile_id: str = DEFAULT_PROFILE_ID) -> list[PromptState]:
-    """Metadata + default + effective text + override status for every prompt."""
+    """Metadata + default + effective text + override status for every prompt; a reading
+    agent's own come first."""
+    from app.readings import prompts as reading_prompts
+
     try:
         async with session_scope() as db:
             keys = [_setting_key(s.key) for s in PROMPT_SPECS]
@@ -621,7 +642,7 @@ async def list_prompt_states(profile_id: str = DEFAULT_PROFILE_ID) -> list[Promp
         for setting_key, value, updated_by, updated_at in rows
     }
 
-    states: list[PromptState] = []
+    states: list[PromptState] = await reading_prompts.list_states(profile_id)
     for spec in PROMPT_SPECS:
         value, updated_by, updated_at = meta.get(spec.key, (None, None, None))
         overridden = bool(value) and _render_ok(spec, value)
@@ -645,6 +666,10 @@ async def list_prompt_states(profile_id: str = DEFAULT_PROFILE_ID) -> list[Promp
 
 
 async def get_prompt_state(key: str, profile_id: str = DEFAULT_PROFILE_ID) -> PromptState | None:
+    if _is_reading(key):
+        from app.readings import prompts as reading_prompts
+
+        return await reading_prompts.get_state(key, profile_id)
     spec = _SPEC_BY_KEY.get(key)
     if spec is None:
         return None
@@ -664,7 +689,7 @@ async def set_prompt_override(
 ) -> PromptState:
     """Validate and persist an override, busting the cache. Raises on a bad key or
     PromptValidationError on unsafe content."""
-    spec = _SPEC_BY_KEY.get(key)
+    spec = await _find_spec(key, profile_id)
     if spec is None:
         raise KeyError(key)
     validate_prompt_content(spec, content)
@@ -681,7 +706,7 @@ async def set_prompt_override(
             )
         )
         await db.execute(stmt)
-    await invalidate_agent_prompts_cache(redis, profile_id=profile_id)
+    await _invalidate(key, redis, profile_id)
     log.info("agent_prompt_override_set", key=key, updated_by=updated_by, profile_id=profile_id)
     return await get_prompt_state(key, profile_id)  # type: ignore[return-value]
 
@@ -689,8 +714,9 @@ async def set_prompt_override(
 async def reset_prompt(
     key: str, *, redis=None, profile_id: str = DEFAULT_PROFILE_ID
 ) -> PromptState:
-    """Drop the override row (back to the code default) and bust the cache."""
-    spec = _SPEC_BY_KEY.get(key)
+    """Drop the override row (back to the code default, or a reading spec's text) and bust
+    the cache."""
+    spec = await _find_spec(key, profile_id)
     if spec is None:
         raise KeyError(key)
     async with session_scope() as db:
@@ -699,9 +725,19 @@ async def reset_prompt(
                 AppSetting.profile_id == profile_id, AppSetting.key == _setting_key(key)
             )
         )
-    await invalidate_agent_prompts_cache(redis, profile_id=profile_id)
+    await _invalidate(key, redis, profile_id)
     log.info("agent_prompt_reset", key=key, profile_id=profile_id)
     return await get_prompt_state(key, profile_id)  # type: ignore[return-value]
+
+
+async def _invalidate(key: str, redis, profile_id: str) -> None:
+    """Drop the cache the prompt is read from: a reading's is part of its reading spec's."""
+    if _is_reading(key):
+        from app.readings import spec as reading_spec
+
+        await reading_spec.invalidate(redis, profile_id)
+    else:
+        await invalidate_agent_prompts_cache(redis, profile_id=profile_id)
 
 
 async def invalidate_agent_prompts_cache(redis, profile_id: str = DEFAULT_PROFILE_ID) -> None:

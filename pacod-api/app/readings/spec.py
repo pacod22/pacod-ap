@@ -15,7 +15,9 @@ admin Readings page (``PUT /api/v1/reading-config/spec``).
         "id": "leaf",                             # stored in readings.kind (≤ 16)
         "label": {"en": "A leaf"}, "subtitle": {...}, "icon_svg": "<svg …>",
         "prompt": "… {photo_plan} … {question_block} … {language} …",
+        "prompts": {"de": "… {photo_plan} … {question_block} …"},   # by the reading's language
         "photo_plan": "Photo 0 — the top of the leaf. …",
+        "photo_plans": {"de": "Foto 0 — die Oberseite des Blatts. …"},
         "slots": [{"label": "top",                # stored in reading_photos.label
                    "title": {...}, "hint": {...},
                    "capture": {"guide": "circle|hand|layout|none", "auto": "none|skin",
@@ -29,7 +31,8 @@ admin Readings page (``PUT /api/v1/reading-config/spec``).
         "refusals": [{"key": "layout", "when": "for the model: …", "text": {"en": "…"}}],
         "library": "<id of one of the spec's libraries>",
         "draw": {"intro": {...}, "back_svg": "<svg …>",  # laid out on the screen, no photo
-                 "aspect": 0.6, "reversed": 0.3, "plan": "No photo: …"},
+                 "aspect": 0.6, "reversed": 0.3,
+                 "plan": "No photo: …", "plans": {"de": "Kein Foto: …"}},
         "question_placeholder": {...}, "opening": {...},
         "stages": [[12, {"en": "…"}], [40, {...}]],   # the waiting screen's lines
         "texts": {"key": {"en": "…"}}             # the kind's other UI copy
@@ -57,9 +60,11 @@ allows for styles and fonts (``fonts.googleapis.com``/``fonts.gstatic.com``).
 Localised texts are ``{language: text}``; a missing language falls back to English,
 then to any language present. A kind's prompt is a ``str.format`` template: the keys
 are ``{photo_plan}``, ``{question_block}`` and ``{language}``, and every literal brace
-(the JSON skeleton of the answer) is doubled. The prompt never leaves the server:
-``public_view`` drops it, the photo plan, the draw's ``plan`` and the refusals' ``when``
-before the spec goes to a browser.
+(the JSON skeleton of the answer) is doubled. ``prompt`` serves every language, with
+``{language}`` saying which; ``prompts`` holds one written in a language of its own, for
+the readings in that language, and ``photo_plans``/``plans`` what goes into it. No prompt
+ever leaves the server: ``public_view`` drops them, the photo plans, the draw's plans and
+the refusals' ``when`` before the spec goes to a browser.
 
 A kind with ``refusals`` may turn a photo down instead of reading it, and one with a
 ``layout`` must (its refusal ``layout``): the engine appends the contract for that to
@@ -72,15 +77,18 @@ reads whatever it is given, as before.
 A kind with a ``draw`` can also be read without a photo (``drawn.py``): the front end
 shuffles its library, and the person draws an entry for each place of its layout.
 
-A kind's prompt can be overridden, most specific first, by an agent-editor version
-(the vision node's per-kind prompts, ``ReadingConfig.prompts``) or by an
-``app_settings`` row ``prompt.reading_<kind>`` of the profile (``prompt_for``).
+A kind's prompt can be overridden by an agent-editor version (the vision node's per-kind
+prompts, ``ReadingConfig.prompts``), or else by ``app_settings`` rows of the profile, which
+the admin's Prompts page writes (``prompts.py``). Either holds a prompt for one language,
+``<kind>.<language>`` (row ``prompt.reading_<kind>.<language>``), or for every language,
+``<kind>``; the first wins over the second (``prompt_for``).
 """
 
 from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -94,7 +102,7 @@ log = get_logger(__name__)
 
 FORMAT = "pacod-reading/1"
 SETTING_KEY = "reading.spec"
-# Per-kind prompt overrides outside the agent editor: ``prompt.reading_<kind>``.
+# Per-kind prompt overrides outside the agent editor: ``prompt.reading_`` + ``override_id``.
 PROMPT_KEY_PREFIX = "prompt.reading_"
 _CACHE_PREFIX = "config:reading_spec"
 _CACHE_TTL_SECONDS = 60
@@ -215,8 +223,10 @@ class DrawSpec(_Model):
     aspect: float = Field(default=1.0, ge=0.25, le=4)
     # The share of the deck that lies upside down.
     reversed: float = Field(default=0.0, ge=0, le=1)
-    # For the model, in the prompt's {photo_plan}; never public.
+    # For the model, in the prompt's {photo_plan}; never public. ``plans``: by language,
+    # for the kind's ``prompts``.
     plan: str = Field(default="", max_length=600)
+    plans: dict[Annotated[str, Field(pattern=_LANG)], Annotated[str, Field(max_length=600)]] = {}
 
 
 class KindSpec(_Model):
@@ -225,7 +235,10 @@ class KindSpec(_Model):
     subtitle: Localized = {}
     icon_svg: str = ""
     prompt: str = Field(min_length=1)
+    # The prompt written in a language, for the readings in it; ``prompt`` for the others.
+    prompts: Localized = {}
     photo_plan: str = ""
+    photo_plans: Localized = {}
     slots: list[SlotSpec] = Field(min_length=1, max_length=MAX_SLOTS)
     guide: GuideSpec = GuideSpec()
     question_placeholder: Localized = {}
@@ -241,6 +254,18 @@ class KindSpec(_Model):
     @classmethod
     def _prompt_renders(cls, value: str) -> str:
         check_prompt_template(value)
+        return value
+
+    @field_validator("prompts")
+    @classmethod
+    def _prompts_render(cls, value: dict[str, str]) -> dict[str, str]:
+        for language, template in value.items():
+            if not template.strip():
+                raise ValueError(f"{language}: empty")
+            try:
+                check_prompt_template(template)
+            except ValueError as e:
+                raise ValueError(f"{language}: {e}") from None
         return value
 
     @model_validator(mode="after")
@@ -400,10 +425,11 @@ class ReadingSpec(_Model):
         and of a refusal only what the person reads."""
         data = self.model_dump(mode="json")
         for kind in data["kinds"]:
-            kind.pop("prompt", None)
-            kind.pop("photo_plan", None)
+            for private in ("prompt", "prompts", "photo_plan", "photo_plans"):
+                kind.pop(private, None)
             if kind["draw"]:
                 kind["draw"].pop("plan", None)
+                kind["draw"].pop("plans", None)
             for refusal in kind["refusals"]:
                 refusal.pop("when", None)
         data.pop("format", None)
@@ -571,23 +597,58 @@ async def invalidate(redis, profile_id: str) -> None:
         log.warning("reading_spec_cache_invalidate_failed", error=str(e))
 
 
-def prompt_for(
-    loaded: LoadedSpec, kind: KindSpec, version_prompts: dict[str, str] | None = None
-) -> str:
-    """The kind's prompt template: the agent-editor version's, else the profile's
-    ``prompt.reading_<kind>`` row, else the spec's. An override that does not render
-    is skipped (logged), so a broken edit cannot cost a user their reading."""
-    for source, template in (
-        ("version", (version_prompts or {}).get(kind.id)),
-        ("setting", loaded.prompt_overrides.get(kind.id)),
-    ):
+@dataclass(frozen=True)
+class KindPrompt:
+    """A prompt template and where it comes from."""
+
+    template: str
+    source: Literal["version", "setting", "spec"]
+    # The language it is for; None: one text for every language ({language} names it).
+    language: str | None = None
+
+
+def override_id(kind_id: str, language: str | None = None) -> str:
+    """How an override names its kind and language. A dot, because a kind's id may have
+    an underscore and end like a language."""
+    return f"{kind_id}.{language}" if language else kind_id
+
+
+def pick_override(
+    overrides: dict[str, str] | None, kind_id: str, language: str | None, *, source: str
+) -> tuple[str, str | None] | None:
+    """(template, the language it is for) of one set of overrides: the language's own, else
+    the one for every language. One that does not render is skipped (logged), so a broken
+    edit cannot cost a user their reading."""
+    for lang in (language, None) if language else (None,):
+        template = (overrides or {}).get(override_id(kind_id, lang))
         if not template:
             continue
         try:
             check_prompt_template(template)
-            return template
+            return template, lang
         except ValueError as e:
             log.warning(
-                "reading_prompt_override_invalid", kind=kind.id, source=source, error=str(e)
+                "reading_prompt_override_invalid",
+                kind=kind_id,
+                language=lang,
+                source=source,
+                error=str(e),
             )
-    return kind.prompt
+    return None
+
+
+def prompt_for(
+    loaded: LoadedSpec,
+    kind: KindSpec,
+    language: str | None = None,
+    version_prompts: dict[str, str] | None = None,
+) -> KindPrompt:
+    """The prompt of a reading of this kind in ``language``: the agent-editor version's,
+    else the profile's ``prompt.reading_…`` rows, else the spec's; in each of them the
+    language's own before the one for every language."""
+    for source, overrides in (("version", version_prompts), ("setting", loaded.prompt_overrides)):
+        found = pick_override(overrides, kind.id, language, source=source)
+        if found:
+            return KindPrompt(found[0], source, found[1])
+    own = kind.prompts.get(language or "")
+    return KindPrompt(own, "spec", language) if own else KindPrompt(kind.prompt, "spec")

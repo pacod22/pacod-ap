@@ -311,7 +311,7 @@ class ReadingSpecRead(BaseModel):
     profile_id: str
     # The stored spec, prompts included; null when the agent has none yet.
     spec: dict | None = None
-    # {kind: prompt} from ``prompt.reading_<kind>`` settings, which win over the spec.
+    # {<kind> or <kind>.<lang>: prompt} from ``prompt.reading_…`` settings, which win over the spec.
     prompt_overrides: dict[str, str] = {}
 
 
