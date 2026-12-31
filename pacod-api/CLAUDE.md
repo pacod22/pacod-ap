@@ -440,6 +440,7 @@ below; the local overlays' are in **Running the stack locally**.
 | `ap-ingestion-cpu` *(cpu profile)* | app | docker/ingestion_cpu.Dockerfile | — | Ingestion service (`EMBEDDINGS_BACKEND=inline_cpu`), network alias `ap-ingestion`, `mem_limit 7g` |
 | `ap-mcp` | app | docker/mcp.Dockerfile | — | `get_fact` / `list_facts` over `reference_facts` (`MCP_POSTGRES_DSN` via `ap-pgbouncer`) |
 | `pacod-embeddings` | app | docker/embeddings.Dockerfile | — | bge-m3 embedding/rerank server, shared (other products embed with it in the full stack); `docker-compose.gpu.yml` adds the AMD GPU devices. Models in the **external** volume `pacod-hf-cache` (made by `ensure-pacod-net`, shared with pacod-stack, kept by every `clean` unless `MODELS=1`); `EMBEDDINGS_HF_OFFLINE=1` → `HF_HUB_OFFLINE` once it is filled. Its image copies `app/core/metrics.py` + `log_schema.py`, so the `rebuild-*` targets pass `--no-deps` to keep it from being rebuilt and reloaded |
+| `ap-volumes` | app | alpine | — | One-shot, at every start, as root on no network: gives the volumes and log directories to the services' user |
 | `ap-pgbouncer` | app | docker/pgbouncer.Dockerfile | — | Connection pooler (session mode) for `pacod`, in front of `pacod-postgres` |
 | `ap-redis` | app | redis:7-alpine | — | Request quota + throttle, config/topic/directive/answer caches, the frontend's sessions |
 | `ap-improvement-loop-worker` | app | docker/improvement_loop.Dockerfile | — | Always-on: drains the run-request queue ("Run now") + fires the daily schedules (loop runs, meta-eval, fix verification, the evidence/crawler/analytics/activity prunes). Fix verification runs a **real agent turn in-process**, so the worker needs the MCP server (`MCP_SERVER_URL`, default `http://ap-mcp:8000`) and `MCP_SHARED_SECRET`; without them the re-check degrades to KB-only |
@@ -451,6 +452,15 @@ below; the local overlays' are in **Running the stack locally**.
 | `pacod-qdrant` | standalone | qdrant/qdrant:v1.19.2 | 127.0.0.1:6333 | Vector store |
 | `pacod-id` | standalone | `${PACOD_ID_IMAGE:-pacod-id:3872f32}` (built by `make id-image` from the vendored pacod-id source) | — (via Caddy) | Identity provider: public listener 8070 (routed), internal 8071 bound to `pacod-id-internal` on `pacod-admin-net` and readyz/metrics 9170 (never routed); read-only FS, `cap_drop: ALL`. Connects to `pacod-postgres` **directly, never through PgBouncer** (it relies on `LISTEN/NOTIFY`). `PID_BOOTSTRAP_ADMIN_ROLES=id.admin,pacod.superuser,pacod.admin,gw.platform_admin`; env from `../deploy/secrets/id.env` |
 | `pacod-mailpit` | standalone.local only | axllent/mailpit:v1.27 | 127.0.0.1:8025 | Catches pacod-id's mail locally |
+
+**No image runs as root.** The Python images end with `USER app` (uid 10001, the same in all: they
+share volumes, and `pacod-hf-cache` with pacod-kb's pipeline); `pgbouncer` and the frontend have
+their own. The code under `/srv` is root's. **A new directory a service writes** needs three things:
+`mkdir` + `chown app:app` in its Dockerfile (a new volume takes that owner), the mount in compose,
+and the same mount under `/own/data` or `/own/logs` in **`ap-volumes`**, the one-shot
+(`docker/volumes/own.sh`, tested by `test.sh` beside it) that gives existing volumes to uid 10001
+before the services start; a log directory also in `docker-compose.local.yml` and pacod-stack's
+`overlays/ap.yml`. `up -d --no-deps` skips it, so every target that uses that runs it first.
 
 The gateway clients (`ap-api`, `ap-admin-api`, both loop services, `ap-newsletter-worker`) each get
 `GATEWAY_URL=http://pacod-gw:8080` and their own key (see **LLM gateway**). `.env` is the `env_file:`

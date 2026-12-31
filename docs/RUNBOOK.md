@@ -169,6 +169,7 @@ From the repo root or in `pacod-api/` (where the server variants live):
   on as well, `pacod-embeddings` among them — whose image also copies `app/core/metrics.py` and
   `app/core/log_schema.py`, so an edit there would recreate it and reload its models. The other side
   of `--no-deps`: a dependency that is stopped stays stopped (`make start-local` starts it).
+  `ap-volumes` (**The services' user**, below) is the exception: they run it first.
 - `start-*` need the images: after a pull, or the first time, use `make up-local` / `make up-cpu`.
 - After `make gw-bootstrap` issued new keys, `make -C pacod-api recreate-gateway-clients[-local]`
   recreates the services that read them.
@@ -182,6 +183,34 @@ and refuse while a container still mounts it. Once it is filled, `EMBEDDINGS_HF_
 `pacod-api/.env` (or `.env.local`) makes `pacod-embeddings` load the models without asking
 HuggingFace for updates — leave it at 0 on a host whose cache is still empty, or the first start
 fails.
+
+**The services' user.** No image of ours runs as root: the Python services are uid 10001 (`app`),
+`ap-pgbouncer` is `pgbouncer`, the frontend `app`. The code in an image is root's, so a service
+cannot change it; what it writes is in its volumes (`/srv/documents`, `/srv/readings`,
+`/srv/app-releases`, `/srv/logs`, and `/model-cache` in `pacod-embeddings`).
+
+- The one-shot **`ap-volumes`** runs before the services at every `up*` / `start*` / `rebuild-*`
+  (`docker/volumes/own.sh`; `docker logs ap-volumes`). What root owns there becomes uid 10001's: the
+  files from before the images had a user, and those of a restored backup. What somebody else owns
+  stays theirs, and gets the group 10001 with the right to write.
+- When it says `uid 10001 cannot write …`, the services do not start: the directory's file system
+  refused the change (NFS, a read-only mount). Run the `chown` it prints on the host, as root. For a
+  log directory it only warns; the service then runs without its log file.
+- Files put into a volume by hand (`docker cp`, a root shell) are root's until the next start:
+  `docker compose … run --rm --no-deps ap-volumes`, or `make start-cpu` / `make start-local`.
+- **On a GPU host**, root could open `/dev/kfd` and `/dev/dri` whatever their group; uid 10001 needs
+  the right `RENDER_GID` in `.env` (`stat -c %g /dev/kfd /dev/dri/renderD128`). With a wrong one
+  `EMBEDDINGS_DEVICE=auto` runs on the CPU without an error. After the first start with these images:
+  `docker exec pacod-embeddings python -c "import torch; print(torch.cuda.is_available())"` says
+  `True`.
+- **Upgrading.** Nothing to do with `make up*` or `rebuild-*`. A server's own
+  `docker-compose.override.yml` that mounts something at `/root/.cache/huggingface` of
+  `pacod-embeddings` must say `/model-cache`, or the models are downloaded into the container at
+  every start; and one that moves a service's `/srv/logs` must move the same directory of
+  `ap-volumes` (`/own/logs/<service>`). To go back to images that run as root, nothing is needed
+  either: root can write what uid 10001 owns.
+- **The images without this compose file** (Docker Hub): give what they mount to the user once, with
+  the containers stopped: `chown -R 10001:10001 <the volume or directory>`.
 
 **First deploy of this on a server.** `make up-cpu` creates `pacod-hf-cache` and copies the models
 over from the volume it replaces, `pacod_pacod-embeddings-hf-cache` (2–4 GB, about a minute; a failed
@@ -376,6 +405,8 @@ pacod-gw's tooling, not here.
 | Docker builds fail, PostgreSQL crash-loops with "No space left" | The Docker VM's disk is full (the CPU ingestion image alone is ~10 GB; a rebuild needs much more transiently). `docker builder prune -f`, build one image at a time, check with `docker run --rm alpine df -h /`. PostgreSQL and pacod-id recover once space is free. |
 | A person exists at pacod-id but not on the Users page | The page lists the app's shadow rows; a row appears with the person's first request to the API. |
 | Every start of `pacod-embeddings` downloads the models again | Its volume is not the shared `pacod-hf-cache` (an old override file, a hand-run compose without the Makefile). `docker volume inspect pacod-hf-cache`, then `make ensure-pacod-net`. |
+| `ap-volumes` exits with 1 and nothing else starts | A volume or directory the services' user cannot write, named in `docker logs ap-volumes` (Re-deploying and restarting, **The services' user**). |
+| `pacod-embeddings` is slow on a GPU host | It cannot open the GPU: `RENDER_GID` (the same place). |
 | `external volume "pacod-hf-cache" not found` | Compose was run without the Makefile, which creates it: `make -C pacod-api ensure-hf-cache` (or `docker volume create pacod-hf-cache`). |
 | `pacod` containers collide with another checkout | The original pacod uses the same compose project name and container names: do not run both on one Docker host. |
 | "container name `/pacod-postgres` is already in use" | Another pacod stack (pacod-id, pacod-gw, pacod-cms, pacod-kb standalone, or pacod-stack) runs its own copy of a shared component: only one of each `pacod-*` may run on a host. Stop the other stack. |

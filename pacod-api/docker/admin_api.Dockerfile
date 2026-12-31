@@ -27,12 +27,20 @@ RUN pip install --no-deps --no-index vendor/wheels/pacod_id-*.whl
 # the agents' broker_search tool and the admin page, and the announcer of offered agents.
 RUN pip install --no-deps --no-index vendor/wheels/pacod_broker_client-*.whl
 
+RUN useradd --create-home --uid 10001 app
+
 COPY app ./app
 COPY admin_api ./admin_api
 # The app's pacod-id manifest: the admin API derives roles from it.
 COPY authz ./authz
 
-RUN mkdir -p /srv/documents
+# The service's own user, one id in every image that shares a volume (compose's ap-volumes gives
+# them to it). The code stays root's, and readable whatever modes the checkout had; a new volume
+# takes the owner of the directory it is mounted on.
+RUN chmod -R a+rX /srv \
+ && mkdir -p /srv/documents /srv/readings /srv/app-releases /srv/logs \
+ && chown -R app:app /srv/documents /srv/readings /srv/app-releases /srv/logs
+USER app
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
     CMD curl -fsS http://localhost:8000/health || exit 1

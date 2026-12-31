@@ -31,6 +31,8 @@ services:
       - /dev/dri:/dev/dri            # DRM render nodes
     group_add:
       - video                        # GID 44 — access to /dev/dri/card*
-      - "${RENDER_GID:-109}"         # render group — access to /dev/dri/renderD*
+      - "${RENDER_GID:-109}"         # render group — access to /dev/dri/renderD* and /dev/kfd
                                      # default 109 (Debian/Ubuntu + amdgpu); set RENDER_GID
-                                     # in .env if `getent group render` shows a different GID
+                                     # in .env if `getent group render` shows a different GID.
+                                     # The service is not root: with the wrong one it cannot open
+                                     # the GPU, and EMBEDDINGS_DEVICE=auto runs on the CPU instead

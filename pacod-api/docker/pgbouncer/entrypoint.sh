@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
-
-mkdir -p /etc/pgbouncer
+# userlist.txt holds the database password.
+umask 077
 
 # Generate pgbouncer.ini from environment variables.
 cat > /etc/pgbouncer/pgbouncer.ini << EOF
@@ -30,7 +30,4 @@ cat > /etc/pgbouncer/userlist.txt << EOF
 "${POSTGRESQL_USERNAME:-pacod}" "${POSTGRESQL_PASSWORD}"
 EOF
 
-# Hand ownership to the pgbouncer OS user (created by the apk package)
-# then drop root before starting the daemon.
-chown -R pgbouncer:pgbouncer /etc/pgbouncer
-exec su-exec pgbouncer pgbouncer /etc/pgbouncer/pgbouncer.ini
+exec pgbouncer /etc/pgbouncer/pgbouncer.ini

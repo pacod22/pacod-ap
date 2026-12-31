@@ -86,6 +86,17 @@ services:
       # produces therefore lands as `unknown`, which is the honest answer.
       CRAWLER_VERIFY_ENABLED: ${LOCAL_CRAWLER_VERIFY_ENABLED:-false}
 
+  ap-volumes:
+    logging: *logging
+    volumes:
+      - ap-api-logs:/own/logs/api
+      - ap-admin-api-logs:/own/logs/admin-api
+      - ap-ingestion-logs:/own/logs/ingestion
+      - ap-ingestion-cpu-logs:/own/logs/ingestion-cpu
+      - ap-improvement-loop-logs:/own/logs/improvement-loop
+      - ap-improvement-loop-worker-logs:/own/logs/improvement-loop-worker
+      - ap-newsletter-worker-logs:/own/logs/newsletter-worker
+
   ap-api:
     logging: *logging
     # Production publishes nothing here — the browser only ever reaches the API

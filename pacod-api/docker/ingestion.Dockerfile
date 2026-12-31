@@ -16,11 +16,14 @@ WORKDIR /srv
 COPY requirements-ingestion.txt ./
 RUN pip install -r requirements-ingestion.txt
 
+RUN useradd --create-home --uid 10001 app
+
 # marker-pdf downloads its ONNX models (~110 MB) and a font during the first conversion, so a
 # page with a line of text is converted here. Without them, in a container that cannot reach the
 # internet, every PDF silently gets the plain pypdf text instead (ingestion/parser.py). Before
-# the code is copied: an edit to the code must not download them again.
-RUN python -X faulthandler -c "\
+# the code is copied: an edit to the code must not download them again. As root, since the font
+# goes into marker's package, but with the home of the user who runs the service, whose the models are.
+RUN HOME=/home/app python -X faulthandler -c "\
 from PIL import Image, ImageDraw; \
 from marker.converters.pdf import PdfConverter; \
 from marker.models import create_model_dict; \
@@ -30,7 +33,8 @@ page.save('/tmp/page.pdf', resolution=150); \
 config = {'mode': 'fast', 'pdftext_workers': 1}; \
 text = PdfConverter(artifact_dict=create_model_dict(), config=config)('/tmp/page.pdf').markdown; \
 assert 'page with text' in text, text" \
- && rm /tmp/page.pdf
+ && rm /tmp/page.pdf \
+ && chown -R app:app /home/app
 
 COPY app ./app
 COPY ingestion ./ingestion
@@ -38,7 +42,13 @@ COPY ingestion_api ./ingestion_api
 COPY scripts ./scripts
 COPY data ./data
 
-RUN mkdir -p /srv/documents
+# The service's own user, one id in every image that shares a volume (compose's ap-volumes gives
+# them to it). The code stays root's, and readable whatever modes the checkout had; a new volume
+# takes the owner of the directory it is mounted on.
+RUN chmod -R a+rX /srv \
+ && mkdir -p /srv/documents /srv/logs \
+ && chown -R app:app /srv/documents /srv/logs
+USER app
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
     CMD curl -fsS http://localhost:8000/health || exit 1

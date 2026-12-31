@@ -18,9 +18,19 @@ WORKDIR /srv
 COPY requirements-base.txt .
 RUN pip install -r requirements-base.txt
 
+RUN useradd --create-home --uid 10001 app
+
 # The worker imports app.core.* / app.services.* as a library — never app.main.
 COPY app ./app
 COPY newsletter_worker ./newsletter_worker
+
+# The service's own user, one id in every image that shares a volume (compose's ap-volumes gives
+# them to it). The code stays root's, and readable whatever modes the checkout had; a new volume
+# takes the owner of the directory it is mounted on.
+RUN chmod -R a+rX /srv \
+ && mkdir -p /srv/readings /srv/logs \
+ && chown -R app:app /srv/readings /srv/logs
+USER app
 
 # A worker container, not a server: no EXPOSE / HEALTHCHECK. Run via
 #   docker compose up -d newsletter-worker   (command: worker)
