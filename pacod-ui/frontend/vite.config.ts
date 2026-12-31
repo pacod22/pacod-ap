@@ -5,12 +5,6 @@ import tailwindcss from '@tailwindcss/vite';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { defineConfig, loadEnv, type UserConfig } from 'vite';
 import { neutralSiteEnv } from './src/lib/server/site-env.ts';
-import { trustedOriginsFor } from './src/lib/server/csrf-origins.ts';
-
-const csrfTrustedOrigins = trustedOriginsFor([
-	process.env.ID_ISSUERS ?? '',
-	process.env.ID_ISSUER ?? ''
-]);
 
 /**
  * Dev-only PACOD_ shim. `.env` names every SEO/ads key with the `PACOD_` prefix,
@@ -41,10 +35,13 @@ const config: UserConfig & { test?: Record<string, unknown> } = {
 				precompress: false
 			}),
 
-			// CSRF protection is built into SvelteKit form actions. The request's own
-			// origin is always trusted, plus pacod-id's issuers (lib/server/csrf-origins.ts).
+			// SvelteKit's check against cross-site form posts is OFF here because
+			// `handleCsrf` in hooks.server.ts makes the same one (lib/server/csrf.ts):
+			// this list is fixed at build time, and pacod-id's issuer, whose back-channel
+			// logout must get through, is known only to the running server. Never keep
+			// this line without that hook.
 			csrf: {
-				trustedOrigins: csrfTrustedOrigins
+				trustedOrigins: ['*']
 			},
 
 			// NOTE: this build-time CSP is currently INERT. SvelteKit turns it into a
@@ -99,13 +96,6 @@ const config: UserConfig & { test?: Record<string, unknown> } = {
 				changeOrigin: true
 			}
 		}
-	},
-
-	// The CSRF trusted origins SvelteKit was built with (above), so the
-	// server can tell at startup whether pacod-id's back-channel logout will get
-	// through (lib/server/identity.ts) — SvelteKit offers no way to read them.
-	define: {
-		__CSRF_TRUSTED_ORIGINS__: JSON.stringify(csrfTrustedOrigins)
 	},
 
 	test: {

@@ -45,7 +45,7 @@ Key capabilities:
 pacod-ui/
 ├── Makefile                        # Host-side checks only: install / test / unit / check / lint
 └── frontend/                       # SvelteKit application
-    ├── Dockerfile                  # node:22-alpine; build arg ID_ISSUER (CSRF trusted origin, see Sign-in)
+    ├── Dockerfile                  # node:22-alpine; no build args: every setting is read at start
     ├── vendor/*.tgz                # @pacod/id-sveltekit, @pacod/id-client (file: dependencies), + unused tarballs
     ├── project.inlang/settings.json  # Paraglide locales + config
     ├── messages/{en,bg,de,ru}.json   # i18n message catalogs (flat snake_case keys) — keep all four key-complete
@@ -105,7 +105,7 @@ pacod-ui/
     │       │   ├── metrics.ts      # prom-client registry: request counter, active-sessions gauge, crawler counter
     │       │   ├── crawlers.ts  crawler-verify.ts  crawler-sink.ts  telemetry-sink.ts
     │       │   ├── site.ts         # X-Pacod-Site value (`pacod`) + X-Pacod-Internal
-    │       │   ├── site-config.ts  site-env.ts  csp.ts  indexnow.ts  public-agents.ts
+    │       │   ├── site-config.ts  site-env.ts  csp.ts  csrf.ts  indexnow.ts  public-agents.ts
     │       ├── stores/             # theme, sidebar, selectedProfile, cookie-consent (browser-only)
     │       ├── types/auth.ts       # User (mirrors /auth/me), hasRole, userLabel
     │       └── utils/              # cn.ts, external-url.ts (safeExternalUrl)
@@ -278,7 +278,7 @@ removed at the callback). Without `REDIS_URL` the sessions live in process memor
 
 | Variable           | Required                | Purpose                                                                                                                      |
 | ------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `ID_ISSUER`        | yes                     | pacod-id's public issuer — the browser goes there to sign in and out. Also a **build arg** (below)                           |
+| `ID_ISSUER`        | yes                     | pacod-id's public issuer — the browser goes there to sign in and out; its back-channel logout is let through (below)          |
 | `ID_INTERNAL_URL`  | yes                     | pacod-id's internal listener as this server reaches it (token, keys, revocation, ending the session) — `http://pacod-id-internal:8071`, on `pacod-admin-net` |
 | `ID_CLIENT_SECRET` | yes                     | `pacod-web`'s secret (compose: `${PACOD_WEB_CLIENT_SECRET}`, copied into `pacod-api/.env.gateway` by `make secrets-init`)                     |
 | `ID_CLIENT_ID`     | no                      | default `pacod-web`                                                                                                          |
@@ -286,15 +286,15 @@ removed at the callback). Without `REDIS_URL` the sessions live in process memor
 | `SESSION_SECRET`   | yes, ≥ 32 characters    | seals the `pid_login` cookie                                                                                                 |
 | `REDIS_URL`        | yes outside `vite dev`  | where the sessions live                                                                                                      |
 
-**`ID_ISSUER` is also a BUILD arg.** pacod-id's back-channel logout is a cross-site form POST carrying
-the issuer as `Origin`, and SvelteKit's CSRF check runs **before any hook** with the trusted origins
-baked in at build time. `vite.config.ts` reads `process.env.ID_ISSUERS` (CSV: every realm the
-image's sites sign in at — one image serves every site) and `ID_ISSUER` into `csrf.trustedOrigins`
-(`trustedOriginsFor` in `lib/server/csrf-origins.ts`); the Dockerfile takes both build args; compose
-passes `${PACOD_ID_ISSUER}` and `${AP_ID_ISSUERS}`. `vite.config.ts` also injects the
-list as `__CSRF_TRUSTED_ORIGINS__`, and at startup the server logs `identity.backchannel_logout_refused`
-when the issuer it runs with is not in it — otherwise every back-channel logout fails with a 403 that
-only pacod-id logs. Changing the issuer means **rebuilding** the image, not just restarting it.
+**The CSRF check is the app's own.** pacod-id's back-channel logout is a cross-site form POST carrying
+the issuer as `Origin`, and SvelteKit's check runs **before any hook** with trusted origins baked in
+at build time. So `vite.config.ts` switches that check off (`csrf.trustedOrigins: ['*']`) and
+`handleCsrf` in `hooks.server.ts`, the first hook after the request logger, applies the same rule
+(`isCrossSiteForm` in `lib/server/csrf.ts`): a POST/PUT/PATCH/DELETE that a page could send without a
+CORS preflight must come from the site's own origin. The only exception is the running `ID_ISSUER`'s
+origin, on `/auth/backchannel-logout` alone. A refusal is a 403 and `csrf.refused` in the log. So the
+image holds no issuer: changing it means restarting the container, not rebuilding. When raising
+`@sveltejs/kit`, compare `csrf.ts` with its `src/runtime/server/csrf.js`.
 
 pacod-id registers `pacod-web` with `${PACOD_PUBLIC_URL}/auth/callback`, post-logout
 `${PACOD_PUBLIC_URL}/`, and back-channel `http://ap-frontend:3000/auth/backchannel-logout`
@@ -836,10 +836,9 @@ by every pacod repo (`../../pacod-stack/docs/LOGGING.md`). One event per line on
   (`apiFetch.*` and `proxy.request` strip them too), request and response bodies.
 
 Key event sources: `hooks.server.ts` (logger `hooks`: the request line, `auth.me.*`,
-`auth.session.store_unavailable`, each proxied `/api/*` call as `proxy.*`, `guard.redirect`),
-`identity.ts` (`identity`: `identity.init`, `identity.memory_store`,
-`identity.backchannel_logout_refused`), `session.ts` (`session`: `session.redis.*`) and
-`lib/server/api.ts` (`api`: `apiFetch.*`, every server→backend call). `logger.test.ts` pins the
+`auth.session.store_unavailable`, each proxied `/api/*` call as `proxy.*`, `guard.redirect`,
+`csrf.refused`), `identity.ts` (`identity`: `identity.init`, `identity.memory_store`),
+`session.ts` (`session`: `session.redis.*`) and `lib/server/api.ts` (`api`: `apiFetch.*`, every server→backend call). `logger.test.ts` pins the
 schema. The vendored packages only `console.warn` (plain text, outside this format) — when a
 refresh fails because pacod-id cannot be reached, and when sign-out could not end the session at
 pacod-id (usually `ID_INTERNAL_URL` is not its internal listener).
@@ -1008,8 +1007,7 @@ roles are the backend's, derived from the pacod-id token); use `userLabel`, `use
 
 There is no standalone compose here any more: the frontend is the `ap-frontend` service of
 `pacod-api/docker-compose.yml` (container `ap-frontend`, compose profile **`ui`**), built from this
-directory with the build args `ID_ISSUER: ${PACOD_ID_ISSUER:-https://id.pacod.io}` and
-`ID_ISSUERS: ${AP_ID_ISSUERS:-}` (a deployment's other realms, for its other sites).
+directory without build args: the same image serves every site and every pacod-id realm.
 
 - **Server stack** (repo root): `make up-api` (the services, pacod-id, Caddy, Postgres, Redis, Qdrant),
   `make up-ui` (builds and starts `ap-frontend`), `make bootstrap` (first run: `init_db`,
@@ -1078,8 +1076,10 @@ Read the actual logs and trace the code path before proposing a root cause — d
 - `docker logs -f ap-frontend` — find the failing request's `request_id` and follow it across all lines.
 - **Startup stops** with `<NAME> is not set: the frontend signs in through pacod-id…`,
   `SESSION_SECRET must have at least 32 characters` or `REDIS_URL is not set…` — a missing sign-in
-  setting. `identity.backchannel_logout_refused` at startup → the image was built without (or with a
-  different) `ID_ISSUER` build arg; rebuild.
+  setting.
+- **403 `Cross-site POST form submissions are forbidden`**, `csrf.refused` in the log → the request's
+  `origin` is not the one the server sees itself at (`PROTOCOL_HEADER`, `HOST_HEADER`), or, on
+  `/auth/backchannel-logout`, not `ID_ISSUER`'s.
 - **Sign-in:** `The sign-in expired or was started in another browser` (400 at `/auth/callback`) → the
   `pid_login` cookie did not come back (10-minute expiry, another browser, or an origin other than
   `SITE_URL`'s). Every page bouncing to another host → `SITE_URL` is not the origin you browse.
@@ -1104,7 +1104,8 @@ Read the actual logs and trace the code path before proposing a root cause — d
   server-side (proxy + `createApiFetch`). Never put a token in `load` data.
 - **Sign-in routes are the handle's, not pages** — link with `data-sveltekit-reload`, sign out with a
   POST form, build links with `signInHref()` (it carries `next`, `prompt`, `ui_locales`).
-- **`ID_ISSUER` is build-time too** — change it, rebuild the image (CSRF trusted origins).
+- **The CSRF check is ours** (`lib/server/csrf.ts`, `handleCsrf`): SvelteKit's own is off in
+  `vite.config.ts`, so `handleCsrf` stays the first hook after the request logger.
 - **Chat answers are untrusted HTML**: `marked` output goes through DOMPurify (`renderMarkdown` in the chat
   page) and the link renderer refuses non-web schemes. Any new `{@html}` needs a justification comment
   (the eslint rule is off only for `LegalDocument.svelte`).

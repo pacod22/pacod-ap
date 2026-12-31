@@ -187,11 +187,30 @@ jobs:
                 ID_CLIENT_SECRET=ci-only SITE_URL=https://www.example.test \
                 SESSION_SECRET=ci-only-ci-only-ci-only-ci-only-ci-only REDIS_URL=redis://127.0.0.1:1/0
               node build &
+              up=
               for _ in $(seq 30); do
-                wget -qO- http://127.0.0.1:3000/health && exit 0
+                wget -qO- http://127.0.0.1:3000/health && up=1 && break
                 sleep 1
               done
-              exit 1
+              [ -n "$up" ] || exit 1
+              # SvelteKit's own check against cross-site form posts is off (vite.config.ts), so the
+              # server's must be there; pacod-id, whose address the image does not know, gets
+              # through to its logout (400: the token is not one).
+              post() { # Origin, path, the expected status
+                got=$(node -e '
+                  const [origin, path] = process.argv.slice(1);
+                  const headers = { origin, "content-type": "application/x-www-form-urlencoded" };
+                  require("node:http").request({ port: 3000, method: "POST", path, headers }, (r) => {
+                    console.log(r.statusCode);
+                    r.resume();
+                  }).end("logout_token=x");' "$1" "$2")
+                echo "POST $2 from $1: $got, expected $3"
+                [ "$got" = "$3" ]
+              }
+              post https://evil.example.test /auth/backchannel-logout 403 &&
+                post https://evil.example.test /auth/logout 403 &&
+                post https://id.example.test /auth/logout 403 &&
+                post https://id.example.test /auth/backchannel-logout 400
     env:
       TAG: ci-${{ matrix.image }}
       CONTEXT: ${{ matrix.context || 'pacod-api' }}
