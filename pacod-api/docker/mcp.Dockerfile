@@ -9,8 +9,14 @@ WORKDIR /srv
 COPY requirements-mcp.txt .
 RUN pip install -r requirements-mcp.txt
 
+RUN useradd --create-home --uid 10001 app
+
 COPY app ./app
 COPY mcp_server ./mcp_server
+
+# The service's own user. The code stays root's, and readable whatever modes the checkout had.
+RUN chmod -R a+rX /srv
+USER app
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=15s --retries=5 \
     CMD curl -fsS http://localhost:8000/health || exit 1

@@ -48,23 +48,35 @@ RUN pip install \
     lingua-language-detector==2.2.0 \
     prometheus-client==0.21.0
 
-RUN mkdir -p /srv/documents
+RUN useradd --create-home --uid 10001 app
 
 # Pre-download bge-m3 during image build so the first container start does
 # not silently block for 3-10 minutes on a 2.3 GB HuggingFace download.
 # It sits BEFORE the code is copied: a layer after a COPY is rebuilt whenever that code
 # changes, which re-downloaded the model (and wrote another 2.3 GB layer) on every edit.
 # So it cannot use app/core/bge.py, whose model_dir() skips the same ONNX export (2.3 GB).
+# Downloaded by the user who runs the service, into their home: a chown afterwards would store
+# the model twice.
+USER app
 RUN python -c "\
 from huggingface_hub import snapshot_download; \
 snapshot_download('BAAI/bge-m3', ignore_patterns=['onnx/*']); \
 print('bge-m3 pre-download OK')"
+USER root
 
 COPY app ./app
 COPY ingestion ./ingestion
 COPY ingestion_api ./ingestion_api
 COPY scripts ./scripts
 COPY data ./data
+
+# The service's own user, one id in every image that shares a volume (compose's ap-volumes gives
+# them to it). The code stays root's, and readable whatever modes the checkout had; a new volume
+# takes the owner of the directory it is mounted on.
+RUN chmod -R a+rX /srv \
+ && mkdir -p /srv/documents /srv/logs \
+ && chown -R app:app /srv/documents /srv/logs
+USER app
 
 # EMBEDDINGS_BACKEND=inline_cpu: use in-process CpuEmbedder instead of the
 # HTTP embeddings service.  INGEST_DOC_CONCURRENCY=1: sequential processing

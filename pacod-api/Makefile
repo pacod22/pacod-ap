@@ -142,14 +142,17 @@ down-cpu:
 # --- Fast re-deploys. SVC names the services (default ap-api; several: SVC="ap-api ap-admin-api").
 # --no-deps: compose would otherwise build and recreate what they depend on too, pacod-embeddings
 # among them, whose image also changes with app/core/{metrics,log_schema}.py; a recreated
-# embeddings container reloads its models and every service waiting on it waits too.
+# embeddings container reloads its models and every service waiting on it waits too. ap-volumes,
+# which gives the volumes to the services' user, is the one dependency a new image can need.
 # start-* bring the whole stack up from the images there are, building nothing.
 SVC ?= ap-api
 
 restart:
 	$(COMPOSE) restart $(SVC)
 
+OWN_VOLUMES = run --rm --no-deps -T ap-volumes
 rebuild-cpu: ensure-pacod-net
+	$(COMPOSE) $(OWN_VOLUMES)
 	$(COMPOSE) --profile tools --profile cpu up -d --no-deps --build $(SVC)
 
 start-cpu: ensure-env ensure-pacod-net ensure-secrets ensure-id-image
@@ -158,6 +161,7 @@ start-cpu: ensure-env ensure-pacod-net ensure-secrets ensure-id-image
 
 # The embeddings service alone, after a change to embeddings_service/ or its Dockerfile.
 rebuild-embeddings: ensure-pacod-net
+	$(COMPOSE) $(OWN_VOLUMES)
 	$(COMPOSE) up -d --no-deps --build pacod-embeddings
 
 # The services that call the gateway read their key when the container is CREATED: after
@@ -429,6 +433,7 @@ restart-local: ensure-env-local
 	$(COMPOSE_LOCAL) restart $(SVC)
 
 rebuild-local: ensure-env-local ensure-pacod-net
+	$(COMPOSE_LOCAL) $(OWN_VOLUMES)
 	$(COMPOSE_LOCAL) $(LOCAL_PROFILES) up -d --no-deps --build $(SVC)
 
 start-local: ensure-env-local ensure-pacod-net ensure-secrets ensure-id-image
@@ -436,6 +441,7 @@ start-local: ensure-env-local ensure-pacod-net ensure-secrets ensure-id-image
 	$(COMPOSE_LOCAL) ps
 
 rebuild-embeddings-local: ensure-env-local ensure-pacod-net
+	$(COMPOSE_LOCAL) $(OWN_VOLUMES)
 	$(COMPOSE_LOCAL) up -d --no-deps --build pacod-embeddings
 
 # Same steps as `bootstrap`, but ingestion runs in `ap-ingestion-cpu`: the GPU

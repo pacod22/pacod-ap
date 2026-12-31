@@ -7,7 +7,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-# Create the render group so /dev/dri/renderD* devices are accessible.
+# Name the render group, whose members may open /dev/dri/renderD* (group_add in compose makes the
+# service's user one).
 # GID 109 is the Debian/Ubuntu default when the amdgpu driver is installed.
 # If the host uses a different GID, pass RENDER_GID in .env and align group_add
 # in docker-compose accordingly.
@@ -60,6 +61,17 @@ COPY app/core/log_schema.py ./app/core/log_schema.py
 COPY app/core/bge.py ./app/core/bge.py
 
 COPY embeddings_service ./embeddings_service
+
+# The service's own user, the id of pacod-ap's other images and of pacod-kb's pipeline, which shares
+# this cache in the full stack (compose's ap-volumes gives it to them). The code stays root's, and
+# readable whatever modes the checkout had. Root could open a GPU's device files whatever their
+# group; this user needs the right one (RENDER_GID, docker-compose.gpu.yml).
+ENV HF_HOME=/model-cache
+RUN useradd --create-home --uid 10001 app \
+ && chmod -R a+rX /srv \
+ && mkdir -p /model-cache \
+ && chown app:app /model-cache
+USER app
 
 # start-period covers the one-time model load from HuggingFace cache (~60s).
 HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 \

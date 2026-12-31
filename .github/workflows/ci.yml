@@ -222,6 +222,11 @@ jobs:
           persist-credentials: false
       - name: Build
         run: docker build -t "$TAG" -f "$DOCKERFILE" "$CONTEXT"
+      - name: Not as root
+        run: |
+          uid=$(docker run --rm --network none --entrypoint id "$TAG" -u)
+          echo "uid $uid"
+          [ "$uid" != 0 ]
       - name: Smoke test
         run: docker run --rm --network none -e POSTGRES_PASSWORD=ci-only --entrypoint sh "$TAG" -c "$SMOKE"
 
@@ -243,7 +248,12 @@ jobs:
         run: |
           for name in ingestion_cpu embeddings; do
             docker build --check -f "docker/$name.Dockerfile" .
+            grep '^USER' "docker/$name.Dockerfile" | tail -1 | grep -x 'USER app'
           done
+      # On a Linux host, where owners count: what the images of before left as root, and a person's
+      # own directory, both usable for the services' user.
+      - name: The volumes' owner (ap-volumes)
+        run: pacod-api/docker/volumes/test.sh
       # The same files and generated secrets as the make targets (COMPOSE and COMPOSE_LOCAL in
       # pacod-api/Makefile). deploy/pacod-gw is left out: it needs a pacod-gw checkout.
       - name: Compose files

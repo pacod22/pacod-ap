@@ -18,9 +18,19 @@ WORKDIR /srv
 COPY requirements-base.txt .
 RUN pip install -r requirements-base.txt
 
+RUN useradd --create-home --uid 10001 app
+
 # The loop imports app.core.* / app.services.* as a library — never app.main.
 COPY app ./app
 COPY improvement_loop ./improvement_loop
+
+# The service's own user, one id in every image that shares a volume (compose's ap-volumes gives
+# them to it). The code stays root's, and readable whatever modes the checkout had; a new volume
+# takes the owner of the directory it is mounted on.
+RUN chmod -R a+rX /srv \
+ && mkdir -p /srv/logs \
+ && chown -R app:app /srv/logs
+USER app
 
 # A job container, not a server: no EXPOSE / HEALTHCHECK. Run via
 #   docker compose run --rm improvement-loop run [--date YYYY-MM-DD] [--dry-run]

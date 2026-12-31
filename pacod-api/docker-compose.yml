@@ -24,6 +24,34 @@ x-logging: &logging
     max-file: "5"
 
 services:
+  # What the services keep belongs to the user they run as (uid 10001 in every image). The images ran
+  # as root once, so a volume or log file of before is still root's: this gives them over before
+  # anything that writes there starts, at every start (docker/volumes/own.sh), then stops. The
+  # `rebuild-*` targets, which start no dependencies, run it themselves.
+  ap-volumes:
+    image: alpine:3.24.3
+    container_name: ap-volumes
+    restart: "no"
+    logging: *logging
+    network_mode: none
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, FSETID]
+    security_opt: ["no-new-privileges:true"]
+    entrypoint: ["sh", "/own.sh", "10001"]
+    volumes:
+      - ./docker/volumes/own.sh:/own.sh:ro
+      - ap-documents-data:/own/data/documents
+      - ap-readings-data:/own/data/readings
+      - ap-app-releases-data:/own/data/app-releases
+      - pacod-hf-cache:/own/data/models
+      - /data/logs/api:/own/logs/api
+      - /data/logs/admin-api:/own/logs/admin-api
+      - /data/logs/ingestion:/own/logs/ingestion
+      - /data/logs/ingestion-cpu:/own/logs/ingestion-cpu
+      - /data/logs/improvement-loop:/own/logs/improvement-loop
+      - /data/logs/improvement-loop-worker:/own/logs/improvement-loop-worker
+      - /data/logs/newsletter-worker:/own/logs/newsletter-worker
+
   # -----------------------------------------------------------------
   # Application services
   # -----------------------------------------------------------------
@@ -193,6 +221,8 @@ services:
       - pacod-net
       - pacod-admin-net
     depends_on:
+      ap-volumes:
+        condition: service_completed_successfully
       pacod-postgres:
         condition: service_healthy
         required: false
@@ -264,6 +294,8 @@ services:
       - pacod-net
       - pacod-admin-net
     depends_on:
+      ap-volumes:
+        condition: service_completed_successfully
       pacod-postgres:
         condition: service_healthy
         required: false
@@ -313,6 +345,8 @@ services:
     networks:
       - pacod-net
     depends_on:
+      ap-volumes:
+        condition: service_completed_successfully
       pacod-postgres:
         condition: service_healthy
         required: false
@@ -363,6 +397,8 @@ services:
         aliases:
           - ap-ingestion
     depends_on:
+      ap-volumes:
+        condition: service_completed_successfully
       pacod-postgres:
         condition: service_healthy
         required: false
@@ -412,6 +448,8 @@ services:
     networks:
       - pacod-net
     depends_on:
+      ap-volumes:
+        condition: service_completed_successfully
       pacod-postgres:
         condition: service_healthy
         required: false
@@ -463,6 +501,8 @@ services:
     networks:
       - pacod-net
     depends_on:
+      ap-volumes:
+        condition: service_completed_successfully
       pacod-postgres:
         condition: service_healthy
         required: false
@@ -511,6 +551,8 @@ services:
     networks:
       - pacod-net
     depends_on:
+      ap-volumes:
+        condition: service_completed_successfully
       pacod-postgres:
         condition: service_healthy
         required: false
@@ -564,9 +606,12 @@ services:
       # boots). Only once the cache is filled: a first start with it set fails.
       HF_HUB_OFFLINE: ${EMBEDDINGS_HF_OFFLINE:-0}
     volumes:
-      - pacod-hf-cache:/root/.cache/huggingface
+      - pacod-hf-cache:/model-cache   # HF_HOME in the image
     networks:
       - pacod-net
+    depends_on:
+      ap-volumes:
+        condition: service_completed_successfully
 
   # -----------------------------------------------------------------
   # pacod-ap's own stores. PostgreSQL (pacod-postgres) and Qdrant (pacod-qdrant) are shared
