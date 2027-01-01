@@ -29,7 +29,7 @@ services:
   # anything that writes there starts, at every start (docker/volumes/own.sh), then stops. The
   # `rebuild-*` targets, which start no dependencies, run it themselves.
   ap-volumes:
-    image: alpine:3.24.3
+    image: alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
     container_name: ap-volumes
     restart: "no"
     logging: *logging
@@ -651,7 +651,7 @@ services:
         required: false
 
   ap-redis:
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     container_name: ap-redis
     restart: unless-stopped
     logging: *logging
@@ -670,7 +670,7 @@ services:
   # Dev-only inspection tools (uncomment ports as needed)
   # -----------------------------------------------------------------
   ap-adminer:
-    image: adminer:4.8.1
+    image: adminer:4.8.1@sha256:34d37131366c5aa84e1693dbed48593ed6f95fb450b576c1a7a59d3a9c9e8802
     container_name: ap-adminer
     restart: unless-stopped
     logging: *logging

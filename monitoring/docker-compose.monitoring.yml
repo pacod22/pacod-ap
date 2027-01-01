@@ -33,7 +33,7 @@ x-logging: &logging
 
 services:
   pacod-prometheus:
-    image: prom/prometheus:v3.15.0
+    image: prom/prometheus:v3.15.0@sha256:efd719c99d83b060d9daefdcf00360461adf279f45ef5391f8d111892118753e
     container_name: pacod-prometheus
     restart: unless-stopped
     logging: *logging
@@ -71,7 +71,7 @@ services:
     networks: [pacod-net]
 
   pacod-alertmanager:
-    image: prom/alertmanager:v0.34.1
+    image: prom/alertmanager:v0.34.1@sha256:e9733bafb1bdef9b00e25a21f8f99dc26a22224bf16641ad754d1649f4c3357a
     container_name: pacod-alertmanager
     restart: unless-stopped
     logging: *logging
@@ -82,7 +82,7 @@ services:
     networks: [pacod-net]
 
   pacod-grafana:
-    image: grafana/grafana:13.2.3
+    image: grafana/grafana:13.2.3@sha256:b28bae15e219c998fb0e0424ed724930cc61b1f61fb404d47c862f9a23f9e572
     container_name: pacod-grafana
     restart: unless-stopped
     logging: *logging

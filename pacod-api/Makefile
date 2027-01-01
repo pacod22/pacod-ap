@@ -380,7 +380,7 @@ ensure-hf-cache:
 		docker volume create $(HF_CACHE) >/dev/null; \
 		if docker volume inspect $(HF_CACHE_OLD) >/dev/null 2>&1; then \
 			echo "ensure-hf-cache: copying the models from $(HF_CACHE_OLD) (remove it afterwards)"; \
-			docker run --rm -v $(HF_CACHE_OLD):/from:ro -v $(HF_CACHE):/to alpine:3.20 cp -a /from/. /to/ || \
+			docker run --rm -v $(HF_CACHE_OLD):/from:ro -v $(HF_CACHE):/to alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc cp -a /from/. /to/ || \
 				{ docker volume rm $(HF_CACHE) >/dev/null; echo "ensure-hf-cache: the copy failed; run it again" >&2; exit 1; }; \
 		fi; }
 
