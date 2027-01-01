@@ -131,7 +131,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="PACOD platform — Admin API",
-    version="0.1.0",
+    version="0.6.0",
     lifespan=lifespan,
 )
 

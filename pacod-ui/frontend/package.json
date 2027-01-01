@@ -1,6 +1,6 @@
 {
 	"name": "app-shell-frontend",
-	"version": "0.1.0",
+	"version": "0.6.0",
 	"private": true,
 	"type": "module",
 	"imports": {
@@ -19,8 +19,8 @@
 		"test:e2e": "playwright test"
 	},
 	"dependencies": {
-		"@pacod/id-client": "file:vendor/pacod-id-client-0.1.0.tgz",
-		"@pacod/id-sveltekit": "file:vendor/pacod-id-sveltekit-0.1.0.tgz",
+		"@pacod/id-client": "file:vendor/pacod-id-client-0.6.0.tgz",
+		"@pacod/id-sveltekit": "file:vendor/pacod-id-sveltekit-0.6.0.tgz",
 		"@tanstack/svelte-query": "^5.62.0",
 		"@xyflow/svelte": "^1.7.0",
 		"chart.js": "^4.5.1",
