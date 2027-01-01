@@ -100,6 +100,8 @@ export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
 export const AUDIT_EVENT_TYPES = [
 	'request_accepted',
 	'request_completed',
+	'reading_completed',
+	'reading_refused',
 	'rejected_language',
 	'rejected_quota_exceeded',
 	'rejected_rate_limit_exceeded',

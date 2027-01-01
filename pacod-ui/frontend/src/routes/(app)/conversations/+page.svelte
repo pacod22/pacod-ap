@@ -49,7 +49,7 @@
 	let search = $state('');
 	let userFilter = $state(initialParams.get('user_id') ?? '');
 	let sessionFilter = $state(initialParams.get('session_id') ?? '');
-	let eventTypeFilter = $state(''); // '' = Q&A turns (default), 'all' = every event
+	let eventTypeFilter = $state(''); // '' = Q&A turns + readings (default), 'all' = every event
 	let ratingFilter = $state<'' | '1' | '-1'>('');
 	let statusFilter = $state<'' | ReviewStatus>('');
 	let offset = $state(0);
@@ -190,6 +190,11 @@
 	const canReview = $derived(
 		!!detailEntry?.turn_id && detailEntry?.event_type === 'request_completed'
 	);
+
+	// A reading is somebody's own and answers nothing for others: never into the KB.
+	function canPromote(c: Conversation): boolean {
+		return !!c.user_message && !c.event_type.startsWith('reading_');
+	}
 
 	async function reviewTurn() {
 		if (!detailEntry?.turn_id) return;
@@ -494,7 +499,7 @@
 												aria-label={m.conv_view_details()}
 												title={m.conv_view_details()}><Eye size={14} /></button
 											>
-											{#if c.user_message}
+											{#if canPromote(c)}
 												<button
 													onclick={() => openPromote(c)}
 													class="touch-target rounded-lg p-1.5 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-3)] hover:text-[var(--color-brand)]"

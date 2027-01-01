@@ -2478,7 +2478,9 @@ profiles). In the frontend the top-bar `selectedProfile` selector threads it; bl
   `env_default` + live `stats` + `managed_fields`; busts `config:response_cache`), `POST
   /response-cache-config/clear` (flush the profile's `respcache:bucket:*` + reset stats).
 - **Conversations:** `GET /conversations` (filters `user_id`, `session_id`, `q`) — the
-  `request_completed` log; `PATCH /conversations/{audit_log_id}/review` and `/rating`.
+  `request_completed` log plus readings (`reading_completed`, `reading_refused`), whose question and
+  text are joined from `readings` at read time and never copied into `audit_log` (a deleted reading
+  must not live on there); `PATCH /conversations/{audit_log_id}/review` and `/rating`.
 - **Response feedback:** `GET /response-feedback` (filters `user_id`, `session_id`, `turn_id`,
   `rating`) — read-only list of response-level 👍/👎.
 - **Improvement loop (Review process):** `GET/PATCH /loop-config` (runtime config + `recent_runs`/
