@@ -25,7 +25,7 @@ x-logging: &logging
 
 services:
   pacod-postgres-exporter:
-    image: quay.io/prometheuscommunity/postgres-exporter:v0.16.0
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.16.0@sha256:6999a7657e2f2fb0ca6ebf417213eebf6dc7d21b30708c622f6fcb11183a2bb0
     container_name: pacod-postgres-exporter
     restart: unless-stopped
     logging: *logging
@@ -40,7 +40,7 @@ services:
   ap-pgbouncer-exporter:
     # Requires a PgBouncer stats/admin user (see docker/postgres/pgbouncer.ini +
     # userlist.txt). Until that user exists this target may show DOWN — harmless.
-    image: prometheuscommunity/pgbouncer-exporter:v0.10.2
+    image: prometheuscommunity/pgbouncer-exporter:v0.10.2@sha256:5d62f2dc3ed33d091fe8dcf170c8533618c4d00cab61b6a743e0425d57b28924
     container_name: ap-pgbouncer-exporter
     restart: unless-stopped
     logging: *logging
@@ -51,7 +51,7 @@ services:
     networks: [pacod-net]
 
   ap-redis-exporter:
-    image: oliver006/redis_exporter:v1.66.0
+    image: oliver006/redis_exporter:v1.66.0@sha256:d98e6db8094f491b95791e9f776b0ba30a20aeacb90e18334935d5e51bf2e6a1
     container_name: ap-redis-exporter
     restart: unless-stopped
     logging: *logging
@@ -62,7 +62,7 @@ services:
     networks: [pacod-net]
 
   pacod-node-exporter:
-    image: prom/node-exporter:v1.8.2
+    image: prom/node-exporter:v1.8.2@sha256:4032c6d5bfd752342c3e631c2f1de93ba6b86c41db6b167b9a35372c139e7706
     container_name: pacod-node-exporter
     restart: unless-stopped
     logging: *logging
@@ -80,7 +80,7 @@ services:
     networks: [pacod-net]
 
   pacod-cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    image: gcr.io/cadvisor/cadvisor:v0.49.1@sha256:3cde6faf0791ebf7b41d6f8ae7145466fed712ea6f252c935294d2608b1af388
     container_name: pacod-cadvisor
     restart: unless-stopped
     logging: *logging

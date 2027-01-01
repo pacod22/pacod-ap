@@ -215,7 +215,7 @@ gw-config:
 # ROLLOUT ORDER: the app's services from the same commit go out BEFORE this runs. It binds the
 # keys to the agent pacod-ap, and an older app names its profile in the body with no
 # x-gw-agent-id header, which a bound key refuses (403) on every profile turn.
-GW_BOOTSTRAP_IMAGE ?= python:3.13-slim
+GW_BOOTSTRAP_IMAGE ?= python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 GW_BOOTSTRAP_dev = python3 -I $(CURDIR)/scripts/gw_bootstrap.py
 GW_BOOTSTRAP_live = docker run --rm --user $(shell id -u):$(shell id -g) \
 	--network pacod-net --network pacod-admin-net -v "$(CURDIR):/src" -w /src \
