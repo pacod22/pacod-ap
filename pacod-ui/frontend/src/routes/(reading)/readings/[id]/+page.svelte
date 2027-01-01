@@ -18,6 +18,8 @@
 	import {
 		freshHref,
 		photoUrl,
+		placeName,
+		placeNumber,
 		refusalText,
 		rereadHref,
 		type Reading,
@@ -57,15 +59,14 @@
 	const themeLabel = (key: string) => app.l(themes[key]?.label, key);
 	const themeColor = (key: string) => themes[key]?.color || 'var(--r-accent)';
 	const kind = $derived(app.kind(reading.kind));
-	// The symbols that are entries of the kind's library, in the order of its places.
-	const places = $derived(kind?.layout?.positions ?? []);
-	const placeOf = (s: ReadingSymbol) => app.l(places.find((p) => p.id === s.position)?.label);
+	const placeOf = (s: ReadingSymbol) => app.l(placeName(s, kind?.layout));
 	/** The number its place has in the instructions; 0 for a symbol without one. */
-	const numberOf = (s: ReadingSymbol) => places.findIndex((p) => p.id === s.position) + 1;
+	const numberOf = (s: ReadingSymbol) => placeNumber(s, kind?.layout);
 	const symbols = $derived.by(() => {
-		const at = (s: ReadingSymbol) => numberOf(s) || places.length + 1;
+		const at = (s: ReadingSymbol) => numberOf(s) || Number.MAX_SAFE_INTEGER;
 		return [...(result?.symbols ?? [])].sort((a, b) => at(a) - at(b));
 	});
+	// The symbols that are entries of the kind's library, in the order of its places.
 	const entries = $derived(kind?.library ? symbols.filter((s) => s.entry) : []);
 	const refusal = $derived(reading.refusal);
 	let spoken = $derived(
