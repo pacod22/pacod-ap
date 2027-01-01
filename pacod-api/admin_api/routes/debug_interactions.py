@@ -19,6 +19,7 @@ from sqlalchemy import String, cast, func, literal, null, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from admin_api.dependencies import require_admin
+from admin_api.routes.conversations import reading_label
 from admin_api.schemas import (
     DebugInteractionListItem,
     DebugInteractionRead,
@@ -287,10 +288,7 @@ async def list_debug_turns(
                 data = json.loads(request) or {}
             except (ValueError, TypeError):
                 data = {}
-            label = f"Reading · {data.get('kind') or 'reading'}"
-            if data.get("question"):
-                label += f" — {data['question']}"
-            messages[tid] = label
+            messages[tid] = reading_label(data.get("kind"), data.get("question"))
 
     # Resolve account emails (shown instead of the raw user_id). One IN lookup;
     # dev/system principals (no users row) keep a null email → UI falls back to user_id.
