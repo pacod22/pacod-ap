@@ -33,7 +33,7 @@ router = APIRouter(tags=["mcp"])
 log = get_logger(__name__)
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
-SERVER_INFO = {"name": "pacod-ap", "version": "0.1.0"}
+SERVER_INFO = {"name": "pacod-ap", "version": "0.6.0"}
 
 _AGENT = {"type": "string", "description": "The agent's slug, from list_agents"}
 TOOLS = [

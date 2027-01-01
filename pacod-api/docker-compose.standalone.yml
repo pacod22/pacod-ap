@@ -155,7 +155,7 @@ services:
   pacod-id:
     # Built from the pinned pacod-id tree by `make id-image` (PACOD_ID_SRC, default the copy
     # pacod-gw vendors); the tag is that tree's commit.
-    image: ${PACOD_ID_IMAGE:-pacod-id:3872f32}
+    image: ${PACOD_ID_IMAGE:-pacod-id:e683acc}
     container_name: pacod-id
     restart: unless-stopped
     logging: *logging
