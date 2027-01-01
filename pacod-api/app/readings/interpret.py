@@ -31,7 +31,7 @@ log = get_logger(__name__)
 # Bounds of the answer the result screen renders (and a share card shows).
 MAX_SYMBOLS = 12
 MAX_TIMELINE = 4
-MAX_PARAGRAPHS = 6
+MAX_PARAGRAPHS = 8
 
 
 @dataclass(frozen=True)
