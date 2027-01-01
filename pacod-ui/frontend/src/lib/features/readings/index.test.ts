@@ -13,6 +13,8 @@ import {
 	localized,
 	lookStyle,
 	PHOTO_REFUSED,
+	placeName,
+	placeNumber,
 	ReadingError,
 	refusalText,
 	rereadHref,
@@ -96,6 +98,35 @@ const photo = (slot: number): ReadingPhoto => ({
 	width: 10,
 	height: 10,
 	quality: null
+});
+
+describe('placeName', () => {
+	const layout = {
+		positions: [{ id: 'left', label: { en: 'Root' }, x: 0, y: 0, w: 0.3, h: 0.3 }]
+	};
+
+	it('is the name in the layout', () => {
+		expect(placeName({ position: 'left' }, layout)).toEqual({ en: 'Root' });
+	});
+
+	it("is the reading's own where it has one: the layout may have changed since", () => {
+		const place = { en: 'Seed', de: 'Samen' };
+		expect(placeName({ position: 'left', place }, layout)).toBe(place);
+		expect(placeName({ position: 'gone', place }, layout)).toBe(place);
+	});
+
+	it('is nothing for a place nobody knows', () => {
+		expect(placeName({ position: 'gone' }, layout)).toBeUndefined();
+		expect(placeName({}, layout)).toBeUndefined();
+		expect(placeName({ position: 'left' }, null)).toBeUndefined();
+	});
+
+	it("has the layout's number, and none of an earlier layout", () => {
+		expect(placeNumber({ position: 'left' }, layout)).toBe(1);
+		expect(placeNumber({ position: 'left', place: { en: 'Seed' } }, layout)).toBe(0);
+		expect(placeNumber({ position: 'gone' }, layout)).toBe(0);
+		expect(placeNumber({ position: 'left' }, null)).toBe(0);
+	});
 });
 
 describe('rereadHref', () => {

@@ -239,6 +239,10 @@ export interface ReadingSymbol {
 	/** The place it lies at (the kind's layout), the library entry it is, and whether it
 	 *  lies upside down. Only of a kind that has a layout or a library. */
 	position?: string;
+	/** That place's name when it was read, where the kind's layout has other places since:
+	 *  the reading's text speaks of the old ones. The API does not write it; whoever
+	 *  changes a layout adds it to the stored readings. */
+	place?: Localized;
 	entry?: string;
 	reversed?: boolean;
 }
@@ -594,6 +598,23 @@ export function refusalText(
 ): string {
 	const refusal = kind?.refusals?.find((r) => r.key === reason);
 	return localized(refusal?.text, locale, fallback);
+}
+
+/** The name of the place a symbol lies at: the reading's own before the layout's. */
+export function placeName(
+	symbol: Pick<ReadingSymbol, 'position' | 'place'>,
+	layout: Pick<LayoutSpec, 'positions'> | null | undefined
+): Localized | undefined {
+	return symbol.place ?? layout?.positions.find((p) => p.id === symbol.position)?.label;
+}
+
+/** The number that place has in the layout; 0 for none, and for one of an earlier layout. */
+export function placeNumber(
+	symbol: Pick<ReadingSymbol, 'position' | 'place'>,
+	layout: Pick<LayoutSpec, 'positions'> | null | undefined
+): number {
+	if (symbol.place || !layout) return 0;
+	return layout.positions.findIndex((p) => p.id === symbol.position) + 1;
 }
 
 // ---------------------------------------------------------------------------
