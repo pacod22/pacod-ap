@@ -1,10 +1,16 @@
 # pacod-ap — an agent-building platform
 
+[![Release](https://img.shields.io/github/v/release/pacod22/pacod-ap?label=release)](https://github.com/pacod22/pacod-ap/releases/latest)
+
 pacod-ap hosts any number of self-contained AI agents (**profiles**) on one deployment. Each
 agent has its own knowledge base, reference facts, prompts, directives, runtime configuration,
 conversations and reviews, behind one sign-in and one admin console. It started as a fork of
 *pacod* (a Bulgarian tax assistant) and keeps its structure and names; the tax assistant ships as
 an advanced example.
+
+**Status:** the badge shows the current official release. The eight pacod products and pacod-stack are
+released together, under one version number. They are before version 1.0: settings and interfaces may still
+change between releases. New work goes on the branch `development` ([how releases work](https://github.com/pacod22/pacod-stack#releases)).
 
 | | |
 |---|---|
