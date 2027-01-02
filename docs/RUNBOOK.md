@@ -242,6 +242,10 @@ in the console; to keep such a change, re-author the files (`python3 -I scripts/
 --env dev --author` / `--author-live`, which converge the development gateway and write the
 files) and commit them.
 
+In the development file, the prices of the Anthropic and OpenAI models are **pinned**: these models
+all call the mock's `claude-mock` and `gpt-mock`, which no price list has, so the gateway's sync could
+never confirm a price and would report each as last checked long ago. The live file pins none.
+
 ### Real providers
 
 Status: the switch to real providers has been prepared but **not yet run** with real keys.

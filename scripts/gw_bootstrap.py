@@ -562,6 +562,9 @@ MOCK_PROVIDERS = {
     "mock-deepseek": ("deepseek", "/emulate/deepseek"),
     "mock-glm": ("glm", "/emulate/glm/api/paas/v4"),
 }
+# The mock's own model names are in no price list, so the gateway's sync of model data can never
+# confirm these models' prices, and after 30 days each would raise an alert ("last checked ...").
+# They are pinned instead, in the development configuration only.
 MOCK_UPSTREAM = {"anthropic": "claude-mock", "openai": "gpt-mock"}
 # No call may be cut by the gateway before the app gives up on it (LLM_TIMEOUT_SECONDS 180,
 # LOOP_LLM_TIMEOUT_SECONDS 600): the app is the one that decides, and never retries a timeout.
@@ -603,6 +606,15 @@ def rates(family: str, inp: float, out: float, cache_read_share: float = 0.1) ->
     return r
 
 
+def pin_price(api: Api, model_id: str, pinned: bool) -> None:
+    """Pin or unpin the model's price in effect, unless it is so already. A pinned price is left
+    alone by the gateway's sync of model data and never counts as stale."""
+    prices = api.call("GET", f"/models/{model_id}/prices")
+    now = next((p for p in prices if p.get("in_effect")), {})
+    if bool(now.get("pinned")) != pinned:
+        api.call("POST", f"/models/{model_id}/price/pin", {"pinned": pinned})
+
+
 def converge_models(api: Api, org_id: str, provider_ids: dict[str, str], upstream_for) -> None:
     """Every model of MODELS on its family's provider, with its price and live preset, active
     and granted to the organisation. Existing models are changed in place (same id)."""
@@ -636,6 +648,7 @@ def converge_models(api: Api, org_id: str, provider_ids: dict[str, str], upstrea
         ]
         if any(latest.get(k) != v for k, v in price.items()):
             api.call("PUT", f"/models/{model['id']}/price", price)
+        pin_price(api, model["id"], want["upstream_id"] in MOCK_UPSTREAM.values())
         if api.call("GET", f"/models/{model['id']}").get("state") != "active":
             api.call("POST", f"/models/{model['id']}/transition", {"to": "active"})
         if model["id"] not in granted:
@@ -759,6 +772,8 @@ def author_live(api: Api, dev_path: Path, live_path: Path) -> None:
             api.call(
                 "POST", f"/models/{model['id']}/transition", {"to": "active", "skip_probe": True}
             )
+        # A real provider's price is the sync's to keep: no pin of the mock's goes along.
+        pin_price(api, model["id"], False)
         say(f"author-live: {name} -> {family} ({upstream}, {preset})")
     export(api, live_path, keep_providers=set(LIVE_PROVIDERS))
     # Back to the development configuration.
@@ -799,6 +814,10 @@ def export(api: Api, path: Path, keep_providers: set[str] | None = None) -> None
     ]
     if keep_providers is not None:
         out = [o for o in out if o["kind"] != "provider" or o.get("name") in keep_providers]
+    # When this gateway's sync last confirmed a price is the installation's own, too.
+    for o in out:
+        if o["kind"] == "price":
+            o["doc"].pop("confirmed_at", None)
     doc["objects"] = out
     path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     say(
@@ -806,10 +825,29 @@ def export(api: Api, path: Path, keep_providers: set[str] | None = None) -> None
     )
 
 
+def keep_confirmations(api: Api, doc: dict) -> None:
+    """Put the gateway's own confirmations of its prices into the configuration to import. The
+    file knows none, and an import replaces the whole object: without this, every bootstrap would
+    make a price the sync has confirmed look unchecked since the file's date, until the next sync.
+    A price's version never changes its figures, so the same id is the same price."""
+    status, held = api.try_call("GET", "/system/config-export")
+    if status != 200 or not isinstance(held, dict):
+        return
+    confirmed = {
+        o["id"]: o["doc"]["confirmed_at"]
+        for o in held.get("objects", [])
+        if o["kind"] == "price" and o["doc"].get("confirmed_at")
+    }
+    for o in doc["objects"]:
+        if o["kind"] == "price" and o["id"] in confirmed:
+            o["doc"]["confirmed_at"] = confirmed[o["id"]]
+
+
 def import_config(api: Api, path: Path) -> None:
     if not path.exists():
         fail(f"{path.relative_to(ROOT)} is missing")
     doc = json.loads(path.read_text(encoding="utf-8"))
+    keep_confirmations(api, doc)
     dry = api.call("POST", "/system/config-import?dry_run=true", doc)
     counts = (
         {k: len(v) for k, v in dry.items() if isinstance(v, list)} if isinstance(dry, dict) else {}
