@@ -606,12 +606,16 @@ def rates(family: str, inp: float, out: float, cache_read_share: float = 0.1) ->
     return r
 
 
+def price_in_effect(api: Api, model_id: str) -> dict:
+    """The model's price as it applies now, one of the versions the gateway keeps; {} without one."""
+    prices = api.call("GET", f"/models/{model_id}/prices")
+    return next((p for p in prices if p.get("in_effect")), {})
+
+
 def pin_price(api: Api, model_id: str, pinned: bool) -> None:
     """Pin or unpin the model's price in effect, unless it is so already. A pinned price is left
     alone by the gateway's sync of model data and never counts as stale."""
-    prices = api.call("GET", f"/models/{model_id}/prices")
-    now = next((p for p in prices if p.get("in_effect")), {})
-    if bool(now.get("pinned")) != pinned:
+    if bool(price_in_effect(api, model_id).get("pinned")) != pinned:
         api.call("POST", f"/models/{model_id}/price/pin", {"pinned": pinned})
 
 
@@ -640,13 +644,12 @@ def converge_models(api: Api, org_id: str, provider_ids: dict[str, str], upstrea
             price["tiers"] = [
                 {"above_input_tokens": above, **rates(family, long_inp, long_out, share)}
             ]
-        current = api.try_call("GET", f"/models/{model['id']}/prices")[1]
-        latest = (current or [{}])[-1] if isinstance(current, list) else {}
+        now = price_in_effect(api, model["id"])
         # A tier comes back with every rate the gateway knows, null where it has none.
-        latest["tiers"] = [
-            {k: v for k, v in tier.items() if v is not None} for tier in latest.get("tiers") or []
+        now["tiers"] = [
+            {k: v for k, v in tier.items() if v is not None} for tier in now.get("tiers") or []
         ]
-        if any(latest.get(k) != v for k, v in price.items()):
+        if any(now.get(k) != v for k, v in price.items()):
             api.call("PUT", f"/models/{model['id']}/price", price)
         pin_price(api, model["id"], want["upstream_id"] in MOCK_UPSTREAM.values())
         if api.call("GET", f"/models/{model['id']}").get("state") != "active":
@@ -656,26 +659,25 @@ def converge_models(api: Api, org_id: str, provider_ids: dict[str, str], upstrea
         say(f"models: {name} -> {family} ({want['upstream_id']}, {preset})")
 
 
+def converge_provider(
+    api: Api, presets: dict, family: str, name: str, base_url: str | None = None
+) -> dict:
+    """The provider ``name`` as its family's preset describes it, made or changed in place."""
+    body = provider_body(presets, family, name, base_url)
+    found = api.find("/providers", name)
+    if found is None:
+        return api.call("POST", "/providers", body)
+    api.call("PUT", f"/providers/{found['id']}", {**body, "version": found["version"]})
+    return found
+
+
 def author_dev(api: Api, path: Path) -> None:
     """Converge the development gateway on the platform's objects, then export them. Safe to run
     again: what exists is changed in place, ids are kept."""
     presets = {p["name"]: p for p in api.items("/provider-presets")}
     providers = {}
     for name, (family, path_) in MOCK_PROVIDERS.items():
-        found = api.find("/providers", name)
-        if found is None:
-            found = api.call(
-                "POST", "/providers", provider_body(presets, family, name, MOCK_BASE + path_)
-            )
-        else:
-            api.call(
-                "PUT",
-                f"/providers/{found['id']}",
-                {
-                    **provider_body(presets, family, name, MOCK_BASE + path_),
-                    "version": found["version"],
-                },
-            )
+        found = converge_provider(api, presets, family, name, MOCK_BASE + path_)
         creds = api.items(f"/providers/{found['id']}/credentials")
         if not creds:
             api.call(
@@ -739,18 +741,39 @@ PLATFORM_LIMITS = [
 LIVE_PROVIDERS = ["anthropic", "openai", "gemini", "deepseek", "glm"]
 
 
+def restore_live_providers(api: Api, live_path: Path) -> None:
+    """The live file's providers, put on the gateway with the ids they have there. Made anew they
+    would get others, and a gateway that runs on the file would take them as five more providers,
+    without its keys. Refused on a gateway that uses real providers: author_live deletes them at
+    the end, with their keys. Those an interrupted run left have no key, and are used again."""
+    doc = json.loads(live_path.read_text(encoding="utf-8")) if live_path.exists() else {}
+    doc["objects"] = [o for o in doc.get("objects", []) if o["kind"] == "provider"]
+    ids = {o["name"]: o["id"] for o in doc["objects"]}
+    for p in api.items("/providers"):
+        if p["name"] in LIVE_PROVIDERS and (
+            p["id"] != ids.get(p["name"], p["id"]) or api.items(f"/providers/{p['id']}/credentials")
+        ):
+            fail(
+                f"author-live: this gateway has a provider {p['name']} of its own; "
+                "run it on a development gateway without real providers"
+            )
+    if not doc["objects"]:
+        return
+    result = api.call("POST", "/system/config-import", doc)
+    if result.get("refused"):
+        fail(f"author-live: the live providers are refused: {short(result['refused'])}")
+
+
 def author_live(api: Api, dev_path: Path, live_path: Path) -> None:
     """The live configuration, made on the development gateway and then undone there: the same
     models (same ids) moved onto the real providers, exported, and the development file imported
     again. The real providers get no credential here and are deleted afterwards."""
+    restore_live_providers(api, live_path)  # first: it refuses a gateway with real providers
     import_config(api, dev_path)
     presets = {p["name"]: p for p in api.items("/provider-presets")}
-    providers = {}
-    for family in LIVE_PROVIDERS:
-        found = api.find("/providers", family)
-        providers[family] = (
-            found or api.call("POST", "/providers", provider_body(presets, family, family))
-        )["id"]
+    providers = {
+        family: converge_provider(api, presets, family, family)["id"] for family in LIVE_PROVIDERS
+    }
     org, _ws = platform_ids(api)
     # Activation probes the provider, which has no credential here: activate without the probe.
     for name, family, upstream, preset, _inp, _out in MODELS:
@@ -814,10 +837,16 @@ def export(api: Api, path: Path, keep_providers: set[str] | None = None) -> None
     ]
     if keep_providers is not None:
         out = [o for o in out if o["kind"] != "provider" or o.get("name") in keep_providers]
-    # When this gateway's sync last confirmed a price is the installation's own, too.
     for o in out:
         if o["kind"] == "price":
+            # When this gateway's sync last confirmed a price is the installation's own, too; and
+            # a pin says something of the price in effect alone.
             o["doc"].pop("confirmed_at", None)
+            if o["doc"].get("status") != "active":
+                o["doc"].pop("pinned", None)
+    if path.exists() and json.loads(path.read_text(encoding="utf-8")).get("objects") == out:
+        say(f"{path.relative_to(ROOT)} is up to date ({len(out)} objects)")
+        return
     doc["objects"] = out
     path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     say(

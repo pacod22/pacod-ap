@@ -1,7 +1,7 @@
 {
  "format": "pacod-gw-config/1",
- "exported_at": "2026-10-16T09:45:58.427989680Z",
- "config_version": 76,
+ "exported_at": "2027-01-02T10:46:25.882524545Z",
+ "config_version": 181,
  "objects": [
   {
    "id": "prv_01a1440b65b872adbce96a3aa6febf3b",
@@ -11,6 +11,7 @@
     "name": "mock-anthropic",
     "family": "anthropic",
     "quirks": {
+     "rerank_api": "jina",
      "drop_fields": [],
      "error_rules": {
       "quota": [
@@ -34,7 +35,9 @@
      ],
      "stream_usage": true,
      "cache_control": true,
+     "responses_api": false,
      "echo_reasoning": "never",
+     "openai_objects": false,
      "request_fields": {},
      "reasoning_field": "reasoning_content",
      "reasoning_param": "reasoning_effort",
@@ -70,6 +73,7 @@
     "name": "mock-openai",
     "family": "openai",
     "quirks": {
+     "rerank_api": "jina",
      "drop_fields": [],
      "error_rules": {
       "quota": [
@@ -95,6 +99,7 @@
      "cache_control": false,
      "responses_api": true,
      "echo_reasoning": "never",
+     "openai_objects": true,
      "request_fields": {},
      "reasoning_field": "reasoning_content",
      "reasoning_param": "reasoning_effort",
@@ -130,6 +135,7 @@
     "name": "mock-gemini",
     "family": "gemini",
     "quirks": {
+     "rerank_api": "jina",
      "drop_fields": [],
      "error_rules": {
       "quota": [
@@ -153,7 +159,9 @@
      ],
      "stream_usage": true,
      "cache_control": false,
+     "responses_api": false,
      "echo_reasoning": "never",
+     "openai_objects": false,
      "request_fields": {},
      "reasoning_field": "reasoning_content",
      "reasoning_param": "reasoning_effort",
@@ -189,6 +197,7 @@
     "name": "mock-deepseek",
     "family": "openai",
     "quirks": {
+     "rerank_api": "jina",
      "drop_fields": [],
      "error_rules": {
       "quota": [
@@ -212,7 +221,9 @@
      ],
      "stream_usage": true,
      "cache_control": false,
+     "responses_api": false,
      "echo_reasoning": "with_tools",
+     "openai_objects": false,
      "request_fields": {},
      "reasoning_field": "reasoning_content",
      "reasoning_param": "reasoning_effort",
@@ -248,6 +259,7 @@
     "name": "mock-glm",
     "family": "openai",
     "quirks": {
+     "rerank_api": "jina",
      "drop_fields": [],
      "error_rules": {
       "quota": [
@@ -283,7 +295,9 @@
      ],
      "stream_usage": false,
      "cache_control": false,
+     "responses_api": false,
      "echo_reasoning": "always",
+     "openai_objects": false,
      "request_fields": {},
      "reasoning_field": "reasoning_content",
      "reasoning_param": "thinking_toggle",
@@ -332,6 +346,20 @@
      "top_k": "default_only",
      "top_p": "default_only",
      "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 0.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0
+      },
+      "temperature": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
      "documents": true,
      "penalties": "rejected",
      "reasoning": "adaptive",
@@ -351,7 +379,8 @@
      ],
      "structured_output": true,
      "tool_choice_forced": false,
-     "reasoning_min_budget": null
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
     },
     "display_name": "",
     "context_window": null,
@@ -380,6 +409,20 @@
      "top_k": "rejected",
      "top_p": "rejected",
      "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 0.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0
+      },
+      "temperature": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
      "documents": true,
      "penalties": "rejected",
      "reasoning": "adaptive",
@@ -399,7 +442,8 @@
      ],
      "structured_output": true,
      "tool_choice_forced": true,
-     "reasoning_min_budget": null
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
     },
     "display_name": "",
     "context_window": null,
@@ -428,6 +472,20 @@
      "top_k": "accepted",
      "top_p": "accepted",
      "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 0.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0
+      },
+      "temperature": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
      "documents": true,
      "penalties": "rejected",
      "reasoning": "budget",
@@ -441,7 +499,8 @@
      "reasoning_efforts": [],
      "structured_output": true,
      "tool_choice_forced": true,
-     "reasoning_min_budget": 1024
+     "reasoning_min_budget": 1024,
+     "reasoning_with_tools": true
     },
     "display_name": "",
     "context_window": null,
@@ -470,7 +529,30 @@
      "top_k": "rejected",
      "top_p": "rejected",
      "vision": true,
+     "sampling": {
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 1.0
+      },
+      "temperature": {
+       "max": 2.0,
+       "min": 0.0,
+       "default": 1.0
+      },
+      "presence_penalty": {
+       "max": 2.0,
+       "min": -2.0,
+       "default": 0.0
+      },
+      "frequency_penalty": {
+       "max": 2.0,
+       "min": -2.0,
+       "default": 0.0
+      }
+     },
      "documents": true,
+     "json_mode": true,
      "penalties": "rejected",
      "reasoning": "effort",
      "temperature": "rejected",
@@ -519,7 +601,30 @@
      "top_k": "rejected",
      "top_p": "rejected",
      "vision": true,
+     "sampling": {
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 1.0
+      },
+      "temperature": {
+       "max": 2.0,
+       "min": 0.0,
+       "default": 1.0
+      },
+      "presence_penalty": {
+       "max": 2.0,
+       "min": -2.0,
+       "default": 0.0
+      },
+      "frequency_penalty": {
+       "max": 2.0,
+       "min": -2.0,
+       "default": 0.0
+      }
+     },
      "documents": true,
+     "json_mode": true,
      "penalties": "rejected",
      "reasoning": "effort",
      "temperature": "rejected",
@@ -568,7 +673,24 @@
      "top_k": "accepted",
      "top_p": "accepted",
      "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 1.0,
+       "default": 64.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 0.95
+      },
+      "temperature": {
+       "max": 2.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
      "documents": false,
+     "json_mode": true,
      "penalties": "rejected",
      "reasoning": "always_on",
      "temperature": "accepted",
@@ -586,7 +708,8 @@
      ],
      "structured_output": true,
      "tool_choice_forced": true,
-     "reasoning_min_budget": null
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
     },
     "display_name": "",
     "context_window": null,
@@ -615,7 +738,24 @@
      "top_k": "default_only",
      "top_p": "default_only",
      "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 1.0,
+       "default": 64.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 0.95
+      },
+      "temperature": {
+       "max": 2.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
      "documents": false,
+     "json_mode": true,
      "penalties": "rejected",
      "reasoning": "always_on",
      "temperature": "default_only",
@@ -633,7 +773,8 @@
      ],
      "structured_output": true,
      "tool_choice_forced": true,
-     "reasoning_min_budget": null
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
     },
     "display_name": "",
     "context_window": null,
@@ -662,7 +803,24 @@
      "top_k": "default_only",
      "top_p": "default_only",
      "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 1.0,
+       "default": 64.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 0.95
+      },
+      "temperature": {
+       "max": 2.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
      "documents": false,
+     "json_mode": true,
      "penalties": "rejected",
      "reasoning": "always_on",
      "temperature": "default_only",
@@ -681,7 +839,8 @@
      ],
      "structured_output": true,
      "tool_choice_forced": true,
-     "reasoning_min_budget": null
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
     },
     "display_name": "",
     "context_window": null,
@@ -711,6 +870,7 @@
      "top_p": "accepted",
      "vision": true,
      "documents": false,
+     "json_mode": true,
      "penalties": "accepted",
      "reasoning": "effort",
      "temperature": "accepted",
@@ -728,7 +888,8 @@
      ],
      "structured_output": false,
      "tool_choice_forced": false,
-     "reasoning_min_budget": null
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
     },
     "display_name": "",
     "context_window": null,
@@ -758,6 +919,7 @@
      "top_p": "accepted",
      "vision": false,
      "documents": false,
+     "json_mode": true,
      "penalties": "accepted",
      "reasoning": "effort",
      "temperature": "accepted",
@@ -775,7 +937,8 @@
      ],
      "structured_output": false,
      "tool_choice_forced": false,
-     "reasoning_min_budget": null
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
     },
     "display_name": "",
     "context_window": null,
@@ -805,6 +968,7 @@
      "top_p": "accepted",
      "vision": false,
      "documents": false,
+     "json_mode": true,
      "penalties": "rejected",
      "reasoning": "effort",
      "temperature": "accepted",
@@ -822,7 +986,8 @@
      ],
      "structured_output": false,
      "tool_choice_forced": true,
-     "reasoning_min_budget": null
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
     },
     "display_name": "",
     "context_window": null,
@@ -852,6 +1017,7 @@
      "top_p": "accepted",
      "vision": false,
      "documents": false,
+     "json_mode": true,
      "penalties": "rejected",
      "reasoning": "effort",
      "temperature": "accepted",
@@ -870,7 +1036,8 @@
      ],
      "structured_output": false,
      "tool_choice_forced": true,
-     "reasoning_min_budget": null
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
     },
     "display_name": "",
     "context_window": null,
@@ -900,6 +1067,7 @@
      "top_p": "accepted",
      "vision": false,
      "documents": false,
+     "json_mode": true,
      "penalties": "rejected",
      "reasoning": "effort",
      "temperature": "accepted",
@@ -918,7 +1086,8 @@
      ],
      "structured_output": false,
      "tool_choice_forced": true,
-     "reasoning_min_budget": null
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
     },
     "display_name": "",
     "context_window": null,
@@ -947,6 +1116,20 @@
      "top_k": "rejected",
      "top_p": "rejected",
      "vision": true,
+     "sampling": {
+      "top_k": {
+       "min": 0.0
+      },
+      "top_p": {
+       "max": 1.0,
+       "min": 0.0
+      },
+      "temperature": {
+       "max": 1.0,
+       "min": 0.0,
+       "default": 1.0
+      }
+     },
      "documents": true,
      "penalties": "rejected",
      "reasoning": "adaptive",
@@ -966,7 +1149,8 @@
      ],
      "structured_output": true,
      "tool_choice_forced": true,
-     "reasoning_min_budget": null
+     "reasoning_min_budget": null,
+     "reasoning_with_tools": true
     },
     "display_name": "",
     "context_window": null,
@@ -1827,15 +2011,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b65d277dc879da653fcb29edb",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.2,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": 2.5,
     "effective_from": "2026-10-16T09:29:20.085815926Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -1854,15 +2045,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b661977359e57dde2788f7a26",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.5,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": 6.25,
     "effective_from": "2026-10-16T09:29:20.157299926Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -1881,15 +2079,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b66317720bdbf0c2eca8f26a9",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.1,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": 1.25,
     "effective_from": "2026-10-16T09:29:20.180633468Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -1908,15 +2113,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b6643746c99c2b3dc10e82ff4",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.4,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
     "effective_from": "2026-10-16T09:29:20.198509093Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -1935,15 +2147,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b665773b1a6de3de5c6c0e591",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.02,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
     "effective_from": "2026-10-16T09:29:20.218651134Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -1961,15 +2180,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b666c731f9d0e2c8f8d3e97e4",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
     "effective_from": "2026-10-16T09:29:20.241845343Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -1987,15 +2213,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b668273fa8e114aebec3d0ec3",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
     "effective_from": "2026-10-16T09:29:20.261401343Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2013,15 +2246,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b669c72ab82066313a57dcef4",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
     "effective_from": "2026-10-16T09:29:20.291006384Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2039,15 +2279,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b66c274948608ff692009d83a",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
     "effective_from": "2026-10-16T09:29:20.326055176Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2065,15 +2312,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b66d7717489207df85e55b557",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
     "effective_from": "2026-10-16T09:29:20.346194301Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2091,15 +2345,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b66ea734aa3da7be64c996bae",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
-    "effective_from": "2026-10-16T09:29:20.364814760Z",
+    "effective_from": "2026-10-16T09:29:20.36481476Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2117,15 +2378,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b66fc763d86bee76cdd0a658c",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
     "effective_from": "2026-10-16T09:29:20.383141176Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2143,15 +2411,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b671276fdb8ae471a240056a2",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
-    "effective_from": "2026-10-16T09:29:20.405731510Z",
+    "effective_from": "2026-10-16T09:29:20.40573151Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2166,9 +2441,21 @@
      {
       "input": 0.5,
       "output": 2.5,
+      "per_image": null,
+      "reasoning": null,
       "cache_read": 0.05,
+      "input_audio": null,
+      "input_image": null,
+      "per_request": null,
+      "output_audio": null,
+      "output_image": null,
+      "per_character": null,
+      "cache_write_1h": null,
       "cache_write_5m": 0.625,
-      "above_input_tokens": 100000
+      "per_search_unit": null,
+      "per_audio_second": null,
+      "above_input_tokens": 100000,
+      "per_server_tool_call": null
      }
     ],
     "output": 0.5,
@@ -2179,15 +2466,22 @@
     "currency": "USD",
     "model_id": "mdl_01a26abff7be78c4acf51b1085b388fa",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.01,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": 0.125,
-    "effective_from": "2026-12-12T14:54:55.423203000Z",
+    "effective_from": "2026-12-12T14:54:55.423203Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2206,15 +2500,22 @@
     "currency": "USD",
     "model_id": "mdl_01a1440b65d277dc879da653fcb29edb",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.1,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": 2.5,
-    "effective_from": "2026-12-12T15:44:07.658581000Z",
+    "effective_from": "2026-12-12T15:44:07.658581Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2225,7 +2526,6 @@
    "name": "1",
    "doc": {
     "input": 4.0,
-    "tiers": [],
     "output": 20.0,
     "pinned": true,
     "source": "manual",
@@ -2234,15 +2534,22 @@
     "currency": "USD",
     "model_id": "mdl_01a2b348959b749ba5654bca32dbe883",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.2,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": 5.0,
-    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "effective_from": "2026-12-26T16:56:48.283158Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2253,7 +2560,6 @@
    "name": "1",
    "doc": {
     "input": 2.0,
-    "tiers": [],
     "output": 10.0,
     "pinned": true,
     "source": "manual",
@@ -2262,15 +2568,22 @@
     "currency": "USD",
     "model_id": "mdl_01a2b348959e731ab645624341141de8",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.1,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": 2.5,
-    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "effective_from": "2026-12-26T16:56:48.283158Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2281,7 +2594,6 @@
    "name": "1",
    "doc": {
     "input": 8.0,
-    "tiers": [],
     "output": 40.0,
     "pinned": true,
     "source": "manual",
@@ -2290,15 +2602,22 @@
     "currency": "USD",
     "model_id": "mdl_01a2b34895a176ca8d1241cf933108fc",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.2,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": 10.0,
-    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "effective_from": "2026-12-26T16:56:48.283158Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2313,8 +2632,21 @@
      {
       "input": 16.0,
       "output": 60.0,
+      "per_image": null,
+      "reasoning": null,
       "cache_read": 0.8,
-      "above_input_tokens": 272000
+      "input_audio": null,
+      "input_image": null,
+      "per_request": null,
+      "output_audio": null,
+      "output_image": null,
+      "per_character": null,
+      "cache_write_1h": null,
+      "cache_write_5m": null,
+      "per_search_unit": null,
+      "per_audio_second": null,
+      "above_input_tokens": 272000,
+      "per_server_tool_call": null
      }
     ],
     "output": 40.0,
@@ -2325,15 +2657,22 @@
     "currency": "USD",
     "model_id": "mdl_01a2b34895a47067b412a2a6dd6236d5",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.4,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
-    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "effective_from": "2026-12-26T16:56:48.283158Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2348,8 +2687,21 @@
      {
       "input": 4.0,
       "output": 15.0,
+      "per_image": null,
+      "reasoning": null,
       "cache_read": 0.2,
-      "above_input_tokens": 272000
+      "input_audio": null,
+      "input_image": null,
+      "per_request": null,
+      "output_audio": null,
+      "output_image": null,
+      "per_character": null,
+      "cache_write_1h": null,
+      "cache_write_5m": null,
+      "per_search_unit": null,
+      "per_audio_second": null,
+      "above_input_tokens": 272000,
+      "per_server_tool_call": null
      }
     ],
     "output": 10.0,
@@ -2360,15 +2712,22 @@
     "currency": "USD",
     "model_id": "mdl_01a2b34895a7796685e02a809355df52",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.1,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
-    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "effective_from": "2026-12-26T16:56:48.283158Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2383,8 +2742,21 @@
      {
       "input": 2.0,
       "output": 7.5,
+      "per_image": null,
+      "reasoning": null,
       "cache_read": 0.1,
-      "above_input_tokens": 272000
+      "input_audio": null,
+      "input_image": null,
+      "per_request": null,
+      "output_audio": null,
+      "output_image": null,
+      "per_character": null,
+      "cache_write_1h": null,
+      "cache_write_5m": null,
+      "per_search_unit": null,
+      "per_audio_second": null,
+      "above_input_tokens": 272000,
+      "per_server_tool_call": null
      }
     ],
     "output": 5.0,
@@ -2395,15 +2767,22 @@
     "currency": "USD",
     "model_id": "mdl_01a2b34895aa7bbc977097f6a7c34124",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.05,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
-    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "effective_from": "2026-12-26T16:56:48.283158Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2418,8 +2797,21 @@
      {
       "input": 0.2,
       "output": 0.75,
+      "per_image": null,
+      "reasoning": null,
       "cache_read": 0.02,
-      "above_input_tokens": 272000
+      "input_audio": null,
+      "input_image": null,
+      "per_request": null,
+      "output_audio": null,
+      "output_image": null,
+      "per_character": null,
+      "cache_write_1h": null,
+      "cache_write_5m": null,
+      "per_search_unit": null,
+      "per_audio_second": null,
+      "above_input_tokens": 272000,
+      "per_server_tool_call": null
      }
     ],
     "output": 0.5,
@@ -2430,15 +2822,22 @@
     "currency": "USD",
     "model_id": "mdl_01a2b34895ad7f3cbc78d0a178dc8bc8",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": 0.01,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
-    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "effective_from": "2026-12-26T16:56:48.283158Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2449,7 +2848,6 @@
    "name": "1",
    "doc": {
     "input": 4.0,
-    "tiers": [],
     "output": 20.0,
     "source": "manual",
     "status": "active",
@@ -2457,15 +2855,22 @@
     "currency": "USD",
     "model_id": "mdl_01a2b34895b0789caccab075e87fa137",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
-    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "effective_from": "2026-12-26T16:56:48.283158Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2476,7 +2881,6 @@
    "name": "1",
    "doc": {
     "input": 3.0,
-    "tiers": [],
     "output": 15.0,
     "source": "manual",
     "status": "active",
@@ -2484,15 +2888,22 @@
     "currency": "USD",
     "model_id": "mdl_01a2b34895b37680877da6fdeae48f2f",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
-    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "effective_from": "2026-12-26T16:56:48.283158Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2503,7 +2914,6 @@
    "name": "1",
    "doc": {
     "input": 1.5,
-    "tiers": [],
     "output": 7.5,
     "source": "manual",
     "status": "active",
@@ -2511,15 +2921,22 @@
     "currency": "USD",
     "model_id": "mdl_01a2b34895b67ef3b301d96fdca7d524",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
-    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "effective_from": "2026-12-26T16:56:48.283158Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2530,7 +2947,6 @@
    "name": "1",
    "doc": {
     "input": 1.5,
-    "tiers": [],
     "output": 7.5,
     "source": "manual",
     "status": "active",
@@ -2538,15 +2954,22 @@
     "currency": "USD",
     "model_id": "mdl_01a2b34895b979cc810a28d946363b4e",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
-    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "effective_from": "2026-12-26T16:56:48.283158Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2557,7 +2980,6 @@
    "name": "1",
    "doc": {
     "input": 1.4,
-    "tiers": [],
     "output": 4.4,
     "source": "manual",
     "status": "active",
@@ -2565,15 +2987,22 @@
     "currency": "USD",
     "model_id": "mdl_01a2b34895bc726fb1efa035f2340134",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
-    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "effective_from": "2026-12-26T16:56:48.283158Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },
@@ -2584,7 +3013,6 @@
    "name": "1",
    "doc": {
     "input": 0.15,
-    "tiers": [],
     "output": 0.5,
     "source": "manual",
     "status": "active",
@@ -2592,15 +3020,22 @@
     "currency": "USD",
     "model_id": "mdl_01a2b34895bf7558a86e392691a12746",
     "variants": {},
+    "per_image": null,
     "reasoning": null,
     "cache_read": null,
+    "input_audio": null,
+    "input_image": null,
     "per_request": null,
     "evidence_url": "",
+    "output_audio": null,
+    "output_image": null,
     "evidence_text": "",
     "per_character": null,
     "cache_write_1h": null,
     "cache_write_5m": null,
-    "effective_from": "2026-12-26T16:56:48.283158000Z",
+    "effective_from": "2026-12-26T16:56:48.283158Z",
+    "per_search_unit": null,
+    "per_audio_second": null,
     "per_server_tool_call": null
    }
   },

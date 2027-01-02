@@ -240,7 +240,11 @@ bootstrap that binds the keys:** an older app names its profile in the request b
 key refuses (403) on every profile turn. Models, prices and limits may also be edited
 in the console; to keep such a change, re-author the files (`python3 -I scripts/gw_bootstrap.py
 --env dev --author` / `--author-live`, which converge the development gateway and write the
-files) and commit them.
+files) and commit them. Run them on a development gateway without real providers: `--author-live`
+puts the live file's providers there with their ids, and deletes them again at the end, so it
+refuses a gateway that has real providers with keys. Nor on one that syncs its prices from
+pacod-aggregator: they would go into the files. A file that is up to date is left as it is; after an
+upgrade of pacod-gw, what changes is what its presets and new fields add.
 
 In the development file, the prices of the Anthropic and OpenAI models are **pinned**: these models
 all call the mock's `claude-mock` and `gpt-mock`, which no price list has, so the gateway's sync could
